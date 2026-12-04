@@ -1591,6 +1591,7 @@
   .grd-table--input tbody {
     display: block;
     width: 100%;
+    min-width: 0 !important;
   }
   .grd-table--input thead {
     display: none;
@@ -1602,35 +1603,62 @@
   }
   .grd-table--input tbody tr.grd-input-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 30px minmax(0, 1fr) 74px;
     grid-template-areas:
-      "student score"
-      "meta score"
-      "remark remark";
-    gap: 6px 12px;
-    padding: 13px;
+      "no student score"
+      "no meta score"
+      "remark remark remark";
+    gap: 4px 10px;
+    padding: 11px 12px;
     background: #ffffff;
     border: 1px solid var(--grd-border);
-    border-radius: 13px;
+    border-radius: 14px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   }
   .grd-table--input tbody tr.grd-input-row td {
     padding: 0;
     border: none;
     background: transparent !important;
+    min-width: 0;
   }
-  .grd-table--input .grd-td-no,
   .grd-table--input .grd-td-nis {
     display: none;
   }
+  .grd-table--input .grd-td-no {
+    grid-area: no;
+    width: auto !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .grd-table--input .grd-row-no-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #e8f5ec;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 800;
+  }
   .grd-table--input .grd-td-student {
     grid-area: student;
+    align-self: end;
+  }
+  .grd-table--input .grd-student-name-main {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
   }
   .grd-table--input .grd-mobile-nis-sub {
     display: block;
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--grd-slate-500);
-    margin-top: 2px;
+    margin-top: 1px;
+    font-family: 'Roboto Mono', monospace;
   }
   .grd-table--input .grd-td-status {
     grid-area: meta;
@@ -1638,6 +1666,7 @@
     flex-wrap: wrap;
     gap: 6px;
     align-items: center;
+    padding-top: 2px;
   }
   .grd-table--input .grd-td-pred {
     display: none;
@@ -1645,18 +1674,40 @@
   .grd-table--input .grd-td-score {
     grid-area: score;
     align-self: center;
+    justify-self: end;
   }
   .grd-table--input .grd-score-input {
-    width: 78px;
+    width: 72px;
+    height: 44px;
     min-height: 44px;
+    padding: 4px 6px;
     font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    border-radius: 11px;
+  }
+  .grd-table--input .grd-mobile-note-btn {
+    display: inline-flex;
   }
   .grd-table--input .grd-td-remark {
     grid-area: remark;
-    margin-top: 4px;
+    display: none;
+    margin-top: 8px;
+    padding-top: 9px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .grd-table--input tr.grd-input-row.is-note-open .grd-td-remark {
+    display: block;
+  }
+  .grd-table--input tr.grd-input-row.is-note-open .grd-mobile-remark-lbl {
+    display: block;
   }
   .grd-table--input .grd-remark-input {
-    min-width: 0;
+    min-width: 0 !important;
+    width: 100%;
+    min-height: 38px;
+    border-radius: 10px;
+    background: #f8fafc;
   }
 }
 
@@ -2905,5 +2956,517 @@
     max-width: 155px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+
+/* ==========================================================================
+   12. MOBILE-NATIVE REDESIGN (<= 768px) — INPUT NILAI + HEADER + ACCORDION
+   ========================================================================== */
+.grd-tab-lbl-mobile,
+.grd-mobile-more-wrap,
+.grd-mobile-filter-card,
+.grd-mobile-kpi-strip,
+.grd-mobile-status-pills,
+.grd-mobile-note-btn,
+.grd-mobile-remark-lbl,
+.grd-mobile-sticky-save {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .grd-mobile-more-wrap,
+  .grd-mobile-filter-card,
+  .grd-mobile-kpi-strip,
+  .grd-mobile-status-pills,
+  .grd-mobile-note-btn,
+  .grd-mobile-remark-lbl,
+  .grd-mobile-sticky-save {
+    display: none !important;
+  }
+}
+
+.grd-ws-head-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grd-mobile-note-btn {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.grd-mobile-note-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+.grd-mobile-note-btn.has-note {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #166534;
+}
+.grd-mobile-note-btn.has-note::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.grd-mobile-note-btn.is-active {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.grd-mobile-remark-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 5px;
+}
+
+@media (max-width: 768px) {
+  /* Hide Desktop Clutter, Print Buttons, Salin Excel & Bagikan ke Wali */
+  #grdTogglePublishBtn,
+  #grdOpenPasteModalBtn,
+  #grdTopPrintLegerBtn,
+  #grdPrintKhsBtn,
+  #grdSaveBatchBtn,
+  #grdOpenYearManagerBtn,
+  .grd-ws-actions,
+  .grd-kpi-grid,
+  .grd-subject-sidebar,
+  .grd-sheet-toolbar-left,
+  .grd-sheet-footer,
+  .grd-tab-lbl-desktop {
+    display: none !important;
+  }
+
+  #gradesWorkspaceView.is-tab-input .grd-period-strip {
+    display: none !important;
+  }
+
+  /* Compact Single-Row Mobile Workspace Header */
+  .grd-ws-topbar {
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .grd-ws-head-left {
+    width: 100%;
+    gap: 4px;
+  }
+  .grd-ws-title-row {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .grd-ws-title {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+  .grd-ws-head-controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  .grd-year-select {
+    min-height: 32px;
+    max-width: 132px;
+    padding: 3px 8px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: #ffffff;
+  }
+
+  /* Mobile More (⋮) Overflow Menu */
+  .grd-mobile-more-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .grd-mobile-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    padding: 0;
+  }
+  .grd-mobile-more-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+  .grd-mobile-more-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 190px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .grd-mobile-more-menu[hidden] {
+    display: none !important;
+  }
+  .grd-mobile-more-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .grd-mobile-more-item:active {
+    background: #f1f5f9;
+  }
+  .grd-mobile-more-item svg {
+    width: 15px;
+    height: 15px;
+    stroke: #166534;
+    fill: none;
+    stroke-width: 2;
+    flex-shrink: 0;
+  }
+
+  /* Segmented 3-Tab Pill Bar (Full-Width, Zero Cut-Off at 360px) */
+  .grd-nav-unified-bar {
+    padding: 4px;
+    border-radius: 999px;
+    background: #e9eeec;
+    border: none;
+    box-shadow: none;
+    margin-bottom: 12px;
+  }
+  .grd-tablist {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+  }
+  .grd-tab {
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 12.5px;
+  }
+  .grd-tab[aria-selected="true"] {
+    background: #ffffff;
+    color: #166534;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+  }
+  .grd-tab[aria-selected="true"]::after {
+    display: none;
+  }
+  .grd-tab-lbl-mobile {
+    display: inline;
+  }
+
+  /* Collapsible Mobile Filter Accordion Card (SIMATA Standard) */
+  .grd-mobile-filter-card {
+    display: block;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .grd-mobile-filter-card[data-expanded="true"] {
+    border-color: #86efac;
+  }
+  .grd-mobile-filter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .grd-mobile-filter-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .grd-mobile-filter-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: #166534;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .grd-mobile-filter-icon svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+  }
+  .grd-mobile-filter-texts {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .grd-mobile-filter-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grd-mobile-filter-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+  .grd-mobile-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #166534;
+    font-size: 11.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .grd-mobile-filter-chev {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.3;
+    transition: transform 0.16s ease;
+  }
+  .grd-mobile-filter-card[data-expanded="true"] .grd-mobile-filter-chev {
+    transform: rotate(180deg);
+  }
+  .grd-mobile-filter-body {
+    padding: 10px 12px 12px;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .grd-mobile-filter-body[hidden] {
+    display: none !important;
+  }
+  .grd-mobile-flabel {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  .grd-mobile-period-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .grd-mobile-period-btn {
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+  }
+  .grd-mobile-period-btn.is-active {
+    background: #166534;
+    border-color: #166534;
+    color: #ffffff;
+  }
+  .grd-mobile-frow-2col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 86px;
+    gap: 8px;
+  }
+  .grd-mobile-kkm-inp {
+    width: 100%;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  /* Compact 3-Column Summary Strip (Zero Truncation) */
+  .grd-mobile-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+    padding: 9px 4px;
+    margin-bottom: 10px;
+  }
+  .grd-mkpi-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2px 6px;
+  }
+  .grd-mkpi-cell + .grd-mkpi-cell {
+    border-left: 1px solid #f1f5f9;
+  }
+  .grd-mkpi-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1.2;
+  }
+  .grd-mkpi-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .grd-mkpi-val .is-emerald {
+    color: #166534;
+  }
+
+  /* Seamless Sheet + Search + Quick Status Filter Pills */
+  #grdPanelInput .grd-panel-inner {
+    padding-bottom: 132px;
+  }
+  #grdPanelInput .grd-sheet-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  #grdPanelInput .grd-sheet-toolbar {
+    padding: 0 0 10px;
+    border-bottom: none;
+    background: transparent;
+    gap: 8px;
+  }
+  #grdPanelInput .grd-search-input {
+    min-height: 38px;
+    border-radius: 12px;
+    background: #ffffff;
+  }
+  .grd-mobile-status-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .grd-mobile-status-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .grd-status-pill {
+    flex: none;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .grd-status-pill.is-active {
+    background: #166534;
+    border-color: #166534;
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  /* Mobile Floating Sticky Save Bar right above Bottom Nav (60px) */
+  .grd-mobile-sticky-save {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 60px;
+    z-index: 95;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  }
+  .grd-mobile-save-meta {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .grd-mobile-save-meta.is-dirty {
+    color: #166534;
+    font-weight: 700;
+  }
+  .grd-mobile-sticky-btn {
+    min-height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Prevent Chatbot FAB from covering Simpan Nilai button on Input Nilai tab */
+  body:has(#gradesContent:not([style*="display: none"]) #gradesWorkspaceView.is-tab-input:not([style*="display: none"])) #simataChatbotFab {
+    bottom: 124px !important;
   }
 }

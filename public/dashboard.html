@@ -19,10 +19,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=bug74w">
+  <link rel="stylesheet" href="/css/style.css?v=bug74x">
   <link rel="stylesheet" href="/css/notifications.css?v=bug66_notif3">
   <link rel="stylesheet" href="/css/finance.css">
-  <link rel="stylesheet" href="/css/grades.css?v=bug74w">
+  <link rel="stylesheet" href="/css/grades.css?v=bug74x">
   <style>
 /**
  * SIMATA — Mobile Responsive Stylesheet
@@ -827,10 +827,10 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=bug74w"></script>
-  <script src="/js/print-helper.js?v=bug74w"></script>
+  <script src="/js/simata-client.js?v=bug74x"></script>
+  <script src="/js/print-helper.js?v=bug74x"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=bug74w"></script>
+  <script src="/js/grades-module.js?v=bug74x"></script>
 </head>
 
 
@@ -3113,7 +3113,7 @@ html, body {
           </div>
 
           <!-- 2. WORKSPACE NILAI AKADEMIK SIMATA (OPTION 4: ULTIMATE HYBRID) -->
-          <div id="gradesWorkspaceView" style="display:none;">
+          <div id="gradesWorkspaceView" class="is-tab-input" style="display:none;">
             <!-- ROW 1: COMPACT SINGLE-ROW PAGE HEADER -->
             <div class="grd-ws-topbar">
               <div class="grd-ws-head-left">
@@ -3123,10 +3123,27 @@ html, body {
                 </button>
                 <div class="grd-ws-title-row">
                   <h2 class="grd-ws-title">Nilai Siswa</h2>
-                  <select id="grdAcademicYearSelect" class="grd-year-select" aria-label="Pilih Tahun Ajaran dan Arsip Nilai"></select>
-                  <button type="button" id="grdOpenYearManagerBtn" class="grd-btn grd-btn--secondary grd-btn--compact" style="display:none;">
-                    <span>Arsip Tahun</span>
-                  </button>
+                  <div class="grd-ws-head-controls">
+                    <select id="grdAcademicYearSelect" class="grd-year-select" aria-label="Pilih Tahun Ajaran dan Arsip Nilai"></select>
+                    <button type="button" id="grdOpenYearManagerBtn" class="grd-btn grd-btn--secondary grd-btn--compact" style="display:none;">
+                      <span>Arsip Tahun</span>
+                    </button>
+                    <div class="grd-mobile-more-wrap">
+                      <button type="button" id="grdMobileMoreBtn" class="grd-mobile-more-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Opsi Nilai Lainnya">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                      </button>
+                      <div id="grdMobileMoreMenu" class="grd-mobile-more-menu" role="menu" hidden>
+                        <button type="button" id="grdMobileArchiveBtn" class="grd-mobile-more-item" role="menuitem" style="display:none;">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                          <span>Arsip Tahun Ajaran</span>
+                        </button>
+                        <button type="button" id="grdMobileExportXlsxBtn" class="grd-mobile-more-item" role="menuitem">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                          <span>Unduh Excel (.xlsx)</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="grd-ws-actions">
@@ -3160,10 +3177,12 @@ html, body {
                   <span>Input Nilai</span>
                 </button>
                 <button type="button" role="tab" id="grdTabLeger" class="grd-tab" aria-selected="false" data-grd-tab="leger">
-                  <span>Rekap Kelas &amp; Grafik</span>
+                  <span class="grd-tab-lbl-desktop">Rekap Kelas &amp; Grafik</span>
+                  <span class="grd-tab-lbl-mobile">Rekap</span>
                 </button>
                 <button type="button" role="tab" id="grdTabKhs" class="grd-tab" aria-selected="false" data-grd-tab="khs">
-                  <span>Rapor Siswa</span>
+                  <span class="grd-tab-lbl-desktop">Rapor Siswa</span>
+                  <span class="grd-tab-lbl-mobile">Rapor</span>
                 </button>
               </div>
               <div id="grdPeriodStrip" class="grd-period-strip" role="group" aria-label="Pilih periode asesmen sumatif"></div>
@@ -3173,7 +3192,46 @@ html, body {
               <!-- PANEL 1: INPUT NILAI (4 KPI CARDS + SPLIT 2-COLUMN WORKSPACE) -->
               <div id="grdPanelInput" role="tabpanel" aria-labelledby="grdTabInput">
                 <div class="grd-panel-inner">
-                  <!-- ROW 3: 4 SLEEK KPI SUMMARY CARDS -->
+                  <!-- MOBILE FILTER ACCORDION (FOLLOWS JADWAL/PRESENSI STANDARD, HIDDEN ON DESKTOP) -->
+                  <div id="grdMobileFilterCard" class="grd-mobile-filter-card" data-expanded="false">
+                    <button type="button" id="grdMobileFilterToggleBtn" class="grd-mobile-filter-head" aria-expanded="false" aria-controls="grdMobileFilterBody">
+                      <div class="grd-mobile-filter-left">
+                        <span class="grd-mobile-filter-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        </span>
+                        <div class="grd-mobile-filter-texts">
+                          <span id="grdMobileFilterTitle" class="grd-mobile-filter-title">Memuat kelas &amp; mapel...</span>
+                          <span id="grdMobileFilterSub" class="grd-mobile-filter-sub">ASTS Ganjil &bull; KKM 75</span>
+                        </div>
+                      </div>
+                      <span class="grd-mobile-filter-pill">
+                        <span id="grdMobileFilterPillText">Filter</span>
+                        <svg class="grd-mobile-filter-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                      </span>
+                    </button>
+                    <div id="grdMobileFilterBody" class="grd-mobile-filter-body" hidden>
+                      <div class="grd-mobile-fgroup">
+                        <span class="grd-mobile-flabel">Periode Penilaian</span>
+                        <div id="grdMobilePeriodGrid" class="grd-mobile-period-grid" role="group" aria-label="Pilih periode penilaian"></div>
+                      </div>
+                      <div class="grd-mobile-frow-2col">
+                        <div class="grd-mobile-fgroup">
+                          <label for="grdMobileClassSelect" class="grd-mobile-flabel">Kelas</label>
+                          <select id="grdMobileClassSelect" class="grd-select" aria-label="Pilih Kelas (Mobile)"></select>
+                        </div>
+                        <div class="grd-mobile-fgroup">
+                          <label for="grdMobileKkmInput" class="grd-mobile-flabel">KKM</label>
+                          <input id="grdMobileKkmInput" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="75" class="grd-input grd-mobile-kkm-inp" aria-label="KKM Mata Pelajaran (Mobile)" />
+                        </div>
+                      </div>
+                      <div class="grd-mobile-fgroup">
+                        <label for="grdMobileSubjectSelect" class="grd-mobile-flabel">Mata Pelajaran</label>
+                        <select id="grdMobileSubjectSelect" class="grd-select" aria-label="Pilih Mata Pelajaran (Mobile)"></select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ROW 3: 4 SLEEK KPI SUMMARY CARDS (DESKTOP) + 3-COL STRIP (MOBILE) -->
                   <div id="grdInputMasteryStrip"></div>
 
                   <!-- ROW 4: SPLIT TWO-COLUMN WORKSPACE -->
@@ -3203,8 +3261,13 @@ html, body {
                         </div>
                         <div class="grd-sheet-toolbar-right">
                           <div class="grd-search-wrap">
-                            <input id="grdStudentSearchInput" type="search" class="grd-input grd-search-input" placeholder="Cari siswa..." aria-label="Cari siswa pada tabel nilai" />
+                            <input id="grdStudentSearchInput" type="search" class="grd-input grd-search-input" placeholder="Cari nama / NIS siswa..." aria-label="Cari siswa pada tabel nilai" />
                             <svg class="grd-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                          </div>
+                          <div id="grdMobileStatusFilters" class="grd-mobile-status-pills" role="group" aria-label="Filter status nilai siswa">
+                            <button type="button" class="grd-status-pill is-active" data-input-status="all">Semua</button>
+                            <button type="button" class="grd-status-pill" data-input-status="empty">Kosong</button>
+                            <button type="button" class="grd-status-pill" data-input-status="remedial">Belum Tuntas</button>
                           </div>
                           <button type="button" id="grdOpenPasteModalBtn" class="grd-btn grd-btn--secondary grd-btn--compact">
                             <span>Salin Excel</span>
@@ -3250,6 +3313,14 @@ html, body {
                         </button>
                       </div>
                     </div>
+                  </div>
+
+                  <!-- FLOATING STICKY SAVE BAR FOR MOBILE (ABOVE BOTTOM NAV) -->
+                  <div id="grdMobileStickySaveBar" class="grd-mobile-sticky-save" style="display:none;">
+                    <div id="grdMobileSaveMeta" class="grd-mobile-save-meta">0/0 siswa terisi</div>
+                    <button type="button" id="grdMobileStickySaveBtn" class="grd-btn grd-btn--primary grd-mobile-sticky-btn" data-trigger-save-grades="1">
+                      <span class="grd-mobile-save-label">Simpan Nilai</span>
+                    </button>
                   </div>
                 </div>
               </div>
