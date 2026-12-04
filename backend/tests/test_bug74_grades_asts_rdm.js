@@ -76,6 +76,14 @@ async function runBug74Tests() {
     gradesJs.includes('dirtyStudentIds') && gradesJs.includes('openNoteStudentIds') && gradesJs.includes('inputStatusFilter'),
     'grades-module.js must support mobile status filters, expandable note toggles, and dirty change counters'
   );
+  assert.ok(
+    html.indexOf('/css/grades.css') > html.indexOf('/css/dashboard.css'),
+    'grades.css must load after dashboard.css and inline style blocks so mobile Input Nilai styles are never overridden'
+  );
+  assert.ok(
+    html.includes('grd-mobile-list-head') && gradesCss.includes('.grd-mobile-list-head') && gradesCss.includes('is-row-tuntas'),
+    'dashboard.html and grades.css must include unified mobile list header and row status accent classes'
+  );
   assert.ok(clientJs.includes('getGradesOverview') && clientJs.includes('seedAstsGanjilGrades'), 'Missing grades REST methods in simata-client.js');
   console.log('1. PASS: Frontend 2-Card Hub, Accessible Tabs, Mobile Container Query, & Madrasah Print Layout verified.');
 

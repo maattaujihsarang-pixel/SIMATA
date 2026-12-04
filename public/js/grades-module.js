@@ -768,12 +768,15 @@
             : '<span class="grd-chip grd-chip--slate">Kosong</span>');
       const hasNote = Boolean(String(d.remarks || '').trim());
       const isNoteOpen = state.openNoteStudentIds.has(r.student_id);
+      const rowStatusCls = pr.tuntas === true ? ' is-row-tuntas' : (pr.tuntas === false ? ' is-row-remedial' : '');
+      const noteLbl = hasNote ? 'Catatan \u2713' : 'Catatan';
       const noteBtn =
         '<button type="button" class="grd-mobile-note-btn' + (isNoteOpen ? ' is-active' : '') + (hasNote ? ' has-note' : '') + '" data-toggle-note-for="' + esc(r.student_id) + '" title="Catatan Mapel (Opsional)" aria-label="Buka catatan mapel untuk ' + esc(r.name) + '">' +
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
+          '<span>' + noteLbl + '</span>' +
         '</button>';
 
-      return '<tr class="grd-input-row' + (isNoteOpen ? ' is-note-open' : '') + '" data-student-id="' + esc(r.student_id) + '">' +
+      return '<tr class="grd-input-row' + rowStatusCls + (isNoteOpen ? ' is-note-open' : '') + '" data-student-id="' + esc(r.student_id) + '">' +
         '<td class="grd-td-no" style="width:48px;text-align:center;color:#475569;font-variant-numeric:tabular-nums;"><span class="grd-row-no-badge">' + r.row_no + '</span></td>' +
         '<td class="grd-td-nis" style="font-family:\'Roboto Mono\',monospace;font-size:12.5px;color:#334155;">' + esc(r.nis) + '</td>' +
         '<td class="grd-td-student"><div class="grd-student-name-main">' + esc(r.name) + '</div><div class="grd-mobile-nis-sub">NIS ' + esc(r.nis) + '</div></td>' +
@@ -794,6 +797,11 @@
     if (inp) {
       inp.classList.toggle('is-tuntas', pr.tuntas === true);
       inp.classList.toggle('is-remedial', pr.tuntas === false);
+      const rowEl = inp.closest('tr.grd-input-row');
+      if (rowEl) {
+        rowEl.classList.toggle('is-row-tuntas', pr.tuntas === true);
+        rowEl.classList.toggle('is-row-remedial', pr.tuntas === false);
+      }
     }
     const stCell = document.querySelector('#grdInputTbody [data-status-cell="' + studentId + '"]');
     if (stCell) {
@@ -2302,7 +2310,12 @@
         state.dirty = true;
         state.dirtyStudentIds.add(sid2);
         const nb = document.querySelector('[data-toggle-note-for="' + sid2 + '"]');
-        if (nb) nb.classList.toggle('has-note', Boolean(String(e.target.value || '').trim()));
+        if (nb) {
+          const hasNote = Boolean(String(e.target.value || '').trim());
+          nb.classList.toggle('has-note', hasNote);
+          const sp = nb.querySelector('span');
+          if (sp) sp.textContent = hasNote ? 'Catatan \u2713' : 'Catatan';
+        }
         updateSaveButtonLabels();
       } else if (e.target.id === 'grdStudentSearchInput') {
         state.studentSearch = e.target.value;
