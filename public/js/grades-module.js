@@ -500,7 +500,7 @@
     const progTextEl = document.getElementById('grdMobClassProgText');
     const progFillEl = document.getElementById('grdMobClassProgFill');
     if (progTextEl) {
-      progTextEl.innerHTML = 'Progres ' + esc(clsName) + ': <strong>' + completedMapelCount + '/' + totalMapel + ' Mapel</strong> &bull; Rata-rata Kelas <strong>' + esc(classAvg) + '</strong>';
+      progTextEl.innerHTML = 'Progres ' + esc(clsName) + ': <strong>' + completedMapelCount + '/' + totalMapel + ' Mapel</strong>';
     }
     if (progFillEl) {
       progFillEl.style.width = progPct + '%';
