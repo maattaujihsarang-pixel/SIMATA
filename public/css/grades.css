@@ -2921,26 +2921,32 @@ dialog.grd-mob-sheet {
 
 @media (max-width: 768px) {
   body.grd-mob-hide-fab #simataChatbotFab,
+  body.grd-mob-hide-fab .simata-chat-fab,
   body.grd-mob-hide-fab .simata-chatbot-fab {
     display: none !important;
+  }
+
+  #gradesContent.content {
+    padding: 12px 14px 86px !important;
   }
 
   #gradesWorkspaceView .grd-ws-topbar {
     display: none !important;
   }
 
-  #gradesWorkspaceView.is-tab-input .grd-tabs-bar {
+  #gradesWorkspaceView.is-tab-input .grd-nav-unified-bar {
     display: none !important;
   }
 
-  #gradesWorkspaceView:not(.is-tab-input) .grd-tabs-bar {
+  #gradesWorkspaceView:not(.is-tab-input) .grd-nav-unified-bar {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 0 10px !important;
+    margin-bottom: 4px !important;
   }
 
-  #gradesWorkspaceView:not(.is-tab-input) .grd-tabs-list {
+  #gradesWorkspaceView:not(.is-tab-input) #grdSubTablist {
     display: none !important;
   }
 
@@ -2958,9 +2964,10 @@ dialog.grd-mob-sheet {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 2px 0 12px;
+    background: #ffffff;
+    margin: -12px -14px 14px;
+    padding: 10px 14px;
     border-bottom: 1px solid #e2e8f0;
-    margin-bottom: 12px;
   }
 
   .grd-mob-ws-left {
@@ -3110,7 +3117,7 @@ dialog.grd-mob-sheet {
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
     background: #e9eef2;
-    border-radius: 14px;
+    border-radius: 999px;
     padding: 4px;
     margin-bottom: 14px;
   }
@@ -3122,7 +3129,7 @@ dialog.grd-mob-sheet {
     font-size: 13.5px;
     font-weight: 600;
     height: 36px;
-    border-radius: 10px;
+    border-radius: 999px;
     cursor: pointer;
     transition: background-color 0.16s ease, color 0.16s ease;
   }
@@ -3162,8 +3169,8 @@ dialog.grd-mob-sheet {
 
   .grd-mob-select-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: 1.28fr 1fr;
+    gap: 8px;
   }
 
   .grd-mob-select {
@@ -3173,19 +3180,19 @@ dialog.grd-mob-sheet {
     border-radius: 11px;
     background-color: #ffffff;
     color: #0f172a;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
-    padding: 0 10px;
+    padding: 0 8px;
     min-width: 0;
   }
 
   .grd-mob-prog-meta {
-    font-size: 12.5px;
+    font-size: 12px;
+    letter-spacing: -0.01em;
     color: #475569;
     margin: 12px 0 7px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    line-height: 1.35;
   }
 
   .grd-mob-prog-meta strong {
@@ -3240,10 +3247,16 @@ dialog.grd-mob-sheet {
   }
 
   .grd-mob-search-input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
     font-size: 13.5px;
     color: #0f172a;
     min-width: 0;

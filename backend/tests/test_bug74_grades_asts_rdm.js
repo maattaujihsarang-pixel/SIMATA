@@ -74,8 +74,18 @@ async function runBug74Tests() {
   assert.ok(
     gradesJs.includes('renderMobileHubView') &&
     gradesJs.includes('renderMobileSubjectView') &&
-    gradesJs.includes('openMobileFocusSheet'),
-    'Missing mobile 3-stage JS helpers in grades-module.js'
+    gradesJs.includes('openMobileFocusSheet') &&
+    gradesJs.includes('row.name || row.full_name') &&
+    gradesJs.includes('stu.name || stu.full_name') &&
+    gradesJs.includes('#grdSubTablist [data-grd-tab]') &&
+    !gradesJs.includes('data-grades-tab'),
+    'Missing mobile 3-stage JS helpers, row.name binding, or valid #grdSubTablist [data-grd-tab] selector'
+  );
+  assert.ok(
+    gradesCss.includes('#gradesWorkspaceView.is-tab-input .grd-nav-unified-bar') &&
+    gradesCss.includes('#gradesWorkspaceView:not(.is-tab-input) #grdSubTablist') &&
+    gradesCss.includes('.simata-chat-fab'),
+    'Missing mobile unified nav bar hiding or chatbot FAB suppression rules in grades.css'
   );
   assert.ok(
     styleCss.includes('#grdTopPrintLegerBtn') &&

@@ -359,7 +359,7 @@
 
     const sheet = document.getElementById('grdMobFocusSheet');
     const wsVisible = ws.style.display !== 'none';
-    const shouldHideFab = isMobileViewport() && ((wsVisible && isSubjOpen) || Boolean(sheet && sheet.open));
+    const shouldHideFab = isMobileViewport() && (wsVisible || Boolean(sheet && sheet.open));
     document.body.classList.toggle('grd-mob-hide-fab', shouldHideFab);
   }
 
@@ -564,7 +564,7 @@
     const base = (ov && ov.matrix) ? ov.matrix.slice() : [];
     if (state.inputSortName === 'asc') {
       base.sort(function (a, b) {
-        return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id');
+        return String(a.name || a.full_name || '').localeCompare(String(b.name || b.full_name || ''), 'id');
       });
     }
     return base;
@@ -575,7 +575,7 @@
     const q = String(mobState.studentSearch || '').trim().toLowerCase();
     return base.filter(function (row) {
       if (q) {
-        const matchName = String(row.full_name || '').toLowerCase().indexOf(q) !== -1;
+        const matchName = String(row.name || row.full_name || '').toLowerCase().indexOf(q) !== -1;
         const matchNis = String(row.nis || '').toLowerCase().indexOf(q) !== -1;
         if (!matchName && !matchNis) return false;
       }
@@ -703,7 +703,7 @@
             '<div class="grd-mob-row-student">' +
               '<span class="grd-mob-row-no">' + (absNo > 0 ? absNo : (idx + 1)) + '.</span>' +
               '<div class="grd-mob-row-text">' +
-                '<div class="grd-mob-row-name">' + esc(row.full_name) + '</div>' +
+                '<div class="grd-mob-row-name">' + esc(row.name || row.full_name || '-') + '</div>' +
                 '<div class="grd-mob-row-nis">' + esc(formatShortNis(row.nis)) + '</div>' +
               '</div>' +
             '</div>' +
@@ -804,7 +804,7 @@
 
     const nameEl = document.getElementById('grdSheetStudentName');
     const subEl = document.getElementById('grdSheetStudentSub');
-    if (nameEl) nameEl.textContent = stu.full_name || '-';
+    if (nameEl) nameEl.textContent = stu.name || stu.full_name || '-';
     if (subEl) subEl.textContent = 'NIS ' + (stu.nis || '-') + ' \u2022 ' + subjName + ' (KKM ' + kkm + ')';
 
     const rawStr = String(mobState.sheetRawScore || '');
@@ -1068,14 +1068,14 @@
         if (t !== 'input') {
           mobState.subjectOpen = false;
         }
-        const dtTab = document.querySelector('[data-grades-tab="' + t + '"]');
+        const dtTab = document.querySelector('#grdSubTablist [data-grd-tab="' + t + '"]');
         if (dtTab) dtTab.click();
         syncMobileShellState();
         if (t === 'input') renderMobileGradesViews();
       });
     });
 
-    document.querySelectorAll('[data-grades-tab]').forEach(function (btn) {
+    document.querySelectorAll('#grdSubTablist [data-grd-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setTimeout(function () {
           syncMobileShellState();
