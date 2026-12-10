@@ -8054,32 +8054,3 @@ select.attendance-filter-control {
     border-top: 1px solid #e2e8f0;
   }
 }
-
-/* ==========================================================================
-   MOBILE: HIDE ALL PRINT BUTTONS ACROSS SIMATA (<= 768px)
-   ========================================================================== */
-@media (max-width: 768px) {
-  #printAttendanceButton,
-  #rptPrintBtn,
-  #grdTopPrintLegerBtn,
-  #grdPrintKhsBtn,
-  #grdPrintLegerMatrixBtn,
-  #grdOpenPrintSettingsBtn,
-  #rptAcadPrintBtn,
-  #schedPrintBtn,
-  #ktsBatchPrintOpenBtn,
-  #ktsBulkPrintSelectedBtn,
-  #ktsPrintSingleBtn,
-  #ktsBatchPrintRunBtn,
-  #printMasterStudentButton,
-  #printMasterTeacherButton,
-  #printBatchBtn,
-  button[onclick*="printStudentQr"],
-  button[onclick*="printClassQr"],
-  button[onclick*="printFinance"],
-  button[onclick*="printKuitansi"],
-  button[onclick*="testPrintSettingsPreview"],
-  .simata-hide-mobile-print {
-    display: none !important;
-  }
-}

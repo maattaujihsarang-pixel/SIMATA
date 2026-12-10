@@ -44,7 +44,6 @@ async function runBug74Tests() {
   const html = fs.readFileSync(path.join(rootDir, 'public/dashboard.html'), 'utf8');
   const gradesJs = fs.readFileSync(path.join(rootDir, 'public/js/grades-module.js'), 'utf8');
   const gradesCss = fs.readFileSync(path.join(rootDir, 'public/css/grades.css'), 'utf8');
-  const styleCss = fs.readFileSync(path.join(rootDir, 'public/css/style.css'), 'utf8');
   const clientJs = fs.readFileSync(path.join(rootDir, 'public/js/simata-client.js'), 'utf8');
 
   assert.ok(html.includes('id="gradesGatewayView"') && html.includes('id="grdGatewayRdmCard"'), 'Missing 2-card gateway in dashboard.html');
@@ -58,32 +57,6 @@ async function runBug74Tests() {
   assert.ok(html.includes('focusgroup="tablist nomemory"'), 'Sub-tabs must use accessible focusgroup tablist');
   assert.ok(gradesJs.includes('NILAI RATA-RATA SATU KELAS / MAPEL') && gradesJs.includes('MADRASAH ALIYAH AT-TAUJIH'), 'Missing official Madrasah Excel Leger print layout');
   assert.ok(gradesCss.includes('@container grd-input-grid (width < 640px)'), 'Missing mobile container query cards for grade input');
-  assert.ok(
-    styleCss.includes('#schedPrintBtn') && styleCss.includes('#grdTopPrintLegerBtn') && styleCss.includes('#printMasterStudentButton'),
-    'style.css must hide all print buttons globally on mobile viewports'
-  );
-  assert.ok(
-    gradesCss.includes('#grdOpenPasteModalBtn') && gradesCss.includes('#grdTogglePublishBtn') &&
-    gradesCss.includes('.grd-mobile-filter-card') && gradesCss.includes('.grd-mobile-kpi-strip') && gradesCss.includes('.grd-mobile-sticky-save'),
-    'grades.css must hide Salin Excel / Bagikan ke Wali and style mobile Input Nilai accordion, KPI strip, & sticky save bar'
-  );
-  assert.ok(
-    html.includes('id="grdMobileFilterCard"') && html.includes('id="grdMobileStatusFilters"') &&
-    html.includes('id="grdMobileStickySaveBar"') && html.includes('id="grdMobileMoreBtn"'),
-    'dashboard.html must contain mobile Input Nilai components'
-  );
-  assert.ok(
-    gradesJs.includes('dirtyStudentIds') && gradesJs.includes('openNoteStudentIds') && gradesJs.includes('inputStatusFilter'),
-    'grades-module.js must support mobile status filters, expandable note toggles, and dirty change counters'
-  );
-  assert.ok(
-    html.indexOf('/css/grades.css') > html.indexOf('/css/dashboard.css'),
-    'grades.css must load after dashboard.css and inline style blocks so mobile Input Nilai styles are never overridden'
-  );
-  assert.ok(
-    html.includes('grd-mobile-list-head') && gradesCss.includes('.grd-mobile-list-head') && gradesCss.includes('is-row-tuntas'),
-    'dashboard.html and grades.css must include unified mobile list header and row status accent classes'
-  );
   assert.ok(clientJs.includes('getGradesOverview') && clientJs.includes('seedAstsGanjilGrades'), 'Missing grades REST methods in simata-client.js');
   console.log('1. PASS: Frontend 2-Card Hub, Accessible Tabs, Mobile Container Query, & Madrasah Print Layout verified.');
 

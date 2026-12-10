@@ -20,13 +20,9 @@
     subjectCode: '',
     kkmDraft: 75,
     studentSearch: '',
-    inputStatusFilter: 'all', // 'all' | 'empty' | 'remedial'
     inputSortName: 'none', // 'none' | 'asc' | 'desc'
     inputPage: 1,
     inputPageSize: 10,
-    openNoteStudentIds: new Set(),
-    dirtyStudentIds: new Set(),
-    mobileFilterOpen: false,
     legerViewMode: 'summary', // 'summary' | 'full'
     legerChartFilter: 'top', // 'top' | 'low' | 'all'
     legerSearch: '',
@@ -158,13 +154,6 @@
       }
     });
 
-    const ws = document.getElementById('gradesWorkspaceView');
-    if (ws) {
-      ws.classList.toggle('is-tab-input', next === 'input');
-      ws.classList.toggle('is-tab-leger', next === 'leger');
-      ws.classList.toggle('is-tab-khs', next === 'khs');
-    }
-
     if (next === 'khs') {
       loadKhsForSelectedStudent();
     } else if (next === 'leger') {
@@ -172,13 +161,11 @@
     } else {
       renderInputPanel();
     }
-    updateSaveButtonLabels();
   }
 
   function syncDraftFromOverview() {
     state.draftScores = {};
     state.dirty = false;
-    state.dirtyStudentIds.clear();
     const ov = state.overview;
     if (!ov || !Array.isArray(ov.subjects) || ov.subjects.length === 0) return;
 
@@ -329,10 +316,6 @@
     }
     if (yearMgrBtn) yearMgrBtn.style.display = isAdmin ? 'inline-flex' : 'none';
     if (printCfgBtn) printCfgBtn.style.display = isAdmin ? 'inline-flex' : 'none';
-    const mobArchBtn = document.getElementById('grdMobileArchiveBtn');
-    const mobExpBtn = document.getElementById('grdMobileExportXlsxBtn');
-    if (mobArchBtn) mobArchBtn.style.display = isAdmin ? 'flex' : 'none';
-    if (mobExpBtn) mobExpBtn.style.display = isParent ? 'none' : 'flex';
 
     // Archive Lock Banner
     const archBanner = document.getElementById('grdArchiveLockBanner');
@@ -490,52 +473,9 @@
     const pasteBtn = document.getElementById('grdOpenPasteModalBtn');
     const saveBtn = document.getElementById('grdSaveBatchBtn');
     const mobSaveBtn = document.querySelector('[data-trigger-save-grades]');
-    const mobStickyBtn = document.getElementById('grdMobileStickySaveBtn');
-    const mobStickyBar = document.getElementById('grdMobileStickySaveBar');
     if (pasteBtn) pasteBtn.disabled = isLocked;
     if (saveBtn) saveBtn.disabled = isLocked;
     if (mobSaveBtn) mobSaveBtn.disabled = isLocked;
-    if (mobStickyBtn) mobStickyBtn.disabled = isLocked;
-    if (mobStickyBar) {
-      mobStickyBar.style.display = (!isParent && state.activeTab === 'input' && !isLocked) ? 'flex' : 'none';
-    }
-
-    // Sync Mobile Filter Accordion controls with desktop selectors
-    const mobClsSel = document.getElementById('grdMobileClassSelect');
-    const mobSubjSel = document.getElementById('grdMobileSubjectSelect');
-    const mobKkmInp = document.getElementById('grdMobileKkmInput');
-    const mobPeriodGrid = document.getElementById('grdMobilePeriodGrid');
-    const mobFTitle = document.getElementById('grdMobileFilterTitle');
-    const mobFSub = document.getElementById('grdMobileFilterSub');
-    if (mobClsSel && classSel) {
-      mobClsSel.innerHTML = classSel.innerHTML;
-      mobClsSel.value = state.classId;
-    }
-    if (mobSubjSel && subjSel) {
-      mobSubjSel.innerHTML = subjSel.innerHTML;
-      mobSubjSel.value = state.subjectCode;
-    }
-    if (mobKkmInp) {
-      mobKkmInp.value = state.kkmDraft;
-      mobKkmInp.disabled = isLocked;
-    }
-    if (mobPeriodGrid) {
-      mobPeriodGrid.innerHTML = (ov.periods || []).map(function (p) {
-        const active = p.code === state.periodCode;
-        return '<button type="button" class="grd-period-pill grd-mobile-period-btn' + (active ? ' is-active' : '') + '" data-period="' + esc(p.code) + '">' +
-          '<span>' + esc(p.short_label) + '</span>' +
-        '</button>';
-      }).join('');
-    }
-    if (mobFTitle) {
-      const cName = ov.selected_class ? ov.selected_class.class_name : 'Pilih Kelas';
-      const sName = activeSubjObj ? activeSubjObj.subject_name : 'Mapel';
-      mobFTitle.textContent = cName + ' \u2022 ' + sName;
-    }
-    if (mobFSub) {
-      const pLbl = (ov.selected_period && ov.selected_period.short_label) || 'ASTS Ganjil';
-      mobFSub.textContent = pLbl + ' \u2022 KKM ' + fmtScore(state.kkmDraft, 1) + ' \u2022 ' + activeStudentCount + ' Siswa';
-    }
 
     renderInputMasteryStrip();
     renderInputGridRows();
@@ -622,50 +562,15 @@
             '<div class="grd-kpi-sub">' + classDoneSub + '</div>' +
           '</div>' +
         '</div>' +
-      '</div>' +
-      '<div class="grd-mobile-kpi-strip" aria-label="Ringkasan nilai mapel">' +
-        '<div class="grd-mkpi-cell"><span class="grd-mkpi-lbl">Rata-rata</span><strong class="grd-mkpi-val">' + (filled > 0 ? fmtScore(avg, 1) : '-') + '</strong></div>' +
-        '<div class="grd-mkpi-cell"><span class="grd-mkpi-lbl">Tuntas &ge;' + fmtScore(kkm, 1) + '</span><strong class="grd-mkpi-val"><span class="is-emerald">' + tuntas + '</span>/' + totalStudents + '</strong></div>' +
-        '<div class="grd-mkpi-cell"><span class="grd-mkpi-lbl">Terisi</span><strong class="grd-mkpi-val">' + filled + '/' + totalStudents + '</strong></div>' +
       '</div>';
-
-    const emptyCount = Math.max(0, totalStudents - filled);
-    const pillsEl = document.getElementById('grdMobileStatusFilters');
-    if (pillsEl) {
-      const counts = { all: totalStudents, empty: emptyCount, remedial: remedial };
-      const labels = { all: 'Semua', empty: 'Kosong', remedial: 'Belum Tuntas' };
-      pillsEl.querySelectorAll('[data-input-status]').forEach(function (btn) {
-        const k = btn.getAttribute('data-input-status');
-        btn.classList.toggle('is-active', k === state.inputStatusFilter);
-        btn.textContent = (labels[k] || k) + ' (' + (counts[k] ?? 0) + ')';
-      });
-    }
-    state.lastInputSummary = { filled: filled, total: totalStudents };
-    updateSaveButtonLabels();
   }
 
   function updateSaveButtonLabels() {
     const labelText = state.dirty ? 'Simpan Nilai *' : 'Simpan Nilai';
     const saveCountEl = document.getElementById('grdSaveBtnLabel');
     if (saveCountEl) saveCountEl.textContent = labelText;
-    document.querySelectorAll('.grd-mobile-save-label').forEach(function (el) {
-      el.textContent = state.dirty ? 'Simpan Nilai *' : 'Simpan Nilai';
-    });
-    const metaEl = document.getElementById('grdMobileSaveMeta');
-    if (metaEl) {
-      const chgCount = state.dirtyStudentIds ? state.dirtyStudentIds.size : 0;
-      if (chgCount > 0) {
-        metaEl.textContent = chgCount + ' perubahan baru';
-        metaEl.classList.add('is-dirty');
-      } else if (state.dirty) {
-        metaEl.textContent = 'KKM diubah \u2022 siap simpan';
-        metaEl.classList.add('is-dirty');
-      } else {
-        const s = state.lastInputSummary || { filled: 0, total: 0 };
-        metaEl.textContent = s.filled + '/' + s.total + ' terisi';
-        metaEl.classList.remove('is-dirty');
-      }
-    }
+    const mobLbl = document.querySelector('.grd-mobile-save-label');
+    if (mobLbl) mobLbl.textContent = labelText;
   }
 
   function renderInputGridRows() {
@@ -680,20 +585,6 @@
           return (String(r.name) + ' ' + String(r.nis) + ' ' + String(r.nisn)).toLowerCase().indexOf(q) !== -1;
         })
       : allRows.slice();
-
-    if (state.inputStatusFilter === 'empty') {
-      filtered = filtered.filter(function (r) {
-        const d = state.draftScores[r.student_id];
-        const num = d ? parseInputScore(d.scoreStr) : null;
-        return num === null || Number.isNaN(num);
-      });
-    } else if (state.inputStatusFilter === 'remedial') {
-      filtered = filtered.filter(function (r) {
-        const d = state.draftScores[r.student_id];
-        const num = d ? parseInputScore(d.scoreStr) : null;
-        return num !== null && !Number.isNaN(num) && !calcPredicate(num, kkm).tuntas;
-      });
-    }
 
     if (state.inputSortName === 'asc') {
       filtered.sort(function (a, b) {
@@ -741,10 +632,7 @@
     updateSaveButtonLabels();
 
     if (total === 0) {
-      const emptyMsg = state.inputStatusFilter === 'empty'
-        ? 'Semua nilai siswa di mapel ini sudah terisi.'
-        : (state.inputStatusFilter === 'remedial' ? 'Tidak ada siswa dengan nilai belum tuntas.' : 'Tidak ada siswa yang cocok dengan pencarian.');
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">' + emptyMsg + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">Tidak ada siswa yang cocok dengan pencarian.</td></tr>';
       return;
     }
 
@@ -766,23 +654,14 @@
         : (pr.tuntas === false
             ? '<span class="grd-chip grd-chip--amber">' + pr.p + ' &bull; Belum Tuntas</span>'
             : '<span class="grd-chip grd-chip--slate">Kosong</span>');
-      const hasNote = Boolean(String(d.remarks || '').trim());
-      const isNoteOpen = state.openNoteStudentIds.has(r.student_id);
-      const rowStatusCls = pr.tuntas === true ? ' is-row-tuntas' : (pr.tuntas === false ? ' is-row-remedial' : '');
-      const noteLbl = hasNote ? 'Catatan \u2713' : 'Catatan';
-      const noteBtn =
-        '<button type="button" class="grd-mobile-note-btn' + (isNoteOpen ? ' is-active' : '') + (hasNote ? ' has-note' : '') + '" data-toggle-note-for="' + esc(r.student_id) + '" title="Catatan Mapel (Opsional)" aria-label="Buka catatan mapel untuk ' + esc(r.name) + '">' +
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' +
-          '<span>' + noteLbl + '</span>' +
-        '</button>';
 
-      return '<tr class="grd-input-row' + rowStatusCls + (isNoteOpen ? ' is-note-open' : '') + '" data-student-id="' + esc(r.student_id) + '">' +
-        '<td class="grd-td-no" style="width:48px;text-align:center;color:#475569;font-variant-numeric:tabular-nums;"><span class="grd-row-no-badge">' + r.row_no + '</span></td>' +
+      return '<tr class="grd-input-row" data-student-id="' + esc(r.student_id) + '">' +
+        '<td class="grd-td-no" style="width:48px;text-align:center;color:#475569;font-variant-numeric:tabular-nums;">' + r.row_no + '</td>' +
         '<td class="grd-td-nis" style="font-family:\'Roboto Mono\',monospace;font-size:12.5px;color:#334155;">' + esc(r.nis) + '</td>' +
-        '<td class="grd-td-student"><div class="grd-student-name-main">' + esc(r.name) + '</div><div class="grd-mobile-nis-sub">NIS ' + esc(r.nis) + '</div></td>' +
-        '<td class="grd-td-score"><input type="text" inputmode="decimal" enterkeyhint="next" class="grd-score-input' + inpCls + '" data-score-for="' + esc(r.student_id) + '" value="' + esc(d.scoreStr) + '" placeholder="0\u2013100" aria-label="Nilai ' + esc(r.name) + '"' + disAttr + ' /></td>' +
-        '<td class="grd-td-status"><span data-status-cell="' + esc(r.student_id) + '">' + statusBadge + '</span>' + noteBtn + '</td>' +
-        '<td class="grd-td-remark"><label class="grd-mobile-remark-lbl" for="grdRemarkMob_' + esc(r.student_id) + '">Catatan Mapel (Opsional)</label><input id="grdRemarkMob_' + esc(r.student_id) + '" type="text" class="grd-remark-input" data-remark-for="' + esc(r.student_id) + '" value="' + esc(d.remarks) + '" placeholder="Tulis catatan mapel..." aria-label="Catatan untuk ' + esc(r.name) + '"' + disAttr + ' /></td>' +
+        '<td class="grd-td-student"><div class="grd-student-name-main">' + esc(r.name) + '</div><div class="grd-mobile-nis-sub">#' + r.row_no + ' &bull; NIS: ' + esc(r.nis) + '</div></td>' +
+        '<td class="grd-td-score"><input type="text" inputmode="decimal" class="grd-score-input' + inpCls + '" data-score-for="' + esc(r.student_id) + '" value="' + esc(d.scoreStr) + '" placeholder="0-100" aria-label="Nilai ' + esc(r.name) + '"' + disAttr + ' /></td>' +
+        '<td class="grd-td-status" data-status-cell="' + esc(r.student_id) + '">' + statusBadge + '</td>' +
+        '<td class="grd-td-remark"><input type="text" class="grd-remark-input" data-remark-for="' + esc(r.student_id) + '" value="' + esc(d.remarks) + '" placeholder="Opsional..." aria-label="Catatan untuk ' + esc(r.name) + '"' + disAttr + ' /></td>' +
       '</tr>';
     }).join('');
   }
@@ -797,11 +676,6 @@
     if (inp) {
       inp.classList.toggle('is-tuntas', pr.tuntas === true);
       inp.classList.toggle('is-remedial', pr.tuntas === false);
-      const rowEl = inp.closest('tr.grd-input-row');
-      if (rowEl) {
-        rowEl.classList.toggle('is-row-tuntas', pr.tuntas === true);
-        rowEl.classList.toggle('is-row-remedial', pr.tuntas === false);
-      }
     }
     const stCell = document.querySelector('#grdInputTbody [data-status-cell="' + studentId + '"]');
     if (stCell) {
@@ -854,24 +728,19 @@
     }
 
     const btn = document.getElementById('grdSaveBatchBtn');
-    const mobStickyBtn = document.getElementById('grdMobileStickySaveBtn');
     if (btn) btn.disabled = true;
-    if (mobStickyBtn) mobStickyBtn.disabled = true;
 
     const subjObj = (state.overview.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
 
     simataClient
       .withSuccessHandler(function (res) {
         if (btn) btn.disabled = false;
-        if (mobStickyBtn) mobStickyBtn.disabled = false;
         state.dirty = false;
-        state.dirtyStudentIds.clear();
         alert((res && res.message) || 'Nilai kelas berhasil disimpan.');
         loadGradesOverview({ stayOnScreen: true });
       })
       .withFailureHandler(function (err) {
         if (btn) btn.disabled = false;
-        if (mobStickyBtn) mobStickyBtn.disabled = false;
         alert('Gagal menyimpan nilai: ' + (err && err.message ? err.message : err));
       })
       .saveBatchGrades({
@@ -1925,81 +1794,6 @@
     if (!root) return;
 
     root.addEventListener('click', function (e) {
-      const moreMenu = document.getElementById('grdMobileMoreMenu');
-      const moreBtn = document.getElementById('grdMobileMoreBtn');
-      const clickedMoreBtn = e.target.closest('#grdMobileMoreBtn');
-      if (clickedMoreBtn) {
-        if (moreMenu) {
-          const nextHidden = !moreMenu.hidden;
-          moreMenu.hidden = nextHidden;
-          clickedMoreBtn.setAttribute('aria-expanded', nextHidden ? 'false' : 'true');
-        }
-        return;
-      }
-      if (moreMenu && !moreMenu.hidden && !e.target.closest('#grdMobileMoreMenu')) {
-        moreMenu.hidden = true;
-        if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
-      }
-
-      const mobFilterToggle = e.target.closest('#grdMobileFilterToggleBtn');
-      if (mobFilterToggle) {
-        state.mobileFilterOpen = !state.mobileFilterOpen;
-        const card = document.getElementById('grdMobileFilterCard');
-        const body = document.getElementById('grdMobileFilterBody');
-        const pillTxt = document.getElementById('grdMobileFilterPillText');
-        if (card) card.setAttribute('data-expanded', state.mobileFilterOpen ? 'true' : 'false');
-        if (body) body.hidden = !state.mobileFilterOpen;
-        if (pillTxt) pillTxt.textContent = state.mobileFilterOpen ? 'Tutup' : 'Filter';
-        mobFilterToggle.setAttribute('aria-expanded', state.mobileFilterOpen ? 'true' : 'false');
-        return;
-      }
-
-      const statusPill = e.target.closest('[data-input-status]');
-      if (statusPill) {
-        const nextSt = statusPill.getAttribute('data-input-status') || 'all';
-        if (nextSt !== state.inputStatusFilter) {
-          state.inputStatusFilter = nextSt;
-          state.inputPage = 1;
-          renderInputMasteryStrip();
-          renderInputGridRows();
-        }
-        return;
-      }
-
-      const noteToggleBtn = e.target.closest('[data-toggle-note-for]');
-      if (noteToggleBtn) {
-        const sid = noteToggleBtn.getAttribute('data-toggle-note-for');
-        const rowEl = noteToggleBtn.closest('tr.grd-input-row');
-        if (sid && rowEl) {
-          const willOpen = !state.openNoteStudentIds.has(sid);
-          if (willOpen) state.openNoteStudentIds.add(sid);
-          else state.openNoteStudentIds.delete(sid);
-          rowEl.classList.toggle('is-note-open', willOpen);
-          noteToggleBtn.classList.toggle('is-active', willOpen);
-          if (willOpen) {
-            const remInp = rowEl.querySelector('.grd-remark-input');
-            if (remInp) remInp.focus();
-          }
-        }
-        return;
-      }
-
-      const mobArchBtn = e.target.closest('#grdMobileArchiveBtn');
-      if (mobArchBtn) {
-        if (moreMenu) moreMenu.hidden = true;
-        if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
-        openGradesYearManagerModal();
-        return;
-      }
-
-      const mobExpBtn = e.target.closest('#grdMobileExportXlsxBtn');
-      if (mobExpBtn) {
-        if (moreMenu) moreMenu.hidden = true;
-        if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
-        exportLegerCsv();
-        return;
-      }
-
       const openWsBtn = e.target.closest('#grdOpenSimataWorkspaceBtn');
       if (openWsBtn) {
         setScreen('workspace');
@@ -2038,8 +1832,6 @@
           state.periodCode = nextPeriod;
           state.inputPage = 1;
           state.legerPage = 1;
-          state.openNoteStudentIds.clear();
-          state.inputStatusFilter = 'all';
           loadGradesOverview({ stayOnScreen: true });
         }
         return;
@@ -2260,34 +2052,25 @@
         state.selectedStudentId = '';
         state.inputPage = 1;
         state.legerPage = 1;
-        state.openNoteStudentIds.clear();
-        state.inputStatusFilter = 'all';
         loadGradesOverview({ stayOnScreen: true });
-      } else if (e.target.id === 'grdInputClassSelect' || e.target.id === 'grdMobileClassSelect' || e.target.id === 'grdLegerClassSelect' || e.target.id === 'grdKhsClassSelect') {
+      } else if (e.target.id === 'grdInputClassSelect' || e.target.id === 'grdLegerClassSelect' || e.target.id === 'grdKhsClassSelect') {
         state.classId = e.target.value;
         state.selectedStudentId = '';
         state.inputPage = 1;
         state.legerPage = 1;
-        state.openNoteStudentIds.clear();
-        state.inputStatusFilter = 'all';
         loadGradesOverview({ stayOnScreen: true });
-      } else if (e.target.id === 'grdInputSubjectSelect' || e.target.id === 'grdMobileSubjectSelect') {
+      } else if (e.target.id === 'grdInputSubjectSelect') {
         state.subjectCode = e.target.value;
         state.inputPage = 1;
-        state.openNoteStudentIds.clear();
-        state.inputStatusFilter = 'all';
         syncDraftFromOverview();
         renderInputPanel();
-      } else if (e.target.id === 'grdInputKkm' || e.target.id === 'grdMobileKkmInput') {
+      } else if (e.target.id === 'grdInputKkm') {
         const v = parseInputScore(e.target.value);
         if (v !== null && !Number.isNaN(v)) {
           state.kkmDraft = v;
           state.dirty = true;
-          const deskKkm = document.getElementById('grdInputKkm');
-          const mobKkm = document.getElementById('grdMobileKkmInput');
-          if (deskKkm && deskKkm !== e.target) deskKkm.value = v;
-          if (mobKkm && mobKkm !== e.target) mobKkm.value = v;
-          renderInputPanel();
+          renderInputMasteryStrip();
+          renderInputGridRows();
         }
       } else if (e.target.id === 'grdKhsStudentSelect') {
         state.selectedStudentId = e.target.value;
@@ -2301,21 +2084,12 @@
         if (!state.draftScores[sid]) state.draftScores[sid] = { scoreStr: '', remarks: '' };
         state.draftScores[sid].scoreStr = e.target.value;
         state.dirty = true;
-        state.dirtyStudentIds.add(sid);
         updateSingleRowVisuals(sid);
       } else if (e.target.matches('input[data-remark-for]')) {
         const sid2 = e.target.getAttribute('data-remark-for');
         if (!state.draftScores[sid2]) state.draftScores[sid2] = { scoreStr: '', remarks: '' };
         state.draftScores[sid2].remarks = e.target.value;
         state.dirty = true;
-        state.dirtyStudentIds.add(sid2);
-        const nb = document.querySelector('[data-toggle-note-for="' + sid2 + '"]');
-        if (nb) {
-          const hasNote = Boolean(String(e.target.value || '').trim());
-          nb.classList.toggle('has-note', hasNote);
-          const sp = nb.querySelector('span');
-          if (sp) sp.textContent = hasNote ? 'Catatan \u2713' : 'Catatan';
-        }
         updateSaveButtonLabels();
       } else if (e.target.id === 'grdStudentSearchInput') {
         state.studentSearch = e.target.value;
