@@ -181,11 +181,18 @@
 
     (ov.matrix || []).forEach(function (row) {
       const cell = row.scores && row.scores[state.subjectCode];
+      const strVal = cell && cell.score !== null && cell.score !== undefined ? fmtScore(cell.score, 2) : '';
+      const remVal = (cell && cell.remarks) || '';
       state.draftScores[row.student_id] = {
-        scoreStr: cell && cell.score !== null && cell.score !== undefined ? fmtScore(cell.score, 2) : '',
-        remarks: (cell && cell.remarks) || ''
+        scoreStr: strVal,
+        remarks: remVal
+      };
+      mobState.savedSnapshot[row.student_id] = {
+        scoreStr: strVal,
+        remarks: remVal
       };
     });
+    mobState.savedKkm = Number(state.kkmDraft || 75);
 
     if (!state.selectedStudentId || !(ov.matrix || []).some(function (r) { return r.student_id === state.selectedStudentId; })) {
       state.selectedStudentId = ov.matrix && ov.matrix[0] ? ov.matrix[0].student_id : '';
@@ -225,6 +232,7 @@
           if (state.screen === 'workspace') renderWorkspace();
           else renderGateway();
         } else {
+          mobState.subjectOpen = false;
           renderGateway();
           if (state.screen === 'workspace') renderWorkspace();
         }
@@ -291,6 +299,1037 @@
         '<span class="grd-gw-dot"></span>' +
         '<span>' + detailText + '</span>';
     }
+  }
+
+  const mobState = {
+    subjectOpen: false,
+    subjSearch: '',
+    subjFilter: 'all',
+    studentSearch: '',
+    emptyOnly: false,
+    activeStudentId: '',
+    sheetStudentOrder: [],
+    sheetRawScore: '',
+    replaceNext: false,
+    savedSnapshot: {},
+    savedKkm: 75,
+    eventsBound: false
+  };
+
+  function isMobileViewport() {
+    return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+  }
+
+  function formatShortNis(nis) {
+    const s = String(nis || '').trim();
+    if (!s) return 'NIS -';
+    return s.length > 8 ? ('NIS ...' + s.slice(-5)) : ('NIS ' + s);
+  }
+
+  function countMobileDirtyStudents() {
+    const ov = state.overview;
+    if (!ov || !Array.isArray(ov.matrix)) return 0;
+    let changed = 0;
+    ov.matrix.forEach(function (row) {
+      const sid = row.student_id;
+      const snap = mobState.savedSnapshot[sid] || { scoreStr: '', remarks: '' };
+      const cur = state.draftScores[sid] || { scoreStr: '', remarks: '' };
+      if (String(cur.scoreStr || '') !== String(snap.scoreStr || '') ||
+          String(cur.remarks || '') !== String(snap.remarks || '')) {
+        changed++;
+      }
+    });
+    return changed;
+  }
+
+  function syncMobileShellState() {
+    const ws = document.getElementById('gradesWorkspaceView');
+    if (!ws) return;
+    const isInput = state.activeTab === 'input';
+    const isSubjOpen = Boolean(isInput && mobState.subjectOpen);
+    ws.classList.toggle('is-tab-input', isInput);
+    ws.classList.toggle('is-mob-subject-open', isSubjOpen);
+
+    const mobTabBtns = document.querySelectorAll('#grdMobTabs [data-mob-tab]');
+    mobTabBtns.forEach(function (btn) {
+      const act = btn.getAttribute('data-mob-tab') === state.activeTab;
+      btn.classList.toggle('is-active', act);
+      btn.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+
+    const sheet = document.getElementById('grdMobFocusSheet');
+    const wsVisible = ws.style.display !== 'none';
+    const shouldHideFab = isMobileViewport() && ((wsVisible && isSubjOpen) || Boolean(sheet && sheet.open));
+    document.body.classList.toggle('grd-mob-hide-fab', shouldHideFab);
+  }
+
+  function renderMobileHeaderAndTabs() {
+    const ov = state.overview;
+    if (!ov) return;
+    const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
+    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
+    const isArchived = Boolean(ov.is_year_archived);
+
+    const backBtn = document.getElementById('grdMobBackGatewayBtn');
+    if (backBtn) backBtn.style.display = isParent ? 'none' : 'inline-flex';
+
+    const yearBtn = document.getElementById('grdMobYearPillBtn');
+    if (yearBtn) {
+      const yrTxt = state.academicYearId || (ov.active_academic_year && ov.active_academic_year.academic_year_id) || '2026/2027';
+      yearBtn.textContent = isArchived ? (yrTxt + ' (Arsip)') : yrTxt;
+    }
+
+    const yearMgrItem = document.getElementById('grdMobOpenYearMgrItem');
+    const pubItem = document.getElementById('grdMobTogglePublishItem');
+    const expItem = document.getElementById('grdMobExportExcelItem');
+    const prtCfgItem = document.getElementById('grdMobOpenPrintCfgItem');
+    if (yearMgrItem) yearMgrItem.style.display = isAdmin ? 'block' : 'none';
+    if (pubItem) {
+      pubItem.style.display = isAdmin ? 'block' : 'none';
+      const isPub = Boolean(ov.selected_period && ov.selected_period.is_published);
+      pubItem.textContent = isPub ? 'Bagikan ke Wali: Aktif \u2713' : 'Bagikan ke Wali: Nonaktif';
+      pubItem.disabled = isArchived;
+    }
+    if (expItem) expItem.style.display = isParent ? 'none' : 'block';
+    if (prtCfgItem) prtCfgItem.style.display = isAdmin ? 'block' : 'none';
+
+    syncMobileShellState();
+  }
+
+  function computeSubjectStatsForMobile(subjObj) {
+    const ov = state.overview;
+    const rows = (ov && ov.matrix) || [];
+    const code = subjObj.subject_code;
+    const isActiveSubj = code === state.subjectCode;
+    let filled = 0;
+    let sum = 0;
+    const total = rows.length || Number(subjObj.student_count || 0);
+
+    rows.forEach(function (r) {
+      let score = null;
+      if (isActiveSubj) {
+        const d = state.draftScores[r.student_id];
+        const parsed = d ? parseInputScore(d.scoreStr) : null;
+        if (parsed !== null && !Number.isNaN(parsed)) score = parsed;
+      } else {
+        const cell = r.scores && r.scores[code];
+        if (cell && cell.score !== null && cell.score !== undefined && !Number.isNaN(Number(cell.score))) {
+          score = Number(cell.score);
+        }
+      }
+      if (score !== null) {
+        filled++;
+        sum += score;
+      }
+    });
+
+    if (rows.length === 0) {
+      filled = Number(subjObj.filled_count || 0);
+    }
+
+    const avg = filled > 0 ? (sum / filled) : null;
+    const kkm = isActiveSubj ? Number(state.kkmDraft || subjObj.kkm || 75) : Number(subjObj.kkm || 75);
+    const isComplete = total > 0 && filled >= total;
+    return {
+      filled: filled,
+      total: total,
+      avg: avg,
+      kkm: kkm,
+      isComplete: isComplete
+    };
+  }
+
+  function renderMobileHubView() {
+    const ov = state.overview;
+    if (!ov) return;
+
+    const isArchived = Boolean(ov.is_year_archived);
+    const archBanner = document.getElementById('grdMobArchiveBanner');
+    if (archBanner) {
+      archBanner.style.display = isArchived ? 'block' : 'none';
+      if (isArchived) {
+        archBanner.textContent = 'Mode Arsip ' + (state.academicYearId || '') + ' (Hanya Baca). Data nilai historis terkunci.';
+      }
+    }
+
+    const mobClassSel = document.getElementById('grdMobClassSelect');
+    const activeStudentCount = (ov.matrix || []).length;
+    if (mobClassSel) {
+      const assignedClassIds = new Set(
+        ((ov.viewer && ov.viewer.teacher_assignments) || []).map(function (a) { return a.class_id; }).filter(Boolean)
+      );
+      mobClassSel.innerHTML = (ov.classes || []).map(function (c) {
+        const star = assignedClassIds.has(c.class_id) ? ' \u2605' : '';
+        const sel = c.class_id === state.classId ? ' selected' : '';
+        const cnt = c.class_id === state.classId ? activeStudentCount : (c.student_count || activeStudentCount || 0);
+        return '<option value="' + esc(c.class_id) + '"' + sel + '>' + esc(c.class_name + ' (' + cnt + ' Siswa)' + star) + '</option>';
+      }).join('');
+    }
+
+    const mobPeriodSel = document.getElementById('grdMobPeriodSelect');
+    if (mobPeriodSel) {
+      mobPeriodSel.innerHTML = (ov.periods || []).map(function (p) {
+        const sel = p.code === state.periodCode ? ' selected' : '';
+        return '<option value="' + esc(p.code) + '"' + sel + '>' + esc(p.short_label) + '</option>';
+      }).join('');
+    }
+
+    const allSubjects = ov.subjects || [];
+    const orderedSubjects = allSubjects.filter(function (s) { return s.is_my_subject; })
+      .concat(allSubjects.filter(function (s) { return !s.is_my_subject; }));
+
+    let completedMapelCount = 0;
+    let classAvgSum = 0;
+    let classAvgCount = 0;
+    const enriched = orderedSubjects.map(function (s) {
+      const st = computeSubjectStatsForMobile(s);
+      if (st.isComplete) completedMapelCount++;
+      if (st.avg !== null) {
+        classAvgSum += st.avg;
+        classAvgCount++;
+      }
+      return { subj: s, stats: st };
+    });
+
+    const totalMapel = enriched.length;
+    const incompleteCount = Math.max(0, totalMapel - completedMapelCount);
+    const classAvg = classAvgCount > 0 ? fmtScore(classAvgSum / classAvgCount, 1) : '-';
+    const clsName = ov.selected_class ? ov.selected_class.class_name : 'Kelas';
+    const progPct = totalMapel > 0 ? Math.round((completedMapelCount / totalMapel) * 100) : 0;
+
+    const progTextEl = document.getElementById('grdMobClassProgText');
+    const progFillEl = document.getElementById('grdMobClassProgFill');
+    if (progTextEl) {
+      progTextEl.innerHTML = 'Progres ' + esc(clsName) + ': <strong>' + completedMapelCount + '/' + totalMapel + ' Mapel</strong> &bull; Rata-rata Kelas <strong>' + esc(classAvg) + '</strong>';
+    }
+    if (progFillEl) {
+      progFillEl.style.width = progPct + '%';
+    }
+
+    const filterAllBtn = document.getElementById('grdMobSubjFilterAll');
+    const filterIncBtn = document.getElementById('grdMobSubjFilterIncomplete');
+    if (filterAllBtn) {
+      filterAllBtn.textContent = 'Semua (' + totalMapel + ')';
+      filterAllBtn.classList.toggle('is-active', mobState.subjFilter !== 'incomplete');
+    }
+    if (filterIncBtn) {
+      filterIncBtn.textContent = 'Belum Lengkap (' + incompleteCount + ')';
+      filterIncBtn.classList.toggle('is-active', mobState.subjFilter === 'incomplete');
+    }
+
+    const q = String(mobState.subjSearch || '').trim().toLowerCase();
+    const visibleCards = enriched.filter(function (item) {
+      if (mobState.subjFilter === 'incomplete' && item.stats.isComplete) return false;
+      if (q && String(item.subj.subject_name || '').toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+
+    const listHost = document.getElementById('grdMobSubjCardList');
+    if (!listHost) return;
+    if (visibleCards.length === 0) {
+      listHost.innerHTML = '<div class="grd-mob-empty-state">Tidak ada mata pelajaran yang cocok.</div>';
+      return;
+    }
+
+    const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
+    listHost.innerHTML = visibleCards.map(function (item) {
+      const s = item.subj;
+      const st = item.stats;
+      const pct = st.total > 0 ? Math.min(100, Math.round((st.filled / st.total) * 100)) : 0;
+      const pillCls = st.isComplete ? 'is-complete' : (st.filled > 0 ? 'is-partial' : 'is-empty');
+      const pillLabel = st.isComplete
+        ? (st.filled + '/' + st.total + ' Lengkap \u2713')
+        : (st.filled > 0 ? (st.filled + '/' + st.total + ' Sebagian') : ('0/' + st.total + ' Belum Diisi'));
+      const avgLabel = st.avg !== null ? ('Rata-rata ' + fmtScore(st.avg, 1)) : 'Belum ada nilai';
+      const canEdit = isAdmin || Boolean(s.can_edit);
+      const roleNote = !canEdit ? ' &bull; Hanya Baca' : '';
+      return '<button type="button" class="grd-mob-subj-card" data-mob-open-subject="' + esc(s.subject_code) + '">' +
+        '<div class="grd-mob-subj-card-main">' +
+          '<div class="grd-mob-subj-card-title">' + esc(s.subject_name) + '</div>' +
+          '<div class="grd-mob-subj-card-sub">KKM ' + esc(st.kkm) + ' &bull; ' + esc(avgLabel) + roleNote + '</div>' +
+        '</div>' +
+        '<div class="grd-mob-subj-card-status">' +
+          '<span class="grd-mob-subj-status-pill ' + pillCls + '">' + esc(pillLabel) + '</span>' +
+          '<div class="grd-mob-mini-track" aria-hidden="true">' +
+            '<div class="grd-mob-mini-fill ' + pillCls + '" style="width:' + pct + '%;"></div>' +
+          '</div>' +
+        '</div>' +
+        '<svg class="grd-mob-subj-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
+      '</button>';
+    }).join('');
+  }
+
+  function getMobileOrderedStudents() {
+    const ov = state.overview;
+    const base = (ov && ov.matrix) ? ov.matrix.slice() : [];
+    if (state.inputSortName === 'asc') {
+      base.sort(function (a, b) {
+        return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id');
+      });
+    }
+    return base;
+  }
+
+  function getMobileFilteredStudents() {
+    const base = getMobileOrderedStudents();
+    const q = String(mobState.studentSearch || '').trim().toLowerCase();
+    return base.filter(function (row) {
+      if (q) {
+        const matchName = String(row.full_name || '').toLowerCase().indexOf(q) !== -1;
+        const matchNis = String(row.nis || '').toLowerCase().indexOf(q) !== -1;
+        if (!matchName && !matchNis) return false;
+      }
+      if (mobState.emptyOnly) {
+        const d = state.draftScores[row.student_id];
+        const parsed = d ? parseInputScore(d.scoreStr) : null;
+        if (parsed !== null && !Number.isNaN(parsed)) return false;
+      }
+      return true;
+    });
+  }
+
+  function isCurrentSubjectLockedForMobile() {
+    const ov = state.overview;
+    if (!ov) return true;
+    const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
+    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
+    const isArchived = Boolean(ov.is_year_archived);
+    const activeSubjObj = (ov.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
+    const canEdit = !isParent && (isAdmin || Boolean(activeSubjObj && activeSubjObj.can_edit));
+    return isArchived || !canEdit;
+  }
+
+  function renderMobileSubjectView() {
+    const ov = state.overview;
+    if (!ov) return;
+
+    const allSubjects = ov.subjects || [];
+    const activeSubj = allSubjects.find(function (s) { return s.subject_code === state.subjectCode; }) || allSubjects[0];
+    const clsName = ov.selected_class ? ov.selected_class.class_name : '-';
+    const periodLabel = ov.selected_period ? ov.selected_period.short_label : '-';
+    const kkm = Number(state.kkmDraft || (activeSubj && activeSubj.kkm) || 75);
+    const isLocked = isCurrentSubjectLockedForMobile();
+
+    const titleEl = document.getElementById('grdMobSubjHeaderTitle');
+    const metaEl = document.getElementById('grdMobSubjHeaderMeta');
+    if (titleEl) titleEl.textContent = activeSubj ? activeSubj.subject_name : 'Input Nilai';
+    if (metaEl) metaEl.textContent = clsName + ' \u2022 ' + periodLabel + ' \u2022 KKM ' + kkm;
+
+    const mobKkmIn = document.getElementById('grdMobKkmInput');
+    const mobKkmBtn = document.getElementById('grdMobApplyKkmBtn');
+    const mobPasteItem = document.getElementById('grdMobOpenPasteItem');
+    const mobSortItem = document.getElementById('grdMobToggleSortItem');
+    if (mobKkmIn) {
+      mobKkmIn.value = kkm;
+      mobKkmIn.disabled = isLocked;
+    }
+    if (mobKkmBtn) mobKkmBtn.disabled = isLocked;
+    if (mobPasteItem) mobPasteItem.style.display = isLocked ? 'none' : 'block';
+    if (mobSortItem) {
+      mobSortItem.textContent = state.inputSortName === 'asc' ? 'Urutkan Absen (NIS)' : 'Urutkan Nama (A-Z)';
+    }
+
+    const noticeEl = document.getElementById('grdMobSubjNotice');
+    if (noticeEl) {
+      if (isLocked) {
+        noticeEl.style.display = 'block';
+        noticeEl.textContent = ov.is_year_archived
+          ? 'Tahun ajaran ini diarsipkan (Hanya Baca).'
+          : 'Mata pelajaran ini bukan jadwal mengajar Anda (Hanya Baca).';
+      } else {
+        noticeEl.style.display = 'none';
+      }
+    }
+
+    const ordered = getMobileOrderedStudents();
+    let filled = 0;
+    let sum = 0;
+    let tuntas = 0;
+    let emptyCount = 0;
+
+    ordered.forEach(function (r) {
+      const d = state.draftScores[r.student_id];
+      const num = d ? parseInputScore(d.scoreStr) : null;
+      if (num !== null && !Number.isNaN(num)) {
+        filled++;
+        sum += num;
+        if (calcPredicate(num, kkm).tuntas) tuntas++;
+      } else {
+        emptyCount++;
+      }
+    });
+
+    const total = ordered.length;
+    const avgStr = filled > 0 ? fmtScore(sum / filled, 1) : '-';
+    const pct = total > 0 ? Math.min(100, Math.round((filled / total) * 100)) : 0;
+
+    const progFill = document.getElementById('grdMobSubjProgFill');
+    const stripLeft = document.getElementById('grdMobSubjStripLeft');
+    const stripRight = document.getElementById('grdMobSubjStripRight');
+    if (progFill) progFill.style.width = pct + '%';
+    if (stripLeft) stripLeft.textContent = filled + '/' + total + ' Terisi \u2022 Rata-rata ' + avgStr;
+    if (stripRight) stripRight.textContent = tuntas + ' Tuntas';
+
+    const emptyBtn = document.getElementById('grdMobEmptyOnlyBtn');
+    if (emptyBtn) {
+      emptyBtn.textContent = 'Belum Diisi (' + emptyCount + ')';
+      emptyBtn.classList.toggle('is-active', Boolean(mobState.emptyOnly));
+    }
+
+    const rows = getMobileFilteredStudents();
+    const listHost = document.getElementById('grdMobStudentList');
+    if (listHost) {
+      if (rows.length === 0) {
+        listHost.innerHTML = '<div class="grd-mob-empty-state">Tidak ada siswa yang sesuai filter.</div>';
+      } else {
+        const noteSvg = '<svg class="grd-mob-note-ico' + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>';
+        listHost.innerHTML = rows.map(function (row, idx) {
+          const d = state.draftScores[row.student_id] || { scoreStr: '', remarks: '' };
+          const num = parseInputScore(d.scoreStr);
+          const hasNum = num !== null && !Number.isNaN(num);
+          const pred = hasNum ? calcPredicate(num, kkm) : { p: '-', tuntas: null };
+          const toneCls = hasNum ? (pred.tuntas ? 'is-pass' : 'is-fail') : 'is-empty';
+          const scoreLabel = hasNum ? fmtScore(num, 2) : '\u2014';
+          const hasNote = Boolean(String(d.remarks || '').trim());
+          const noteIconHtml = hasNote
+            ? noteSvg.replace('class="grd-mob-note-ico"', 'class="grd-mob-note-ico has-note"')
+            : noteSvg;
+          const statusHtml = hasNum
+            ? ('<span class="grd-mob-row-status-pill ' + toneCls + '"><span class="grd-mob-status-dot" aria-hidden="true"></span><span>' + esc(pred.p) + '</span></span>')
+            : '<span class="grd-mob-row-status-pill is-empty">Belum</span>';
+          const isSel = row.student_id === mobState.activeStudentId;
+          const absNo = ordered.findIndex(function (o) { return o.student_id === row.student_id; }) + 1;
+          return '<button type="button" class="grd-mob-row' + (isSel ? ' is-selected' : '') + '" data-mob-student-row="' + esc(row.student_id) + '">' +
+            '<div class="grd-mob-row-student">' +
+              '<span class="grd-mob-row-no">' + (absNo > 0 ? absNo : (idx + 1)) + '.</span>' +
+              '<div class="grd-mob-row-text">' +
+                '<div class="grd-mob-row-name">' + esc(row.full_name) + '</div>' +
+                '<div class="grd-mob-row-nis">' + esc(formatShortNis(row.nis)) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grd-mob-row-score-cell">' +
+              '<span class="grd-mob-row-score-pill ' + toneCls + '">' +
+                '<span>' + esc(scoreLabel) + '</span>' +
+                noteIconHtml +
+              '</span>' +
+            '</div>' +
+            '<div class="grd-mob-row-status-cell">' + statusHtml + '</div>' +
+          '</button>';
+        }).join('');
+      }
+    }
+
+    const hintEl = document.getElementById('grdMobSaveHint');
+    const saveBtn = document.getElementById('grdMobSaveBtn');
+    const changed = countMobileDirtyStudents();
+    if (hintEl) {
+      if (isLocked) {
+        hintEl.textContent = 'Mode lihat saja (hanya baca)';
+      } else if (changed > 0) {
+        hintEl.innerHTML = 'Ketuk baris untuk isi nilai &bull; <strong>' + changed + ' perubahan</strong>';
+      } else if (state.dirty) {
+        hintEl.innerHTML = 'Ketuk baris untuk isi nilai &bull; <strong>Siap disimpan</strong>';
+      } else {
+        hintEl.textContent = 'Ketuk baris untuk isi nilai';
+      }
+    }
+    if (saveBtn) {
+      saveBtn.disabled = isLocked;
+      saveBtn.textContent = 'Simpan Nilai';
+    }
+  }
+
+  function renderMobileGradesViews() {
+    renderMobileHeaderAndTabs();
+    if (state.activeTab === 'input') {
+      if (mobState.subjectOpen) renderMobileSubjectView();
+      else renderMobileHubView();
+    }
+  }
+
+  function openMobileFocusSheet(studentId) {
+    const ov = state.overview;
+    if (!ov) return;
+    const filtered = getMobileFilteredStudents();
+    mobState.sheetStudentOrder = filtered.map(function (r) { return r.student_id; });
+    if (mobState.sheetStudentOrder.indexOf(studentId) === -1) {
+      mobState.sheetStudentOrder = getMobileOrderedStudents().map(function (r) { return r.student_id; });
+    }
+    mobState.activeStudentId = studentId;
+    state.selectedStudentId = studentId;
+    const d = state.draftScores[studentId] || { scoreStr: '', remarks: '' };
+    mobState.sheetRawScore = String(d.scoreStr || '').trim().replace(/\./g, ',');
+    mobState.replaceNext = mobState.sheetRawScore !== '';
+
+    const sheet = document.getElementById('grdMobFocusSheet');
+    if (!sheet) return;
+    if (typeof sheet.showModal === 'function' && !sheet.open) {
+      sheet.showModal();
+    } else {
+      sheet.setAttribute('open', 'open');
+    }
+    syncMobileShellState();
+    renderMobileSubjectView();
+    renderMobileFocusSheet();
+  }
+
+  function closeMobileFocusSheet() {
+    const sheet = document.getElementById('grdMobFocusSheet');
+    if (sheet) {
+      if (typeof sheet.close === 'function' && sheet.open) sheet.close();
+      else sheet.removeAttribute('open');
+    }
+    syncMobileShellState();
+  }
+
+  function renderMobileFocusSheet() {
+    const ov = state.overview;
+    if (!ov || !mobState.activeStudentId) return;
+    const matrix = ov.matrix || [];
+    const stu = matrix.find(function (r) { return r.student_id === mobState.activeStudentId; });
+    if (!stu) return;
+
+    const order = mobState.sheetStudentOrder.length > 0
+      ? mobState.sheetStudentOrder
+      : getMobileOrderedStudents().map(function (r) { return r.student_id; });
+    const posIdx = Math.max(0, order.indexOf(mobState.activeStudentId));
+    const totalCount = order.length;
+    const activeSubj = (ov.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
+    const subjName = activeSubj ? activeSubj.subject_name : '-';
+    const kkm = Number(state.kkmDraft || (activeSubj && activeSubj.kkm) || 75);
+    const isLocked = isCurrentSubjectLockedForMobile();
+
+    const posPill = document.getElementById('grdSheetPosPill');
+    if (posPill) posPill.textContent = 'Siswa #' + (posIdx + 1) + ' dari ' + totalCount;
+
+    const nameEl = document.getElementById('grdSheetStudentName');
+    const subEl = document.getElementById('grdSheetStudentSub');
+    if (nameEl) nameEl.textContent = stu.full_name || '-';
+    if (subEl) subEl.textContent = 'NIS ' + (stu.nis || '-') + ' \u2022 ' + subjName + ' (KKM ' + kkm + ')';
+
+    const rawStr = String(mobState.sheetRawScore || '');
+    const parsed = parseInputScore(rawStr);
+    const hasNum = parsed !== null && !Number.isNaN(parsed);
+    const pred = hasNum ? calcPredicate(parsed, kkm) : { p: '-', tuntas: null };
+    const toneCls = hasNum ? (pred.tuntas ? 'is-pass' : 'is-fail') : 'is-empty';
+
+    const statusPill = document.getElementById('grdSheetStatusPill');
+    const scoreBox = document.getElementById('grdSheetScoreBox');
+    const scoreValEl = document.getElementById('grdSheetScoreVal');
+    const predBadge = document.getElementById('grdSheetPredBadge');
+
+    if (statusPill) {
+      statusPill.className = 'grd-mob-sheet-status ' + toneCls;
+      statusPill.textContent = hasNum
+        ? (pred.p + ' \u2022 ' + (pred.tuntas ? 'Tuntas' : 'Belum Tuntas'))
+        : 'Belum Diisi';
+    }
+    if (scoreBox) {
+      scoreBox.classList.toggle('is-fail', Boolean(hasNum && !pred.tuntas));
+    }
+    if (scoreValEl) {
+      scoreValEl.textContent = rawStr !== '' ? rawStr : '\u2014';
+    }
+    if (predBadge) {
+      predBadge.className = 'grd-mob-pred-pill ' + toneCls;
+      predBadge.textContent = hasNum
+        ? (pred.p + ' \u2022 ' + (pred.tuntas ? 'Tuntas' : 'Belum Tuntas'))
+        : 'Belum Diisi';
+    }
+
+    const d = state.draftScores[stu.student_id] || { scoreStr: '', remarks: '' };
+    const noteEl = document.getElementById('grdSheetNoteInput');
+    if (noteEl) {
+      if (noteEl.value !== String(d.remarks || '')) {
+        noteEl.value = String(d.remarks || '');
+      }
+      noteEl.readOnly = isLocked;
+    }
+
+    document.querySelectorAll('#grdSheetPresets [data-preset]').forEach(function (btn) {
+      const pNum = Number(btn.getAttribute('data-preset'));
+      btn.classList.toggle('is-active', Boolean(hasNum && Math.abs(parsed - pNum) < 0.001));
+      btn.disabled = isLocked;
+    });
+
+    const minusBtn = document.getElementById('grdSheetMinusBtn');
+    const plusBtn = document.getElementById('grdSheetPlusBtn');
+    if (minusBtn) minusBtn.disabled = isLocked;
+    if (plusBtn) plusBtn.disabled = isLocked;
+
+    document.querySelectorAll('#grdSheetKeypad [data-key]').forEach(function (btn) {
+      btn.disabled = isLocked;
+    });
+
+    const prevBtn = document.getElementById('grdSheetPrevBtn');
+    const nextBtn = document.getElementById('grdSheetNextBtn');
+    if (prevBtn) prevBtn.disabled = posIdx <= 0;
+    if (nextBtn) {
+      if (posIdx < totalCount - 1) {
+        nextBtn.textContent = 'Simpan & Lanjut #' + (posIdx + 2) + ' \u2192';
+      } else {
+        nextBtn.textContent = 'Simpan & Selesai \u2713';
+      }
+    }
+  }
+
+  function applyMobileRawScoreToDraft(rawCandidate) {
+    const sid = mobState.activeStudentId;
+    if (!sid || isCurrentSubjectLockedForMobile()) return;
+    if (!state.draftScores[sid]) state.draftScores[sid] = { scoreStr: '', remarks: '' };
+
+    mobState.sheetRawScore = rawCandidate;
+    if (rawCandidate === '') {
+      state.draftScores[sid].scoreStr = '';
+    } else {
+      const parsed = parseInputScore(rawCandidate);
+      if (parsed !== null && !Number.isNaN(parsed)) {
+        state.draftScores[sid].scoreStr = fmtScore(parsed, 2);
+      }
+    }
+    state.dirty = true;
+    updateSingleRowVisuals(sid);
+    renderInputMasteryStrip();
+    renderMobileSubjectView();
+    renderMobileFocusSheet();
+  }
+
+  function handleMobileKeypadPress(key) {
+    if (isCurrentSubjectLockedForMobile() || !mobState.activeStudentId) return;
+    let raw = String(mobState.sheetRawScore || '');
+
+    if (key === 'backspace') {
+      mobState.replaceNext = false;
+      raw = raw.slice(0, -1);
+      applyMobileRawScoreToDraft(raw);
+      return;
+    }
+
+    if (key === ',') {
+      if (mobState.replaceNext) {
+        raw = '0,';
+        mobState.replaceNext = false;
+        applyMobileRawScoreToDraft(raw);
+        return;
+      }
+      if (raw.indexOf(',') !== -1) return;
+      raw = (raw === '' ? '0,' : (raw + ','));
+      applyMobileRawScoreToDraft(raw);
+      return;
+    }
+
+    if (/^[0-9]$/.test(key)) {
+      if (mobState.replaceNext) {
+        raw = key;
+        mobState.replaceNext = false;
+        applyMobileRawScoreToDraft(raw);
+        return;
+      }
+      if (raw === '0' && key !== ',') {
+        raw = key;
+      } else {
+        const parts = raw.split(',');
+        if (parts[1] !== undefined && parts[1].length >= 2) return;
+        const nextRaw = raw + key;
+        const parsed = parseInputScore(nextRaw);
+        if (parsed === null || Number.isNaN(parsed) || parsed > 100) return;
+        raw = nextRaw;
+      }
+      applyMobileRawScoreToDraft(raw);
+    }
+  }
+
+  function stepMobileFocusScore(delta) {
+    if (isCurrentSubjectLockedForMobile() || !mobState.activeStudentId) return;
+    mobState.replaceNext = false;
+    const kkm = Number(state.kkmDraft || 75);
+    const parsed = parseInputScore(mobState.sheetRawScore);
+    let nextVal;
+    if (parsed === null || Number.isNaN(parsed)) {
+      nextVal = delta > 0 ? kkm : 0;
+    } else {
+      nextVal = Math.max(0, Math.min(100, Math.round(parsed) + delta));
+    }
+    applyMobileRawScoreToDraft(String(nextVal));
+  }
+
+  function stepMobileFocusStudent(offset) {
+    const order = mobState.sheetStudentOrder.length > 0
+      ? mobState.sheetStudentOrder
+      : getMobileOrderedStudents().map(function (r) { return r.student_id; });
+    const idx = order.indexOf(mobState.activeStudentId);
+    if (idx === -1) return;
+    const nextIdx = idx + offset;
+    if (nextIdx >= order.length) {
+      closeMobileFocusSheet();
+      return;
+    }
+    if (nextIdx < 0) return;
+    openMobileFocusSheet(order[nextIdx]);
+  }
+
+  function closeAllMobilePopovers() {
+    ['grdMobHubPopover', 'grdMobSubjPopover'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    ['grdMobHubMenuBtn', 'grdMobSubjMenuBtn'].forEach(function (id) {
+      const btn = document.getElementById(id);
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function bindMobileEventsOnce() {
+    if (mobState.eventsBound) return;
+    mobState.eventsBound = true;
+
+    const backGwBtn = document.getElementById('grdMobBackGatewayBtn');
+    if (backGwBtn) {
+      backGwBtn.addEventListener('click', function () {
+        mobState.subjectOpen = false;
+        const dtBack = document.getElementById('grdBackToGatewayBtn');
+        if (dtBack) dtBack.click();
+      });
+    }
+
+    const yearPillBtn = document.getElementById('grdMobYearPillBtn');
+    if (yearPillBtn) {
+      yearPillBtn.addEventListener('click', function () {
+        const ov = state.overview;
+        if (ov && ov.viewer && ov.viewer.is_admin) openGradesYearManagerModal();
+      });
+    }
+
+    const hubMenuBtn = document.getElementById('grdMobHubMenuBtn');
+    const hubPop = document.getElementById('grdMobHubPopover');
+    if (hubMenuBtn && hubPop) {
+      hubMenuBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const willOpen = hubPop.style.display === 'none';
+        closeAllMobilePopovers();
+        hubPop.style.display = willOpen ? 'flex' : 'none';
+        hubMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+    }
+
+    const subjMenuBtn = document.getElementById('grdMobSubjMenuBtn');
+    const subjPop = document.getElementById('grdMobSubjPopover');
+    if (subjMenuBtn && subjPop) {
+      subjMenuBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const willOpen = subjPop.style.display === 'none';
+        closeAllMobilePopovers();
+        subjPop.style.display = willOpen ? 'flex' : 'none';
+        subjMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.grd-mob-menu-anchor')) {
+        closeAllMobilePopovers();
+      }
+    });
+
+    const yearMgrItem = document.getElementById('grdMobOpenYearMgrItem');
+    if (yearMgrItem) {
+      yearMgrItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        openGradesYearManagerModal();
+      });
+    }
+    const pubItem = document.getElementById('grdMobTogglePublishItem');
+    if (pubItem) {
+      pubItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        const dtPub = document.getElementById('grdTogglePublishBtn');
+        if (dtPub) dtPub.click();
+      });
+    }
+    const expItem = document.getElementById('grdMobExportExcelItem');
+    if (expItem) {
+      expItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        const dtExp = document.getElementById('grdExportRdmCsvBtn');
+        if (dtExp) dtExp.click();
+      });
+    }
+    const prtCfgItem = document.getElementById('grdMobOpenPrintCfgItem');
+    if (prtCfgItem) {
+      prtCfgItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        const dtPrtCfg = document.getElementById('grdOpenPrintSettingsBtn');
+        if (dtPrtCfg) dtPrtCfg.click();
+      });
+    }
+
+    document.querySelectorAll('#grdMobTabs [data-mob-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const t = btn.getAttribute('data-mob-tab');
+        if (t !== 'input') {
+          mobState.subjectOpen = false;
+        }
+        const dtTab = document.querySelector('[data-grades-tab="' + t + '"]');
+        if (dtTab) dtTab.click();
+        syncMobileShellState();
+        if (t === 'input') renderMobileGradesViews();
+      });
+    });
+
+    document.querySelectorAll('[data-grades-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setTimeout(function () {
+          syncMobileShellState();
+          renderMobileGradesViews();
+        }, 0);
+      });
+    });
+
+    const mobClassSel = document.getElementById('grdMobClassSelect');
+    if (mobClassSel) {
+      mobClassSel.addEventListener('change', function () {
+        mobState.subjectOpen = false;
+        const dtSel = document.getElementById('grdInputClassSelect');
+        if (dtSel) {
+          dtSel.value = mobClassSel.value;
+          dtSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    }
+
+    const mobPeriodSel = document.getElementById('grdMobPeriodSelect');
+    if (mobPeriodSel) {
+      mobPeriodSel.addEventListener('change', function () {
+        mobState.subjectOpen = false;
+        const targetCode = mobPeriodSel.value;
+        const pill = document.querySelector('#grdPeriodStrip [data-period="' + targetCode + '"]');
+        if (pill) {
+          pill.click();
+        } else {
+          state.periodCode = targetCode;
+          loadGradesOverview({ stayOnScreen: true });
+        }
+      });
+    }
+
+    const mobSubjSearch = document.getElementById('grdMobSubjSearchInput');
+    if (mobSubjSearch) {
+      mobSubjSearch.addEventListener('input', function () {
+        mobState.subjSearch = mobSubjSearch.value;
+        renderMobileHubView();
+      });
+    }
+
+    document.querySelectorAll('[data-subj-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mobState.subjFilter = btn.getAttribute('data-subj-filter') || 'all';
+        renderMobileHubView();
+      });
+    });
+
+    const subjCardList = document.getElementById('grdMobSubjCardList');
+    if (subjCardList) {
+      subjCardList.addEventListener('click', function (e) {
+        const card = e.target.closest('[data-mob-open-subject]');
+        if (!card) return;
+        const code = card.getAttribute('data-mob-open-subject');
+        mobState.subjectOpen = true;
+        mobState.studentSearch = '';
+        mobState.emptyOnly = false;
+        mobState.activeStudentId = '';
+        const stuSearchEl = document.getElementById('grdMobStudentSearch');
+        if (stuSearchEl) stuSearchEl.value = '';
+
+        const dtSubjBtn = document.querySelector('#grdSubjectList [data-select-subject="' + code + '"]');
+        if (dtSubjBtn) {
+          dtSubjBtn.click();
+        } else {
+          state.subjectCode = code;
+          syncDraftFromOverview();
+          renderInputPanel();
+        }
+        syncMobileShellState();
+      });
+    }
+
+    function returnToMobileHub() {
+      closeAllMobilePopovers();
+      const changed = countMobileDirtyStudents();
+      if (changed > 0 || state.dirty) {
+        const msg = 'Ada ' + Math.max(changed, 1) + ' perubahan nilai yang belum disimpan. Yakin kembali ke daftar mapel?';
+        if (!confirm(msg)) return;
+        syncDraftFromOverview();
+        state.dirty = false;
+      }
+      mobState.subjectOpen = false;
+      mobState.activeStudentId = '';
+      syncMobileShellState();
+      renderInputPanel();
+    }
+
+    const backHubBtn = document.getElementById('grdMobBackToHubBtn');
+    if (backHubBtn) backHubBtn.addEventListener('click', returnToMobileHub);
+    const popBackItem = document.getElementById('grdMobPopoverBackItem');
+    if (popBackItem) popBackItem.addEventListener('click', returnToMobileHub);
+
+    const kkmApplyBtn = document.getElementById('grdMobApplyKkmBtn');
+    const mobKkmInput = document.getElementById('grdMobKkmInput');
+    if (kkmApplyBtn && mobKkmInput) {
+      kkmApplyBtn.addEventListener('click', function () {
+        const dtKkm = document.getElementById('grdInputKkm');
+        if (dtKkm) {
+          dtKkm.value = mobKkmInput.value;
+          dtKkm.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        closeAllMobilePopovers();
+      });
+    }
+
+    const mobPasteItem = document.getElementById('grdMobOpenPasteItem');
+    if (mobPasteItem) {
+      mobPasteItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        const dtPaste = document.getElementById('grdOpenPasteModalBtn');
+        if (dtPaste) dtPaste.click();
+      });
+    }
+
+    const mobSortItem = document.getElementById('grdMobToggleSortItem');
+    if (mobSortItem) {
+      mobSortItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        const dtSort = document.getElementById('grdInputSortNameBtn');
+        if (dtSort) dtSort.click();
+        else {
+          state.inputSortName = state.inputSortName === 'asc' ? 'default' : 'asc';
+          renderMobileSubjectView();
+        }
+      });
+    }
+
+    const mobStuSearch = document.getElementById('grdMobStudentSearch');
+    if (mobStuSearch) {
+      mobStuSearch.addEventListener('input', function () {
+        mobState.studentSearch = mobStuSearch.value;
+        renderMobileSubjectView();
+      });
+    }
+
+    const mobEmptyBtn = document.getElementById('grdMobEmptyOnlyBtn');
+    if (mobEmptyBtn) {
+      mobEmptyBtn.addEventListener('click', function () {
+        mobState.emptyOnly = !mobState.emptyOnly;
+        renderMobileSubjectView();
+      });
+    }
+
+    const mobStudentList = document.getElementById('grdMobStudentList');
+    if (mobStudentList) {
+      mobStudentList.addEventListener('click', function (e) {
+        const row = e.target.closest('[data-mob-student-row]');
+        if (!row) return;
+        const sid = row.getAttribute('data-mob-student-row');
+        openMobileFocusSheet(sid);
+      });
+    }
+
+    const mobSaveBtn = document.getElementById('grdMobSaveBtn');
+    if (mobSaveBtn) {
+      mobSaveBtn.addEventListener('click', function () {
+        saveCurrentSubjectBatch();
+      });
+    }
+
+    const sheet = document.getElementById('grdMobFocusSheet');
+    if (sheet) {
+      sheet.addEventListener('click', function (e) {
+        if (e.target === sheet) closeMobileFocusSheet();
+      });
+      sheet.addEventListener('close', function () {
+        syncMobileShellState();
+      });
+    }
+
+    const sheetCloseBtn = document.getElementById('grdSheetCloseBtn');
+    if (sheetCloseBtn) sheetCloseBtn.addEventListener('click', closeMobileFocusSheet);
+
+    const minusBtn = document.getElementById('grdSheetMinusBtn');
+    const plusBtn = document.getElementById('grdSheetPlusBtn');
+    if (minusBtn) minusBtn.addEventListener('click', function () { stepMobileFocusScore(-1); });
+    if (plusBtn) plusBtn.addEventListener('click', function () { stepMobileFocusScore(1); });
+
+    const presetsWrap = document.getElementById('grdSheetPresets');
+    if (presetsWrap) {
+      presetsWrap.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-preset]');
+        if (!btn || isCurrentSubjectLockedForMobile()) return;
+        mobState.replaceNext = false;
+        applyMobileRawScoreToDraft(String(btn.getAttribute('data-preset') || ''));
+      });
+    }
+
+    const noteInput = document.getElementById('grdSheetNoteInput');
+    if (noteInput) {
+      noteInput.addEventListener('input', function () {
+        const sid = mobState.activeStudentId;
+        if (!sid || isCurrentSubjectLockedForMobile()) return;
+        if (!state.draftScores[sid]) state.draftScores[sid] = { scoreStr: '', remarks: '' };
+        state.draftScores[sid].remarks = noteInput.value;
+        state.dirty = true;
+        updateSingleRowVisuals(sid);
+        renderMobileSubjectView();
+      });
+    }
+
+    const prevBtn = document.getElementById('grdSheetPrevBtn');
+    const nextBtn = document.getElementById('grdSheetNextBtn');
+    if (prevBtn) prevBtn.addEventListener('click', function () { stepMobileFocusStudent(-1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { stepMobileFocusStudent(1); });
+
+    const keypad = document.getElementById('grdSheetKeypad');
+    if (keypad) {
+      keypad.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-key]');
+        if (!btn) return;
+        handleMobileKeypadPress(btn.getAttribute('data-key'));
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      const dialog = document.getElementById('grdMobFocusSheet');
+      if (!dialog || !dialog.open) return;
+      if (document.activeElement && document.activeElement.id === 'grdSheetNoteInput') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeMobileFocusSheet();
+        }
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handleMobileKeypadPress(e.key);
+      } else if (e.key === ',' || e.key === '.') {
+        e.preventDefault();
+        handleMobileKeypadPress(',');
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleMobileKeypadPress('backspace');
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepMobileFocusStudent(-1);
+      } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        e.preventDefault();
+        stepMobileFocusStudent(1);
+      }
+    });
+
+    const wsEl = document.getElementById('gradesWorkspaceView');
+    if (wsEl && typeof MutationObserver === 'function') {
+      const obs = new MutationObserver(function () {
+        syncMobileShellState();
+      });
+      obs.observe(wsEl, { attributes: true, attributeFilter: ['style'] });
+    }
+    window.addEventListener('resize', syncMobileShellState);
   }
 
   function renderWorkspace() {
@@ -479,6 +1518,7 @@
 
     renderInputMasteryStrip();
     renderInputGridRows();
+    renderMobileGradesViews();
   }
 
   function renderInputMasteryStrip() {
@@ -2413,11 +3453,13 @@
     window.closeGradesPasteModal();
     renderInputMasteryStrip();
     renderInputGridRows();
+    renderMobileGradesViews();
     alert('Berhasil menempelkan ' + applied + ' baris nilai dari Excel. Klik "Simpan Nilai Kelas" untuk menyimpan ke database.');
   };
 
   window.__simataOpenGradesModule = function () {
     bindEventsOnce();
+    bindMobileEventsOnce();
     loadGradesOverview();
   };
 })(window);

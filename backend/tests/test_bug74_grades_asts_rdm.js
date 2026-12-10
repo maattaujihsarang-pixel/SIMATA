@@ -44,6 +44,7 @@ async function runBug74Tests() {
   const html = fs.readFileSync(path.join(rootDir, 'public/dashboard.html'), 'utf8');
   const gradesJs = fs.readFileSync(path.join(rootDir, 'public/js/grades-module.js'), 'utf8');
   const gradesCss = fs.readFileSync(path.join(rootDir, 'public/css/grades.css'), 'utf8');
+  const styleCss = fs.readFileSync(path.join(rootDir, 'public/css/style.css'), 'utf8');
   const clientJs = fs.readFileSync(path.join(rootDir, 'public/js/simata-client.js'), 'utf8');
 
   assert.ok(html.includes('id="gradesGatewayView"') && html.includes('id="grdGatewayRdmCard"'), 'Missing 2-card gateway in dashboard.html');
@@ -57,8 +58,34 @@ async function runBug74Tests() {
   assert.ok(html.includes('focusgroup="tablist nomemory"'), 'Sub-tabs must use accessible focusgroup tablist');
   assert.ok(gradesJs.includes('NILAI RATA-RATA SATU KELAS / MAPEL') && gradesJs.includes('MADRASAH ALIYAH AT-TAUJIH'), 'Missing official Madrasah Excel Leger print layout');
   assert.ok(gradesCss.includes('@container grd-input-grid (width < 640px)'), 'Missing mobile container query cards for grade input');
+  assert.ok(
+    html.indexOf('/css/dashboard.css') !== -1 &&
+    html.indexOf('/css/grades.css') > html.indexOf('/css/dashboard.css'),
+    'grades.css must load AFTER dashboard.css in dashboard.html'
+  );
+  assert.ok(
+    html.includes('id="grdMobHubView"') &&
+    html.includes('id="grdMobSubjectView"') &&
+    html.includes('id="grdMobFocusSheet"') &&
+    html.includes('id="grdSheetKeypad"'),
+    'Missing Stage 1/2/3 mobile Input Nilai UI markup'
+  );
+  assert.ok(!/\bKsg\b/.test(gradesJs) && !/\bKsg\b/.test(html), 'Ksg abbreviation must never be used');
+  assert.ok(
+    gradesJs.includes('renderMobileHubView') &&
+    gradesJs.includes('renderMobileSubjectView') &&
+    gradesJs.includes('openMobileFocusSheet'),
+    'Missing mobile 3-stage JS helpers in grades-module.js'
+  );
+  assert.ok(
+    styleCss.includes('#grdTopPrintLegerBtn') &&
+    styleCss.includes('#schedPrintBtn') &&
+    styleCss.includes('#ktsPrintSingleBtn') &&
+    styleCss.includes('#printAttendanceButton'),
+    'Missing global mobile print button hiding rules in style.css'
+  );
   assert.ok(clientJs.includes('getGradesOverview') && clientJs.includes('seedAstsGanjilGrades'), 'Missing grades REST methods in simata-client.js');
-  console.log('1. PASS: Frontend 2-Card Hub, Accessible Tabs, Mobile Container Query, & Madrasah Print Layout verified.');
+  console.log('1. PASS: Frontend 2-Card Hub, Accessible Tabs, Mobile 3-Stage Input Nilai, Print Hiding, & Madrasah Print Layout verified.');
 
   await testDbEngine.reset();
   setMockQueryHandler((t, p) => testDbEngine.handleQuery(t, p));

@@ -8054,3 +8054,30 @@ select.attendance-filter-control {
     border-top: 1px solid #e2e8f0;
   }
 }
+
+/* ============================================================================
+ * MOBILE: SEMBUNYIKAN SEMUA TOMBOL CETAK DI LAYAR <= 768PX
+ * ============================================================================ */
+@media (max-width: 768px) {
+  #grdTopPrintLegerBtn,
+  #grdPrintLegerMatrixBtn,
+  #grdPrintKhsBtn,
+  #printAttendanceButton,
+  #rptPrintBtn,
+  #printMasterStudentButton,
+  #printMasterTeacherButton,
+  #printBatchBtn,
+  #rptAcadPrintBtn,
+  #schedPrintBtn,
+  #ktsBatchPrintOpenBtn,
+  #ktsBulkPrintSelectedBtn,
+  #ktsPrintSingleBtn,
+  #ktsBatchPrintRunBtn,
+  .btn-print,
+  button[onclick*="printStudentQr("],
+  button[onclick*="printClassQr("],
+  button[onclick*="printBatchQr("] {
+    display: none !important;
+  }
+}
+
