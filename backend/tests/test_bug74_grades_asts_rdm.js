@@ -78,8 +78,10 @@ async function runBug74Tests() {
     gradesJs.includes('row.name || row.full_name') &&
     gradesJs.includes('stu.name || stu.full_name') &&
     gradesJs.includes('#grdSubTablist [data-grd-tab]') &&
-    !gradesJs.includes('data-grades-tab'),
-    'Missing mobile 3-stage JS helpers, row.name binding, or valid #grdSubTablist [data-grd-tab] selector'
+    !gradesJs.includes('data-grades-tab') &&
+    !gradesJs.includes('dtSubjBtn.click()') &&
+    gradesJs.includes('if (code && code !== state.subjectCode)'),
+    'Missing mobile 3-stage JS helpers, row.name binding, valid tab selector, or direct subject render guard'
   );
   assert.ok(
     gradesCss.includes('#gradesWorkspaceView.is-tab-input .grd-nav-unified-bar') &&

@@ -1139,15 +1139,18 @@
         const stuSearchEl = document.getElementById('grdMobStudentSearch');
         if (stuSearchEl) stuSearchEl.value = '';
 
-        const dtSubjBtn = document.querySelector('#grdSubjectList [data-select-subject="' + code + '"]');
-        if (dtSubjBtn) {
-          dtSubjBtn.click();
-        } else {
+        if (code && code !== state.subjectCode) {
           state.subjectCode = code;
+          state.inputPage = 1;
           syncDraftFromOverview();
-          renderInputPanel();
+        } else if (!state.draftScores || Object.keys(state.draftScores).length === 0) {
+          syncDraftFromOverview();
         }
+        renderInputPanel();
         syncMobileShellState();
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo(0, 0);
+        }
       });
     }
 
