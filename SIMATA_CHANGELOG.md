@@ -18,10 +18,25 @@ Dokumen ini menjadi catatan resmi seluruh perubahan kode dan deployment **SIMATA
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-007` — Hapus Tombol Toggle Ikon Mata & Ratakan Sub-Tab Rekap Mobile
+- **Tanggal**: 2026-12-11
+- **Tag Cache Aset**: `?v=smt007`
+- **Ringkasan**:
+  - Menghapus tombol ikon mata (`#grdMobRekapRankToggle`) dari bar sub-tab Rekap mobile (`≤ 768px`).
+  - Mengubah `.grd-mob-rk-subtabs` menjadi 3 kolom penuh (`Peringkat | Grafik Mapel | Semua Mapel`) agar label tidak terpotong di layar 360px.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_bug74_grades_asts_rdm.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-NILAI-006` — Redesign Mobile Tab Rekap (Opsi A: Sub-Tab Terstruktur) & Inisiasi Changelog
 - **Tanggal**: 2026-12-11
 - **Tag Cache Aset**: `?v=smt006`
-- **Commit**: *(diperbarui tepat pada commit rilis ini)*
+- **Commit**: `189df56`
 - **Ringkasan**:
   - Implementasi redesign mobile (`≤ 768px`) untuk tab **Rekap (`#grdPanelLeger`)** sesuai Opsi A:
     - Kartu konteks Kelas & Periode + 3 metrik ringkas (`Rata-rata Kelas`, `Kelengkapan`, `Tuntas KKM`).

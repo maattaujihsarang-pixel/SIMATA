@@ -73,7 +73,8 @@ async function runBug74Tests() {
     html.includes('id="grdMobRkPodiumHost"') &&
     html.includes('id="grdMobRkListBody"') &&
     html.includes('id="grdMobRkChartHost"') &&
-    html.includes('id="grdMobRkMatrixTable"'),
+    html.includes('id="grdMobRkMatrixTable"') &&
+    !html.includes('id="grdMobRekapRankToggle"'),
     'Missing Stage 1/2/3 mobile Input Nilai or Option A mobile Rekap UI markup'
   );
   assert.ok(!/\bKsg\b/.test(gradesJs) && !/\bKsg\b/.test(html), 'Ksg abbreviation must never be used');
