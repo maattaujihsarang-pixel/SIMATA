@@ -2915,6 +2915,7 @@
 .grd-mob-tabs,
 .grd-mob-hub-view,
 .grd-mob-subj-view,
+.grd-mob-rekap-view,
 dialog.grd-mob-sheet {
   display: none !important;
 }
@@ -2934,11 +2935,12 @@ dialog.grd-mob-sheet {
     display: none !important;
   }
 
-  #gradesWorkspaceView.is-tab-input .grd-nav-unified-bar {
+  #gradesWorkspaceView.is-tab-input .grd-nav-unified-bar,
+  #gradesWorkspaceView.is-tab-leger .grd-nav-unified-bar {
     display: none !important;
   }
 
-  #gradesWorkspaceView:not(.is-tab-input) .grd-nav-unified-bar {
+  #gradesWorkspaceView:not(.is-tab-input):not(.is-tab-leger) .grd-nav-unified-bar {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -2946,7 +2948,7 @@ dialog.grd-mob-sheet {
     margin-bottom: 4px !important;
   }
 
-  #gradesWorkspaceView:not(.is-tab-input) #grdSubTablist {
+  #gradesWorkspaceView:not(.is-tab-input):not(.is-tab-leger) #grdSubTablist {
     display: none !important;
   }
 
@@ -2955,7 +2957,8 @@ dialog.grd-mob-sheet {
     display: none !important;
   }
 
-  #grdPanelInput > .grd-panel-inner {
+  #grdPanelInput > .grd-panel-inner,
+  #grdPanelLeger > .grd-panel-inner {
     display: none !important;
   }
 
@@ -4078,5 +4081,602 @@ dialog.grd-mob-sheet {
 
   .grd-mob-key-btn:disabled {
     opacity: 0.45;
+  }
+
+  /* ==========================================================================
+   * MOBILE REKAP OPSI A: SUB-TAB TERSTRUKTUR (PERINGKAT | GRAFIK | SEMUA MAPEL)
+   * ========================================================================== */
+  #gradesWorkspaceView.is-tab-leger #grdMobRekapView {
+    display: block !important;
+    padding-bottom: 24px;
+  }
+
+  .grd-mob-rk-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .grd-mob-rk-kpi-tile {
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    border-radius: 12px;
+    padding: 9px 9px 10px;
+    min-width: 0;
+  }
+
+  .grd-mob-rk-kpi-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grd-mob-rk-kpi-val {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grd-mob-rk-kpi-val.is-green {
+    color: #14532d;
+  }
+
+  .grd-mob-rk-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .grd-mob-rk-subtabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+
+  .grd-mob-rk-subtabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .grd-mob-rk-subbtn {
+    border: none;
+    background: #e9eef2;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 700;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .grd-mob-rk-subbtn.is-active {
+    background: #14532d;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(20, 83, 45, 0.22);
+  }
+
+  .grd-mob-rk-eye-btn {
+    width: 36px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .grd-mob-rk-eye-btn[aria-pressed="false"] {
+    background: #f1f5f9;
+    color: #94a3b8;
+  }
+
+  .grd-mob-rk-eye-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .grd-mob-rk-podium-card,
+  .grd-mob-rk-list-card,
+  .grd-mob-rk-chart-card,
+  .grd-mob-rk-matrix-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .grd-mob-rk-card-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    padding: 13px 14px 10px;
+  }
+
+  .grd-mob-rk-podium-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.08fr 1fr;
+    align-items: end;
+    gap: 8px;
+    padding: 4px 12px 14px;
+  }
+
+  .grd-mob-rk-podium-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #64748b;
+    font-size: 12.5px;
+    padding: 16px 8px;
+    line-height: 1.45;
+  }
+
+  .grd-mob-rk-podium-tile {
+    border: 1px solid #f1f5f9;
+    background: #f8fafc;
+    border-radius: 13px;
+    padding: 11px 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .grd-mob-rk-podium-tile.is-first {
+    padding-top: 8px;
+    padding-bottom: 12px;
+    background: #f8fafc;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    border-color: #e2e8f0;
+  }
+
+  .grd-mob-rk-podium-tile:active {
+    transform: scale(0.98);
+  }
+
+  .grd-mob-rk-crown {
+    width: 18px;
+    height: 14px;
+    color: #eab308;
+    margin-bottom: 3px;
+  }
+
+  .grd-mob-rk-medal {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  .grd-mob-rk-medal.is-1 { background: #eab308; }
+  .grd-mob-rk-medal.is-2 { background: #94a3b8; }
+  .grd-mob-rk-medal.is-3 { background: #c2783a; }
+
+  .grd-mob-rk-podium-name {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    width: 100%;
+    min-height: 28px;
+  }
+
+  .grd-mob-rk-podium-avg {
+    margin-top: 5px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grd-mob-rk-podium-tile.is-first .grd-mob-rk-podium-avg {
+    color: #14532d;
+    font-size: 16px;
+  }
+
+  /* Peringkat Siswa Table Card */
+  .grd-mob-rk-table-head {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 54px 52px 14px;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    letter-spacing: 0.04em;
+  }
+
+  .grd-mob-rk-table-head span:nth-child(3),
+  .grd-mob-rk-table-head span:nth-child(4) {
+    text-align: right;
+  }
+
+  .grd-mob-rk-list-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grd-mob-rk-row {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 54px 52px 14px;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .grd-mob-rk-row:last-child {
+    border-bottom: none;
+  }
+
+  .grd-mob-rk-row:active {
+    background: #f8fafc;
+  }
+
+  .grd-mob-rk-rank-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ffffff;
+    background: #64748b;
+  }
+
+  .grd-mob-rk-rank-pill.is-1 { background: #eab308; }
+  .grd-mob-rk-rank-pill.is-2 { background: #94a3b8; }
+  .grd-mob-rk-rank-pill.is-3 { background: #c2783a; }
+  .grd-mob-rk-rank-pill.is-plain {
+    background: #f1f5f9;
+    color: #475569;
+  }
+
+  .grd-mob-rk-stu-cell {
+    min-width: 0;
+  }
+
+  .grd-mob-rk-stu-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grd-mob-rk-stu-nis {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grd-mob-rk-total {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grd-mob-rk-avg-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    min-width: 46px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grd-mob-rk-avg-pill.is-pass { background: #dcfce7; color: #15803d; }
+  .grd-mob-rk-avg-pill.is-fail { background: #fef3c7; color: #b45309; }
+  .grd-mob-rk-avg-pill.is-empty { background: #f1f5f9; color: #64748b; }
+
+  .grd-mob-rk-chev {
+    width: 14px;
+    height: 14px;
+    color: #94a3b8;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Sub-Panel 2: Grafik Mapel Horizontal */
+  .grd-mob-rk-chart-card {
+    padding: 13px 14px 14px;
+  }
+
+  .grd-mob-rk-chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .grd-mob-rk-legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .grd-mob-rk-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .grd-mob-rk-legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+
+  .grd-mob-rk-legend i.is-pass { background: #16a34a; }
+  .grd-mob-rk-legend i.is-fail { background: #f59e0b; }
+
+  .grd-mob-rk-chart-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .grd-mob-rk-cfilter {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .grd-mob-rk-cfilter.is-active {
+    background: #14532d;
+    border-color: #14532d;
+    color: #ffffff;
+  }
+
+  .grd-mob-rk-chart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .grd-mob-rk-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .grd-mob-rk-bar-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .grd-mob-rk-bar-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grd-mob-rk-bar-kkm {
+    font-size: 11px;
+    font-weight: 500;
+    color: #64748b;
+  }
+
+  .grd-mob-rk-bar-val {
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .grd-mob-rk-bar-val.is-pass { color: #15803d; }
+  .grd-mob-rk-bar-val.is-fail { color: #b45309; }
+  .grd-mob-rk-bar-val.is-empty { color: #94a3b8; }
+
+  .grd-mob-rk-bar-track {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+  }
+
+  .grd-mob-rk-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  .grd-mob-rk-bar-fill.is-pass { background: #16a34a; }
+  .grd-mob-rk-bar-fill.is-fail { background: #f59e0b; }
+  .grd-mob-rk-bar-fill.is-empty { background: #cbd5e1; }
+
+  .grd-mob-rk-kkm-tick {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: #334155;
+    border-radius: 1px;
+    opacity: 0.65;
+  }
+
+  /* Sub-Panel 3: Semua Mapel Matrix */
+  .grd-mob-rk-matrix-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 13px 14px 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .grd-mob-rk-swipe-hint {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
+  .grd-mob-rk-matrix-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .grd-mob-rk-matrix-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grd-mob-rk-matrix-table th,
+  .grd-mob-rk-matrix-table td {
+    padding: 8px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .grd-mob-rk-matrix-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .grd-mob-rk-matrix-table .is-sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #ffffff;
+    text-align: left;
+    min-width: 124px;
+    max-width: 134px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-right: 1px solid #e2e8f0;
+  }
+
+  .grd-mob-rk-matrix-table thead .is-sticky-col {
+    background: #f8fafc;
+    z-index: 3;
+  }
+
+  .grd-mob-rk-matrix-name-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: left;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .grd-mob-rk-matrix-table td.is-remedial {
+    color: #b45309;
+    font-weight: 700;
+    background: #fffbeb;
+  }
+
+  .grd-mob-rk-matrix-table td.is-empty {
+    color: #94a3b8;
+  }
+
+  .grd-mob-rk-matrix-table td.is-avg-col {
+    background: #ecfdf5;
+    color: #14532d;
+    font-weight: 800;
+  }
+
+  .grd-mob-rk-matrix-table tfoot th,
+  .grd-mob-rk-matrix-table tfoot td {
+    background: #f8fafc;
+    font-weight: 800;
+    color: #0f172a;
+    border-top: 1px solid #cbd5e1;
+    border-bottom: none;
   }
 }

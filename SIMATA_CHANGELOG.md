@@ -1,0 +1,138 @@
+# SIMATA — Log Perubahan & Kode Rilis Terpusat
+
+Dokumen ini menjadi catatan resmi seluruh perubahan kode dan deployment **SIMATA (MA At-Taujih Sarang)** untuk menggantikan penomoran lama (`BUG xx`). Setiap perubahan yang di-implementasikan dan di-deploy ke VPS diberi **Kode Unik** agar penelusuran regresi, audit perubahan, dan rollback selalu akurat.
+
+---
+
+## Konvensi Penandaan Kode Unik
+
+- **Format Kode**: `SMT-<MODUL>-<URUT>`
+  - `SMT-PRINT-xxx` : Pengaturan Cetak, Kop Surat, QR TTE, dan Ekspor Excel (`.xlsx`)
+  - `SMT-NILAI-xxx` : Menu Nilai Siswa (Input Nilai, Rekap Kelas & Grafik, Rapor Siswa)
+  - `SMT-JADWAL-xxx` : Jadwal Pelajaran & Responder
+  - `SMT-CORE-xxx` : Infrastruktur, Auth, Dashboard Umum, dan Keamanan
+- **Tag Cache Aset (`dashboard.html`)**: `?v=smt<NNN>` mengikuti nomor rilis aktif.
+- **Aturan Pencatatan**: Hanya perubahan yang benar-benar terverifikasi di Git & produksi yang dicatat di sini.
+
+---
+
+## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
+
+### `SMT-NILAI-006` — Redesign Mobile Tab Rekap (Opsi A: Sub-Tab Terstruktur) & Inisiasi Changelog
+- **Tanggal**: 2026-12-11
+- **Tag Cache Aset**: `?v=smt006`
+- **Commit**: *(diperbarui tepat pada commit rilis ini)*
+- **Ringkasan**:
+  - Implementasi redesign mobile (`≤ 768px`) untuk tab **Rekap (`#grdPanelLeger`)** sesuai Opsi A:
+    - Kartu konteks Kelas & Periode + 3 metrik ringkas (`Rata-rata Kelas`, `Kelengkapan`, `Tuntas KKM`).
+    - Sub-tab terstruktur **`Peringkat | Grafik Mapel | Semua Mapel`** + tombol ikon mata untuk menampilkan/menyembunyikan peringkat.
+    - **Peringkat**: Podium **3 Nilai Tertinggi** (`#2 | #1 + mahkota | #3`), pencarian siswa, dan tabel `Peringkat Siswa` (ketuk baris langsung membuka tab Rapor).
+    - **Grafik Mapel**: Grafik batang horizontal vs KKM dengan filter `Semua / Tertinggi / Perlu Perhatian` yang terbaca rapi di layar portrait.
+    - **Semua Mapel**: Matriks leger horizontal dengan kolom nama siswa sticky di kiri dan footer rata-rata kelas.
+  - Menyembunyikan `.grd-nav-unified-bar` desktop pada tab Rekap mobile (`is-tab-leger`) agar tidak muncul bar ganda.
+  - Membuat dokumen terpusat `SIMATA_CHANGELOG.md` dengan konvensi `SMT-<MODUL>-<URUT>`.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_bug74_grades_asts_rdm.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
+### `SMT-NILAI-005` — Fix Kartu Mapel Teratas Kosong Saat Langsung Dibuka di Mobile
+- **Tanggal**: 2026-12-11
+- **Commit**: `cb3b401`
+- **Tag Cache Aset**: `?v=bug74ac`
+- **Ringkasan**: Memperbaiki bug di mana klik langsung kartu mapel pertama (default `state.subjectCode`) pada Tahap 1 mobile membuka Tahap 2 dalam keadaan kosong karena delegasi `dtSubjBtn.click()` keluar dini. Kini `renderInputPanel()` dan `syncMobileShellState()` selalu dipanggil langsung.
+- **File Terkait**: `public/js/grades-module.js`, `public/dashboard.html`, `backend/tests/test_bug74_grades_asts_rdm.js`
+
+---
+
+### `SMT-NILAI-004` — Hapus Teks Rata-rata Kelas di Kartu Progres Tahap 1 Mobile
+- **Tanggal**: 2026-12-10
+- **Commit**: `450d42c`
+- **Tag Cache Aset**: `?v=bug74ab`
+- **Ringkasan**: Menghapus keterangan `• Rata-rata Kelas ...` dari `#grdMobClassProgText` pada kartu progres kelas Tahap 1 Input Nilai mobile.
+- **File Terkait**: `public/dashboard.html`, `public/js/grades-module.js`
+
+---
+
+### `SMT-NILAI-003` — Fix Nama Siswa Mobile, Tab Ganda, & Kerapihan Spacing Tahap 1–3
+- **Tanggal**: 2026-12-10
+- **Commit**: `e5beb9b`
+- **Tag Cache Aset**: `?v=bug74aa`
+- **Ringkasan**:
+  - Memperbaiki binding nama siswa mobile dari `full_name` menjadi `row.name || row.full_name` (menampilkan nama siswa di Tahap 2 & Bottom Sheet Tahap 3).
+  - Menyembunyikan `.grd-nav-unified-bar` dan memperbaiki selector tab `#grdSubTablist [data-grd-tab]` agar tombol tab tidak dobel.
+  - Menyembunyikan floating chatbot FAB (`.simata-chat-fab`) selama berada di Workspace Nilai mobile, merapikan input search tanpa border ganda, dan menyamakan radius tab pill (`999px`).
+- **File Terkait**: `public/dashboard.html`, `public/css/grades.css`, `public/js/grades-module.js`, `backend/tests/test_bug74_grades_asts_rdm.js`
+
+---
+
+### `SMT-NILAI-002` — Redesign Mobile Menu Nilai Input Nilai (3 Tahap: C → A → B) & Sembunyikan Tombol Cetak Mobile
+- **Tanggal**: 2026-12-10
+- **Commit**: `fce4fb5`
+- **Tag Cache Aset**: `?v=bug74z`
+- **Ringkasan**:
+  - Implementasi alur 3 tahap mobile Input Nilai: **Tahap 1** (Hub Daftar Mapel), **Tahap 2** (Tabel Nilai Rapat 3 kolom `SISWA | NILAI | STATUS` + sticky save bar), dan **Tahap 3** (Bottom Sheet Fokus `<dialog id="grdMobFocusSheet">` dengan stepper `−/+`, preset `70–95`, catatan mapel, dan keypad numerik 4×3).
+  - Menghilangkan singkatan `Ksg` sepenuhnya (diganti `Belum` & `Belum Diisi`).
+  - Memindahkan urutan `<link href="/css/grades.css">` setelah `/css/dashboard.css`.
+  - Menyembunyikan seluruh tombol cetak lintas modul SIMATA pada viewport mobile (`≤ 768px`) di `public/css/style.css`.
+- **File Terkait**: `public/dashboard.html`, `public/css/grades.css`, `public/css/style.css`, `public/js/grades-module.js`, `backend/tests/test_bug74_grades_asts_rdm.js`
+
+---
+
+### `SMT-NILAI-001` — Rollback Bersih ke Baseline `ce1b2f6` Sebelum Redesign 3 Tahap
+- **Tanggal**: 2026-12-10
+- **Commit**: `9d87d6b` (revert dari `51c5b39` & `c1b99af`)
+- **Ringkasan**: Mengembalikan tree ke kondisi stabil `ce1b2f6` sebelum memulai ulang implementasi mobile Input Nilai sesuai rancangan 3 tahap yang disetujui.
+
+---
+
+### `SMT-PRINT-007` — Perbaikan Namespace Drawing OOXML Excel (Logo & QR TTE) & Hapus Dropdown Orientasi
+- **Tanggal**: 2026-11-28
+- **Commit**: `ce1b2f6`
+- **Ringkasan**: Memperbaiki namespace drawing OpenXML agar Logo Kop & QR TTE Kepala Madrasah tampil saat file `.xlsx` dibuka di Microsoft Excel, merapikan gaya tabel/kop, serta menghapus dropdown orientasi cetak agar orientasi diatur langsung melalui dialog cetak browser.
+
+---
+
+### `SMT-PRINT-006` — Ekspor `.xlsx` Terformat Lintas Menu & Orientasi Cetak Fleksibel
+- **Tanggal**: 2026-11-28
+- **Commit**: `3c5efff`
+- **Ringkasan**: Mengganti ekspor data mentah CSV di berbagai menu (Leger Nilai, Siswa, Guru, dll.) menjadi ekspor `.xlsx` berformat Kop resmi MA At-Taujih serta membuat orientasi cetak jadwal/dokumen fleksibel.
+
+---
+
+### `SMT-PRINT-005` — Penambahan NSM `131233170020` pada Kop & Hapus Callout Studio Redundan
+- **Tanggal**: 2026-11-28
+- **Commit**: `fa13063`
+- **Ringkasan**: Menambahkan nomor NSM `131233170020` pada header Kop Surat resmi dan menghapus kotak callout Editor Visual yang redundan di halaman Pengaturan Cetak.
+
+---
+
+### `SMT-PRINT-004` — Fix Escape Font-Family pada Inline Style Kop Surat
+- **Tanggal**: 2026-11-28
+- **Commit**: `cc376f8`
+- **Ringkasan**: Memperbaiki escaping tanda kutip `font-family` pada inline style Kop agar tata letak default maupun hasil Editor Visual diterapkan secara real-time.
+
+---
+
+### `SMT-PRINT-003` — Redesign Tab Pengaturan Cetak, Studio Visual Kop (Model KTS), Toast & Fix Grafik KKM
+- **Tanggal**: 2026-11-28
+- **Commit**: `e08aa34`
+- **Ringkasan**: Merombak antarmuka Pengaturan Cetak menjadi bertab rapi, menambahkan dialog Studio Visual Kop bergaya KTS (ukuran logo, bold/regular, jarak huruf, nudge posisi, garis kop), menambahkan loading toast saat menyimpan pengaturan, serta memperbaiki label angka bertumpuk pada grafik batang KKM.
+
+---
+
+### `SMT-PRINT-002` — Pemulihan Layout Kop 4 Baris Fleksibel & Penyesuaian Logo/QR TTE
+- **Tanggal**: 2026-11-28
+- **Commit**: `3016a06` & `f895d22`
+- **Ringkasan**: Mengembalikan layout Kop 4 baris bersih dengan pengaturan fleksibel (ukuran logo, skala, offset posisi, jarak garis header) serta fallback multi-level QR TTE.
+
+---
+
+### `SMT-PRINT-001` — Pengaturan Cetak Fleksibel, Logo MA At-Taujih, QR TTE Kepala Madrasah & Rapihkan Catatan KHS
+- **Tanggal**: 2026-11-28
+- **Commit**: `9beefcb`
+- **Ringkasan**: Menambahkan logo MA At-Taujih di seluruh header cetak SIMATA, QR TTE Kepala Madrasah pada blok tanda tangan, menu Pengaturan Cetak fleksibel, serta merapikan kartu Catatan Wali Kelas pada KHS.

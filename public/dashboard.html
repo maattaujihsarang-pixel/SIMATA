@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=bug74aa">
+  <link rel="stylesheet" href="/css/style.css?v=smt006">
   <link rel="stylesheet" href="/css/notifications.css?v=bug66_notif3">
   <link rel="stylesheet" href="/css/finance.css">
   <style>
@@ -816,7 +816,7 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=bug74aa">
+  <link rel="stylesheet" href="/css/grades.css?v=smt006">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -830,7 +830,7 @@ html, body {
   <script src="/js/simata-client.js?v=bug74w"></script>
   <script src="/js/print-helper.js?v=bug74w"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=bug74ac"></script>
+  <script src="/js/grades-module.js?v=smt006"></script>
 </head>
 
 
@@ -3377,6 +3377,103 @@ html, body {
 
               <!-- PANEL 2: REKAP KELAS & GRAFIK (OPTION 4: ULTIMATE HYBRID + VERTICAL BAR CHART) -->
               <div id="grdPanelLeger" role="tabpanel" aria-labelledby="grdTabLeger" hidden="until-found">
+                <!-- MOBILE REKAP OPSI A: SUB-TAB TERSTRUKTUR (<= 768px ONLY) -->
+                <div id="grdMobRekapView" class="grd-mob-rekap-view">
+                  <div class="grd-mob-context-card">
+                    <div class="grd-mob-select-row">
+                      <select id="grdMobRekapClassSelect" class="grd-mob-select" aria-label="Pilih Kelas Rekap"></select>
+                      <select id="grdMobRekapPeriodSelect" class="grd-mob-select" aria-label="Pilih Periode Rekap"></select>
+                    </div>
+                    <div class="grd-mob-rk-kpi-row">
+                      <div class="grd-mob-rk-kpi-tile">
+                        <div class="grd-mob-rk-kpi-lbl">Rata-rata Kelas</div>
+                        <div id="grdMobRkAvgVal" class="grd-mob-rk-kpi-val is-green">-</div>
+                      </div>
+                      <div class="grd-mob-rk-kpi-tile">
+                        <div class="grd-mob-rk-kpi-lbl">Kelengkapan</div>
+                        <div id="grdMobRkCompVal" class="grd-mob-rk-kpi-val">0/0 Mapel</div>
+                      </div>
+                      <div class="grd-mob-rk-kpi-tile">
+                        <div class="grd-mob-rk-kpi-lbl">Tuntas KKM</div>
+                        <div id="grdMobRkTuntasVal" class="grd-mob-rk-kpi-val">0/0 Siswa</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grd-mob-rk-subbar">
+                    <div id="grdMobRekapSubTabs" class="grd-mob-rk-subtabs" role="tablist" aria-label="Tampilan Rekap Mobile">
+                      <button type="button" class="grd-mob-rk-subbtn is-active" data-rk-sub="ranking" role="tab" aria-selected="true">Peringkat</button>
+                      <button type="button" class="grd-mob-rk-subbtn" data-rk-sub="chart" role="tab" aria-selected="false">Grafik Mapel</button>
+                      <button type="button" class="grd-mob-rk-subbtn" data-rk-sub="matrix" role="tab" aria-selected="false">Semua Mapel</button>
+                    </div>
+                    <button type="button" id="grdMobRekapRankToggle" class="grd-mob-rk-eye-btn" aria-pressed="true" title="Tampilkan / sembunyikan peringkat" aria-label="Tampilkan atau sembunyikan peringkat">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+
+                  <!-- SUB-PANEL 1: PERINGKAT (PODIUM + SEARCH + DAFTAR PERINGKAT) -->
+                  <div id="grdMobRkPanelRanking">
+                    <div class="grd-mob-rk-podium-card">
+                      <div class="grd-mob-rk-card-title">3 Nilai Tertinggi</div>
+                      <div id="grdMobRkPodiumHost" class="grd-mob-rk-podium-grid"></div>
+                    </div>
+
+                    <div class="grd-mob-search-wrap">
+                      <svg class="grd-mob-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <input type="search" id="grdMobRekapSearch" class="grd-mob-search-input" placeholder="Cari nama / NIS siswa..." autocomplete="off">
+                    </div>
+
+                    <div class="grd-mob-rk-list-card">
+                      <div id="grdMobRkListTitle" class="grd-mob-rk-card-title">Peringkat Siswa</div>
+                      <div class="grd-mob-rk-table-head">
+                        <span id="grdMobRkRankColHead">RANK</span>
+                        <span>SISWA</span>
+                        <span>TOTAL</span>
+                        <span>RATA</span>
+                        <span></span>
+                      </div>
+                      <div id="grdMobRkListBody" class="grd-mob-rk-list-body"></div>
+                    </div>
+                  </div>
+
+                  <!-- SUB-PANEL 2: GRAFIK MAPEL (HORIZONTAL BAR CHART VS KKM) -->
+                  <div id="grdMobRkPanelChart" style="display:none;">
+                    <div class="grd-mob-rk-chart-card">
+                      <div class="grd-mob-rk-chart-head">
+                        <div class="grd-mob-rk-card-title" style="padding:0;">Rata-rata Mapel vs KKM</div>
+                        <div class="grd-mob-rk-legend">
+                          <span><i class="is-pass"></i>&ge; KKM</span>
+                          <span><i class="is-fail"></i>&lt; KKM</span>
+                        </div>
+                      </div>
+                      <div class="grd-mob-rk-chart-filters" role="group" aria-label="Filter Grafik Mapel">
+                        <button type="button" class="grd-mob-rk-cfilter is-active" data-mob-rk-chart-filter="all">Semua</button>
+                        <button type="button" class="grd-mob-rk-cfilter" data-mob-rk-chart-filter="top">Tertinggi</button>
+                        <button type="button" class="grd-mob-rk-cfilter" data-mob-rk-chart-filter="low">Perlu Perhatian</button>
+                      </div>
+                      <div id="grdMobRkChartHost" class="grd-mob-rk-chart-list"></div>
+                    </div>
+                  </div>
+
+                  <!-- SUB-PANEL 3: SEMUA MAPEL (MATRIKS LEGER SCROLLABLE) -->
+                  <div id="grdMobRkPanelMatrix" style="display:none;">
+                    <div class="grd-mob-search-wrap">
+                      <svg class="grd-mob-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <input type="search" id="grdMobRekapMatrixSearch" class="grd-mob-search-input" placeholder="Cari nama / NIS siswa..." autocomplete="off">
+                    </div>
+
+                    <div class="grd-mob-rk-matrix-card">
+                      <div class="grd-mob-rk-matrix-head">
+                        <span id="grdMobRkMatrixTitle" class="grd-mob-rk-card-title" style="padding:0;">Leger Semua Mapel</span>
+                        <span class="grd-mob-rk-swipe-hint">Geser ke samping &rarr;</span>
+                      </div>
+                      <div class="grd-mob-rk-matrix-scroll" role="region" aria-label="Matriks nilai semua mapel">
+                        <table id="grdMobRkMatrixTable" class="grd-mob-rk-matrix-table"></table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="grd-panel-inner">
                   <!-- ROW 1: SLIM SINGLE-ROW CLASS CONTROL STRIP (NO DUPLICATE BUTTONS) -->
                   <div class="grd-leger-control-bar">

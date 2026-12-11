@@ -313,6 +313,9 @@
     replaceNext: false,
     savedSnapshot: {},
     savedKkm: 75,
+    rekapSubTab: 'ranking',
+    rekapSearch: '',
+    rekapChartFilter: 'all',
     eventsBound: false
   };
 
@@ -346,8 +349,12 @@
     const ws = document.getElementById('gradesWorkspaceView');
     if (!ws) return;
     const isInput = state.activeTab === 'input';
+    const isLeger = state.activeTab === 'leger';
+    const isKhs = state.activeTab === 'khs';
     const isSubjOpen = Boolean(isInput && mobState.subjectOpen);
     ws.classList.toggle('is-tab-input', isInput);
+    ws.classList.toggle('is-tab-leger', isLeger);
+    ws.classList.toggle('is-tab-khs', isKhs);
     ws.classList.toggle('is-mob-subject-open', isSubjOpen);
 
     const mobTabBtns = document.querySelectorAll('#grdMobTabs [data-mob-tab]');
@@ -739,11 +746,289 @@
     }
   }
 
+  function renderMobileRekapPodium(rankedAll) {
+    const host = document.getElementById('grdMobRkPodiumHost');
+    if (!host) return;
+    if (!state.showRanking) {
+      host.innerHTML = '<div class="grd-mob-rk-podium-empty">Peringkat sedang disembunyikan. Ketuk ikon mata di atas untuk menampilkan 3 nilai tertinggi.</div>';
+      return;
+    }
+    const top3 = rankedAll.slice(0, 3);
+    if (top3.length === 0) {
+      host.innerHTML = '<div class="grd-mob-rk-podium-empty">Belum ada nilai yang masuk pada periode ini.</div>';
+      return;
+    }
+
+    const crownSvg = '<svg class="grd-mob-rk-crown" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path d="M2 15h20l-2-10-4.5 4L12 2 8.5 9 4 5 2 15zm0 2h20v1H2v-1z"/></svg>';
+    const slots = [
+      { item: top3[1] || null, rank: 2 },
+      { item: top3[0] || null, rank: 1 },
+      { item: top3[2] || null, rank: 3 }
+    ];
+
+    host.innerHTML = slots.map(function (slot) {
+      if (!slot.item) {
+        return '<div class="grd-mob-rk-podium-tile" style="opacity:.4;cursor:default;"><span class="grd-mob-rk-medal is-' + slot.rank + '">' + slot.rank + '</span><span class="grd-mob-rk-podium-name">-</span><span class="grd-mob-rk-podium-avg">-</span></div>';
+      }
+      const st = slot.item;
+      const nm = st.name || st.full_name || '-';
+      return '<button type="button" class="grd-mob-rk-podium-tile' + (slot.rank === 1 ? ' is-first' : '') + '" data-open-khs="' + esc(st.student_id) + '">' +
+        (slot.rank === 1 ? crownSvg : '') +
+        '<span class="grd-mob-rk-medal is-' + slot.rank + '">' + slot.rank + '</span>' +
+        '<span class="grd-mob-rk-podium-name">' + esc(nm) + '</span>' +
+        '<span class="grd-mob-rk-podium-avg">' + fmtScore(st.average_score, 1) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderMobileRekapList(matrix, defaultKkm) {
+    const titleEl = document.getElementById('grdMobRkListTitle');
+    const colHeadEl = document.getElementById('grdMobRkRankColHead');
+    const bodyEl = document.getElementById('grdMobRkListBody');
+    if (titleEl) titleEl.textContent = state.showRanking ? 'Peringkat Siswa' : 'Daftar Nilai Siswa';
+    if (colHeadEl) colHeadEl.textContent = state.showRanking ? 'RANK' : 'NO';
+    if (!bodyEl) return;
+
+    const q = String(mobState.rekapSearch || '').trim().toLowerCase();
+    let rows = matrix.slice();
+    if (q) {
+      rows = rows.filter(function (r) {
+        return (String(r.name || r.full_name || '') + ' ' + String(r.nis || '')).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    if (state.showRanking) {
+      rows.sort(function (a, b) {
+        const ra = a.rank || 9999;
+        const rb = b.rank || 9999;
+        if (ra !== rb) return ra - rb;
+        return (a.row_no || 0) - (b.row_no || 0);
+      });
+    }
+
+    if (rows.length === 0) {
+      bodyEl.innerHTML = '<div class="grd-mob-empty-state">Tidak ada siswa yang cocok dengan pencarian.</div>';
+      return;
+    }
+
+    const chevSvg = '<svg class="grd-mob-rk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    bodyEl.innerHTML = rows.map(function (r, idx) {
+      const nm = r.name || r.full_name || '-';
+      const hasScore = Number(r.total_score || 0) > 0;
+      const avgNum = Number(r.average_score || 0);
+      const avgCls = !hasScore ? 'is-empty' : (avgNum >= defaultKkm ? 'is-pass' : 'is-fail');
+      let badgeHtml;
+      if (state.showRanking) {
+        const rk = r.rank || (idx + 1);
+        const rkCls = rk === 1 ? ' is-1' : (rk === 2 ? ' is-2' : (rk === 3 ? ' is-3' : ''));
+        badgeHtml = '<span class="grd-mob-rk-rank-pill' + rkCls + '">#' + esc(rk) + '</span>';
+      } else {
+        badgeHtml = '<span class="grd-mob-rk-rank-pill is-plain">' + esc(r.row_no || (idx + 1)) + '</span>';
+      }
+      return '<button type="button" class="grd-mob-rk-row" data-open-khs="' + esc(r.student_id) + '">' +
+        '<div>' + badgeHtml + '</div>' +
+        '<div class="grd-mob-rk-stu-cell">' +
+          '<div class="grd-mob-rk-stu-name">' + esc(nm) + '</div>' +
+          '<div class="grd-mob-rk-stu-nis">' + esc(formatShortNis(r.nis)) + '</div>' +
+        '</div>' +
+        '<div class="grd-mob-rk-total">' + (hasScore ? fmtScore(r.total_score, 1) : '-') + '</div>' +
+        '<span class="grd-mob-rk-avg-pill ' + avgCls + '">' + (hasScore ? fmtScore(avgNum, 1) : '-') + '</span>' +
+        chevSvg +
+      '</button>';
+    }).join('');
+  }
+
+  function renderMobileRekapChart(subjects) {
+    const host = document.getElementById('grdMobRkChartHost');
+    if (!host) return;
+
+    document.querySelectorAll('[data-mob-rk-chart-filter]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-mob-rk-chart-filter') === mobState.rekapChartFilter);
+    });
+
+    let items = (subjects || []).map(function (s) {
+      const hasScore = s.avg_score !== null && s.avg_score !== undefined;
+      return {
+        name: s.subject_name || s.subject_code || '-',
+        kkm: Number(s.kkm || 75),
+        avg: hasScore ? Number(s.avg_score) : 0,
+        hasScore: hasScore
+      };
+    });
+
+    if (mobState.rekapChartFilter === 'top') {
+      items.sort(function (a, b) { return b.avg - a.avg; });
+      items = items.slice(0, 10);
+    } else if (mobState.rekapChartFilter === 'low') {
+      items.sort(function (a, b) { return a.avg - b.avg; });
+      items = items.slice(0, 10);
+    }
+
+    if (items.length === 0) {
+      host.innerHTML = '<div class="grd-mob-empty-state">Belum ada data mata pelajaran.</div>';
+      return;
+    }
+
+    host.innerHTML = items.map(function (it) {
+      const pct = it.hasScore ? Math.min(100, Math.max(0, it.avg)) : 0;
+      const kkmPct = Math.min(98, Math.max(5, it.kkm));
+      const tone = !it.hasScore ? 'is-empty' : (it.avg >= it.kkm ? 'is-pass' : 'is-fail');
+      return '<div class="grd-mob-rk-bar-item">' +
+        '<div class="grd-mob-rk-bar-top">' +
+          '<div class="grd-mob-rk-bar-name">' + esc(it.name) + ' <span class="grd-mob-rk-bar-kkm">(KKM ' + esc(it.kkm) + ')</span></div>' +
+          '<span class="grd-mob-rk-bar-val ' + tone + '">' + (it.hasScore ? fmtScore(it.avg, 1) : '-') + '</span>' +
+        '</div>' +
+        '<div class="grd-mob-rk-bar-track" aria-hidden="true">' +
+          '<div class="grd-mob-rk-bar-fill ' + tone + '" style="width:' + pct + '%;"></div>' +
+          '<span class="grd-mob-rk-kkm-tick" style="left:' + kkmPct + '%;"></span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderMobileRekapMatrix(ov) {
+    const tbl = document.getElementById('grdMobRkMatrixTable');
+    const titleEl = document.getElementById('grdMobRkMatrixTitle');
+    if (!tbl || !ov) return;
+
+    const subjects = ov.subjects || [];
+    const sum = ov.class_summary || {};
+    if (titleEl) titleEl.textContent = 'Leger Semua Mapel (' + subjects.length + ')';
+
+    const q = String(mobState.rekapSearch || '').trim().toLowerCase();
+    const rows = (ov.matrix || []).filter(function (r) {
+      if (!q) return true;
+      return (String(r.name || r.full_name || '') + ' ' + String(r.nis || '')).toLowerCase().indexOf(q) !== -1;
+    });
+
+    const headCols =
+      '<thead><tr>' +
+        '<th scope="col" class="is-sticky-col">Nama Siswa</th>' +
+        subjects.map(function (s) {
+          return '<th scope="col" title="' + esc(s.subject_name) + '">' + esc(s.subject_code) + '</th>';
+        }).join('') +
+        '<th scope="col">Jml</th>' +
+        '<th scope="col">Rata</th>' +
+        (state.showRanking ? '<th scope="col">Rank</th>' : '') +
+      '</tr></thead>';
+
+    const colSpan = subjects.length + (state.showRanking ? 4 : 3);
+    const bodyHtml = rows.length === 0
+      ? '<tbody><tr><td colspan="' + colSpan + '" style="padding:20px;color:#64748b;">Tidak ada siswa yang cocok.</td></tr></tbody>'
+      : '<tbody>' + rows.map(function (r) {
+          const nm = r.name || r.full_name || '-';
+          const cells = subjects.map(function (s) {
+            const c = r.scores && r.scores[s.subject_code];
+            if (!c || c.score === null || c.score === undefined) return '<td class="is-empty">-</td>';
+            const cls = c.is_tuntas === false ? 'is-remedial' : '';
+            return '<td class="' + cls + '">' + fmtScore(c.score, 2) + '</td>';
+          }).join('');
+          const rkCell = state.showRanking ? ('<td>#' + esc(r.rank || '-') + '</td>') : '';
+          return '<tr>' +
+            '<th scope="row" class="is-sticky-col"><button type="button" class="grd-mob-rk-matrix-name-btn" data-open-khs="' + esc(r.student_id) + '">' + esc(nm) + '</button></th>' +
+            cells +
+            '<td style="font-weight:700;">' + fmtScore(r.total_score, 1) + '</td>' +
+            '<td class="is-avg-col">' + fmtScore(r.average_score, 1) + '</td>' +
+            rkCell +
+          '</tr>';
+        }).join('') + '</tbody>';
+
+    const footHtml =
+      '<tfoot><tr>' +
+        '<th scope="row" class="is-sticky-col">Rata-rata Kelas</th>' +
+        subjects.map(function (s) {
+          const v = ov.subject_averages ? ov.subject_averages[s.subject_code] : null;
+          return '<td>' + (v !== null && v !== undefined ? fmtScore(v, 1) : '-') + '</td>';
+        }).join('') +
+        '<td>' + fmtScore(sum.class_total_average, 1) + '</td>' +
+        '<td class="is-avg-col">' + fmtScore(sum.class_average, 1) + '</td>' +
+        (state.showRanking ? '<td></td>' : '') +
+      '</tr></tfoot>';
+
+    tbl.innerHTML = headCols + bodyHtml + footHtml;
+  }
+
+  function renderMobileRekapView() {
+    const ov = state.overview;
+    if (!ov) return;
+
+    const sum = ov.class_summary || {};
+    const subjects = ov.subjects || [];
+    const matrix = ov.matrix || [];
+    const defaultKkm = Number((ov.portal_settings && ov.portal_settings.default_kkm) || 75);
+
+    const rkClassSel = document.getElementById('grdMobRekapClassSelect');
+    if (rkClassSel) {
+      rkClassSel.innerHTML = (ov.classes || []).map(function (c) {
+        const sel = c.class_id === state.classId ? ' selected' : '';
+        const cnt = c.class_id === state.classId ? matrix.length : (c.student_count || matrix.length || 0);
+        return '<option value="' + esc(c.class_id) + '"' + sel + '>' + esc(c.class_name + ' (' + cnt + ' Siswa)') + '</option>';
+      }).join('');
+    }
+
+    const rkPeriodSel = document.getElementById('grdMobRekapPeriodSelect');
+    if (rkPeriodSel) {
+      rkPeriodSel.innerHTML = (ov.periods || []).map(function (p) {
+        const sel = p.code === state.periodCode ? ' selected' : '';
+        return '<option value="' + esc(p.code) + '"' + sel + '>' + esc(p.short_label) + '</option>';
+      }).join('');
+    }
+
+    let tuntasStudents = 0;
+    matrix.forEach(function (r) {
+      if (Number(r.total_score || 0) > 0 && Number(r.average_score || 0) >= defaultKkm) {
+        tuntasStudents++;
+      }
+    });
+
+    const avgEl = document.getElementById('grdMobRkAvgVal');
+    const compEl = document.getElementById('grdMobRkCompVal');
+    const tunEl = document.getElementById('grdMobRkTuntasVal');
+    if (avgEl) avgEl.textContent = sum.any_scores ? fmtScore(sum.class_average, 1) : '-';
+    if (compEl) compEl.textContent = (sum.completed_subjects || 0) + '/' + (sum.total_subjects || subjects.length || 0) + ' Mapel';
+    if (tunEl) tunEl.textContent = tuntasStudents + '/' + matrix.length + ' Siswa';
+
+    const eyeBtn = document.getElementById('grdMobRekapRankToggle');
+    if (eyeBtn) {
+      eyeBtn.setAttribute('aria-pressed', state.showRanking ? 'true' : 'false');
+      eyeBtn.innerHTML = state.showRanking
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    }
+
+    document.querySelectorAll('#grdMobRekapSubTabs [data-rk-sub]').forEach(function (btn) {
+      const act = btn.getAttribute('data-rk-sub') === mobState.rekapSubTab;
+      btn.classList.toggle('is-active', act);
+      btn.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+
+    const pRank = document.getElementById('grdMobRkPanelRanking');
+    const pChart = document.getElementById('grdMobRkPanelChart');
+    const pMatrix = document.getElementById('grdMobRkPanelMatrix');
+    if (pRank) pRank.style.display = mobState.rekapSubTab === 'ranking' ? 'block' : 'none';
+    if (pChart) pChart.style.display = mobState.rekapSubTab === 'chart' ? 'block' : 'none';
+    if (pMatrix) pMatrix.style.display = mobState.rekapSubTab === 'matrix' ? 'block' : 'none';
+
+    const rankedAll = matrix.slice()
+      .filter(function (r) { return Number(r.total_score || 0) > 0; })
+      .sort(function (a, b) { return Number(b.total_score || 0) - Number(a.total_score || 0); });
+
+    if (mobState.rekapSubTab === 'chart') {
+      renderMobileRekapChart(subjects);
+    } else if (mobState.rekapSubTab === 'matrix') {
+      renderMobileRekapMatrix(ov);
+    } else {
+      renderMobileRekapPodium(rankedAll);
+      renderMobileRekapList(matrix, defaultKkm);
+    }
+  }
+
   function renderMobileGradesViews() {
     renderMobileHeaderAndTabs();
     if (state.activeTab === 'input') {
       if (mobState.subjectOpen) renderMobileSubjectView();
       else renderMobileHubView();
+    } else if (state.activeTab === 'leger') {
+      renderMobileRekapView();
     }
   }
 
@@ -1323,6 +1608,76 @@
         e.preventDefault();
         stepMobileFocusStudent(1);
       }
+    });
+
+    const rkClassSel = document.getElementById('grdMobRekapClassSelect');
+    if (rkClassSel) {
+      rkClassSel.addEventListener('change', function () {
+        const dtSel = document.getElementById('grdLegerClassSelect');
+        if (dtSel) {
+          dtSel.value = rkClassSel.value;
+          dtSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    }
+
+    const rkPeriodSel = document.getElementById('grdMobRekapPeriodSelect');
+    if (rkPeriodSel) {
+      rkPeriodSel.addEventListener('change', function () {
+        const targetCode = rkPeriodSel.value;
+        const pill = document.querySelector('#grdPeriodStrip [data-period="' + targetCode + '"]');
+        if (pill) {
+          pill.click();
+        } else {
+          state.periodCode = targetCode;
+          loadGradesOverview({ stayOnScreen: true });
+        }
+      });
+    }
+
+    document.querySelectorAll('#grdMobRekapSubTabs [data-rk-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mobState.rekapSubTab = btn.getAttribute('data-rk-sub') || 'ranking';
+        renderMobileRekapView();
+      });
+    });
+
+    const rkEyeBtn = document.getElementById('grdMobRekapRankToggle');
+    if (rkEyeBtn) {
+      rkEyeBtn.addEventListener('click', function () {
+        state.showRanking = !state.showRanking;
+        renderLegerPanel();
+      });
+    }
+
+    const syncRekapSearch = function (val, sourceId) {
+      mobState.rekapSearch = val;
+      const s1 = document.getElementById('grdMobRekapSearch');
+      const s2 = document.getElementById('grdMobRekapMatrixSearch');
+      if (s1 && sourceId !== 'grdMobRekapSearch') s1.value = val;
+      if (s2 && sourceId !== 'grdMobRekapMatrixSearch') s2.value = val;
+      renderMobileRekapView();
+    };
+
+    const rkSearch1 = document.getElementById('grdMobRekapSearch');
+    if (rkSearch1) {
+      rkSearch1.addEventListener('input', function () {
+        syncRekapSearch(rkSearch1.value, 'grdMobRekapSearch');
+      });
+    }
+
+    const rkSearch2 = document.getElementById('grdMobRekapMatrixSearch');
+    if (rkSearch2) {
+      rkSearch2.addEventListener('input', function () {
+        syncRekapSearch(rkSearch2.value, 'grdMobRekapMatrixSearch');
+      });
+    }
+
+    document.querySelectorAll('[data-mob-rk-chart-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mobState.rekapChartFilter = btn.getAttribute('data-mob-rk-chart-filter') || 'all';
+        renderMobileRekapView();
+      });
     });
 
     const wsEl = document.getElementById('gradesWorkspaceView');
@@ -1997,6 +2352,7 @@
     }
 
     renderLegerTable();
+    renderMobileRekapView();
   }
 
   function renderLegerTable() {
@@ -3023,6 +3379,7 @@
       if (openKhsRowBtn) {
         state.selectedStudentId = openKhsRowBtn.getAttribute('data-open-khs');
         setActiveTab('khs');
+        syncMobileShellState();
         return;
       }
 

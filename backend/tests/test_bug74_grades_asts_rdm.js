@@ -67,13 +67,20 @@ async function runBug74Tests() {
     html.includes('id="grdMobHubView"') &&
     html.includes('id="grdMobSubjectView"') &&
     html.includes('id="grdMobFocusSheet"') &&
-    html.includes('id="grdSheetKeypad"'),
-    'Missing Stage 1/2/3 mobile Input Nilai UI markup'
+    html.includes('id="grdSheetKeypad"') &&
+    html.includes('id="grdMobRekapView"') &&
+    html.includes('id="grdMobRekapSubTabs"') &&
+    html.includes('id="grdMobRkPodiumHost"') &&
+    html.includes('id="grdMobRkListBody"') &&
+    html.includes('id="grdMobRkChartHost"') &&
+    html.includes('id="grdMobRkMatrixTable"'),
+    'Missing Stage 1/2/3 mobile Input Nilai or Option A mobile Rekap UI markup'
   );
   assert.ok(!/\bKsg\b/.test(gradesJs) && !/\bKsg\b/.test(html), 'Ksg abbreviation must never be used');
   assert.ok(
     gradesJs.includes('renderMobileHubView') &&
     gradesJs.includes('renderMobileSubjectView') &&
+    gradesJs.includes('renderMobileRekapView') &&
     gradesJs.includes('openMobileFocusSheet') &&
     gradesJs.includes('row.name || row.full_name') &&
     gradesJs.includes('stu.name || stu.full_name') &&
@@ -81,11 +88,12 @@ async function runBug74Tests() {
     !gradesJs.includes('data-grades-tab') &&
     !gradesJs.includes('dtSubjBtn.click()') &&
     gradesJs.includes('if (code && code !== state.subjectCode)'),
-    'Missing mobile 3-stage JS helpers, row.name binding, valid tab selector, or direct subject render guard'
+    'Missing mobile 3-stage JS helpers, Rekap mobile renderer, row.name binding, valid tab selector, or direct subject render guard'
   );
   assert.ok(
     gradesCss.includes('#gradesWorkspaceView.is-tab-input .grd-nav-unified-bar') &&
-    gradesCss.includes('#gradesWorkspaceView:not(.is-tab-input) #grdSubTablist') &&
+    gradesCss.includes('#gradesWorkspaceView.is-tab-leger .grd-nav-unified-bar') &&
+    gradesCss.includes('#gradesWorkspaceView:not(.is-tab-input):not(.is-tab-leger) #grdSubTablist') &&
     gradesCss.includes('.simata-chat-fab'),
     'Missing mobile unified nav bar hiding or chatbot FAB suppression rules in grades.css'
   );
