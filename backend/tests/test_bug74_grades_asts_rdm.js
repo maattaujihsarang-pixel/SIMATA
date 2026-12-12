@@ -74,14 +74,21 @@ async function runBug74Tests() {
     html.includes('id="grdMobRkListBody"') &&
     html.includes('id="grdMobRkChartHost"') &&
     html.includes('id="grdMobRkMatrixTable"') &&
-    !html.includes('id="grdMobRekapRankToggle"'),
-    'Missing Stage 1/2/3 mobile Input Nilai or Option A mobile Rekap UI markup'
+    !html.includes('id="grdMobRekapRankToggle"') &&
+    html.includes('id="grdMobRaporView"') &&
+    html.includes('id="grdMobRaporHubView"') &&
+    html.includes('id="grdMobRaporDetailView"') &&
+    html.includes('id="grdMobRaporSubTabs"'),
+    'Missing Stage 1/2/3 mobile Input Nilai, Rekap, or Rapor Variasi 2 + Opsi A UI markup'
   );
   assert.ok(!/\bKsg\b/.test(gradesJs) && !/\bKsg\b/.test(html), 'Ksg abbreviation must never be used');
   assert.ok(
     gradesJs.includes('renderMobileHubView') &&
     gradesJs.includes('renderMobileSubjectView') &&
     gradesJs.includes('renderMobileRekapView') &&
+    gradesJs.includes('renderMobileRaporView') &&
+    gradesJs.includes('renderMobileRaporHubView') &&
+    gradesJs.includes('renderMobileRaporDetailView') &&
     gradesJs.includes('openMobileFocusSheet') &&
     gradesJs.includes('row.name || row.full_name') &&
     gradesJs.includes('stu.name || stu.full_name') &&
@@ -89,14 +96,14 @@ async function runBug74Tests() {
     !gradesJs.includes('data-grades-tab') &&
     !gradesJs.includes('dtSubjBtn.click()') &&
     gradesJs.includes('if (code && code !== state.subjectCode)'),
-    'Missing mobile 3-stage JS helpers, Rekap mobile renderer, row.name binding, valid tab selector, or direct subject render guard'
+    'Missing mobile 3-stage JS helpers, Rekap/Rapor mobile renderers, row.name binding, valid tab selector, or direct subject render guard'
   );
   assert.ok(
-    gradesCss.includes('#gradesWorkspaceView.is-tab-input .grd-nav-unified-bar') &&
-    gradesCss.includes('#gradesWorkspaceView.is-tab-leger .grd-nav-unified-bar') &&
-    gradesCss.includes('#gradesWorkspaceView:not(.is-tab-input):not(.is-tab-leger) #grdSubTablist') &&
+    gradesCss.includes('#gradesWorkspaceView .grd-nav-unified-bar') &&
+    gradesCss.includes('#grdPanelKhs > .grd-panel-inner') &&
+    gradesCss.includes('.grd-mob-rapor-view') &&
     gradesCss.includes('.simata-chat-fab'),
-    'Missing mobile unified nav bar hiding or chatbot FAB suppression rules in grades.css'
+    'Missing mobile unified nav bar hiding, Rapor mobile layout, or chatbot FAB suppression rules in grades.css'
   );
   assert.ok(
     styleCss.includes('#grdTopPrintLegerBtn') &&

@@ -316,8 +316,19 @@
     rekapSubTab: 'ranking',
     rekapSearch: '',
     rekapChartFilter: 'all',
+    raporOpen: false,
+    raporSearch: '',
+    raporHubFilter: 'all',
+    raporSubTab: 'grades',
+    raporGradeFilter: 'all',
     eventsBound: false
   };
+
+  function getStudentInitials(name) {
+    return String(name || 'S').trim().split(/\s+/).slice(0, 2).map(function (w) {
+      return w[0] || '';
+    }).join('').toUpperCase() || 'S';
+  }
 
   function isMobileViewport() {
     return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
@@ -1014,6 +1025,383 @@
     }
   }
 
+  function renderMobileRaporHubView() {
+    const ov = state.overview;
+    if (!ov) return;
+
+    const matrix = ov.matrix || [];
+    const subjects = ov.subjects || [];
+    const totalSubj = subjects.length;
+    const isPub = Boolean(ov.selected_period && ov.selected_period.is_published);
+
+    const rpClassSel = document.getElementById('grdMobRaporClassSelect');
+    if (rpClassSel) {
+      rpClassSel.innerHTML = (ov.classes || []).map(function (c) {
+        const sel = c.class_id === state.classId ? ' selected' : '';
+        const cnt = c.class_id === state.classId ? matrix.length : (c.student_count || matrix.length || 0);
+        return '<option value="' + esc(c.class_id) + '"' + sel + '>' + esc(c.class_name + ' (' + cnt + ' Siswa)') + '</option>';
+      }).join('');
+    }
+
+    const rpPeriodSel = document.getElementById('grdMobRaporPeriodSelect');
+    if (rpPeriodSel) {
+      rpPeriodSel.innerHTML = (ov.periods || []).map(function (p) {
+        const sel = p.code === state.periodCode ? ' selected' : '';
+        return '<option value="' + esc(p.code) + '"' + sel + '>' + esc(p.short_label) + '</option>';
+      }).join('');
+    }
+
+    const notedCount = matrix.filter(function (r) {
+      return Boolean(String(r.homeroom_note || '').trim());
+    }).length;
+    const noNoteCount = Math.max(0, matrix.length - notedCount);
+
+    const pubBadge = document.getElementById('grdMobRpPubBadge');
+    const progBadge = document.getElementById('grdMobRpNoteProgress');
+    if (pubBadge) {
+      pubBadge.className = 'grd-mob-rp-pill ' + (isPub ? 'is-emerald' : 'is-amber');
+      pubBadge.textContent = isPub ? 'Dibagikan ke Wali \u2713' : 'Belum Dibagikan ke Wali';
+    }
+    if (progBadge) {
+      progBadge.textContent = notedCount + '/' + matrix.length + ' Catatan Wali';
+    }
+
+    const allBtn = document.getElementById('grdMobRpFilterAll');
+    const noNoteBtn = document.getElementById('grdMobRpFilterNoNote');
+    if (allBtn) {
+      allBtn.textContent = 'Semua (' + matrix.length + ')';
+      allBtn.classList.toggle('is-active', mobState.raporHubFilter !== 'no_note');
+    }
+    if (noNoteBtn) {
+      noNoteBtn.textContent = 'Belum Catatan (' + noNoteCount + ')';
+      noNoteBtn.classList.toggle('is-active', mobState.raporHubFilter === 'no_note');
+    }
+
+    const q = String(mobState.raporSearch || '').trim().toLowerCase();
+    const filtered = matrix.filter(function (r) {
+      const hasNote = Boolean(String(r.homeroom_note || '').trim());
+      if (mobState.raporHubFilter === 'no_note' && hasNote) return false;
+      if (q) {
+        const nm = String(r.name || r.full_name || '').toLowerCase();
+        const nis = String(r.nis || '').toLowerCase();
+        if (nm.indexOf(q) === -1 && nis.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    const listHost = document.getElementById('grdMobRpHubList');
+    if (!listHost) return;
+    if (filtered.length === 0) {
+      listHost.innerHTML = '<div class="grd-mob-empty-state">Tidak ada siswa yang sesuai pencarian atau filter.</div>';
+      return;
+    }
+
+    const chevSvg = '<svg class="grd-mob-rk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    listHost.innerHTML = filtered.map(function (r) {
+      const nm = r.name || r.full_name || '-';
+      const initials = getStudentInitials(nm);
+      const hasScore = Number(r.total_score || 0) > 0;
+      const avgStr = hasScore ? fmtScore(r.average_score, 1) : '-';
+      const tuntas = Number(r.tuntas_subjects || 0);
+      const hasNote = Boolean(String(r.homeroom_note || '').trim());
+      const tagHtml = hasNote
+        ? '<span class="grd-mob-rp-note-tag is-filled">Catatan \u2713</span>'
+        : '<span class="grd-mob-rp-note-tag is-empty">Isi Catatan</span>';
+      return '<button type="button" class="grd-mob-rp-hub-row" data-mob-rapor-open="' + esc(r.student_id) + '" data-mob-rapor-note="' + (hasNote ? '0' : '1') + '">' +
+        '<div class="grd-mob-rp-avatar">' + esc(initials) + '</div>' +
+        '<div class="grd-mob-rp-hub-main">' +
+          '<div class="grd-mob-rp-hub-name">' + esc(nm) + '</div>' +
+          '<div class="grd-mob-rp-hub-sub">Rata-rata ' + esc(avgStr) + ' &bull; ' + tuntas + '/' + totalSubj + ' Tuntas</div>' +
+        '</div>' +
+        tagHtml +
+        chevSvg +
+      '</button>';
+    }).join('');
+  }
+
+  function renderMobileRaporDetailView() {
+    const ov = state.overview;
+    if (!ov) return;
+
+    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
+    const isArchived = Boolean(ov.is_year_archived);
+    const readOnlyParentView = isParent || state.parentPreviewMode || isArchived;
+    const matrix = ov.matrix || [];
+
+    const backRow = document.getElementById('grdMobRpBackRow');
+    const clsRow = document.getElementById('grdMobRpDetailClassRow');
+    const stuRow = document.getElementById('grdMobRpDetailStudentRow');
+    if (backRow) backRow.style.display = isParent ? 'none' : 'block';
+    if (clsRow) clsRow.style.display = isParent ? 'none' : 'grid';
+    if (stuRow) stuRow.style.display = (isParent && matrix.length <= 1) ? 'none' : 'grid';
+
+    const detClsSel = document.getElementById('grdMobRpDetClassSelect');
+    if (detClsSel) {
+      detClsSel.innerHTML = (ov.classes || []).map(function (c) {
+        const sel = c.class_id === state.classId ? ' selected' : '';
+        return '<option value="' + esc(c.class_id) + '"' + sel + '>' + esc(c.class_name) + '</option>';
+      }).join('');
+    }
+
+    const detPerSel = document.getElementById('grdMobRpDetPeriodSelect');
+    if (detPerSel) {
+      detPerSel.innerHTML = (ov.periods || []).map(function (p) {
+        const sel = p.code === state.periodCode ? ' selected' : '';
+        return '<option value="' + esc(p.code) + '"' + sel + '>' + esc(p.short_label) + '</option>';
+      }).join('');
+    }
+
+    const curIdx = matrix.findIndex(function (r) { return r.student_id === state.selectedStudentId; });
+    const detStuSel = document.getElementById('grdMobRpDetStudentSelect');
+    if (detStuSel) {
+      detStuSel.innerHTML = matrix.map(function (r) {
+        const sel = r.student_id === state.selectedStudentId ? ' selected' : '';
+        return '<option value="' + esc(r.student_id) + '"' + sel + '>' + esc(r.name || r.full_name || '-') + '</option>';
+      }).join('');
+    }
+    const prevBtn = document.getElementById('grdMobRpPrevBtn');
+    const nextBtn = document.getElementById('grdMobRpNextBtn');
+    if (prevBtn) prevBtn.disabled = curIdx <= 0;
+    if (nextBtn) nextBtn.disabled = curIdx === -1 || curIdx >= matrix.length - 1;
+
+    const unpubBox = document.getElementById('grdMobRpUnpublishedBox');
+    const detBody = document.getElementById('grdMobRpDetailBody');
+
+    const khs = state.khsData;
+    if (!state.selectedStudentId) {
+      if (unpubBox) {
+        unpubBox.style.display = 'block';
+        unpubBox.innerHTML =
+          '<span class="grd-mob-rp-pill is-amber" style="margin-bottom:8px;">Belum Dibagikan</span>' +
+          '<div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;">Data Rapor Belum Tersedia</div>' +
+          '<div style="font-size:12.5px;color:#64748b;">' +
+            (ov.parent_unpublished_notice
+              ? 'Nilai periode <strong>' + esc(ov.selected_period ? ov.selected_period.short_label : '') + '</strong> belum dibagikan oleh pihak madrasah.'
+              : 'Belum ada data siswa pada kelas ini.') +
+          '</div>';
+      }
+      if (detBody) detBody.style.display = 'none';
+      return;
+    }
+
+    if (!khs || !khs.student || khs.student.student_id !== state.selectedStudentId) {
+      if (unpubBox) {
+        unpubBox.style.display = 'block';
+        unpubBox.innerHTML = '<div style="font-size:13px;color:#64748b;">Memuat rincian rapor siswa...</div>';
+      }
+      if (detBody) detBody.style.display = 'none';
+      return;
+    }
+
+    if ((isParent || state.parentPreviewMode) && !khs.selected_period.is_published) {
+      if (unpubBox) {
+        unpubBox.style.display = 'block';
+        unpubBox.innerHTML =
+          '<span class="grd-mob-rp-pill is-amber" style="margin-bottom:8px;">Belum Dibagikan</span>' +
+          '<div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;">Rapor ' + esc(khs.selected_period.short_label) + ' Masih Dalam Proses Rekap</div>' +
+          '<div style="font-size:12.5px;color:#64748b;">Nilai hanya tampil setelah periode ini diaktifkan melalui menu <strong>Bagikan ke Wali</strong>.</div>';
+      }
+      if (detBody) detBody.style.display = 'none';
+      return;
+    }
+
+    if (unpubBox) unpubBox.style.display = 'none';
+    if (detBody) detBody.style.display = 'block';
+
+    const st = khs.student;
+    const row = khs.student_row || { scores: {}, total_score: 0, average_score: 0, rank: '-', attendance: {} };
+    const subjects = khs.subjects || [];
+    let tuntasCount = 0;
+    let belumCount = 0;
+    subjects.forEach(function (s) {
+      const c = row.scores && row.scores[s.subject_code];
+      if (c && c.is_tuntas === true) tuntasCount++;
+      else if (c && c.is_tuntas === false) belumCount++;
+    });
+
+    const avEl = document.getElementById('grdMobRpAvatar');
+    const nmEl = document.getElementById('grdMobRpName');
+    const pubPill = document.getElementById('grdMobRpDetPubPill');
+    const metaEl = document.getElementById('grdMobRpMeta');
+    const avgEl = document.getElementById('grdMobRpAvg');
+    const tunEl = document.getElementById('grdMobRpTuntas');
+    const rankTile = document.getElementById('grdMobRpRankTile');
+    const rankEl = document.getElementById('grdMobRpRank');
+
+    if (avEl) avEl.textContent = getStudentInitials(st.name);
+    if (nmEl) nmEl.textContent = st.name || '-';
+    if (pubPill) {
+      pubPill.className = 'grd-mob-rp-pill ' + (khs.selected_period.is_published ? 'is-emerald' : 'is-amber');
+      pubPill.textContent = khs.selected_period.is_published ? 'Dibagikan \u2713' : 'Belum Dibagikan';
+    }
+    if (metaEl) {
+      metaEl.textContent = formatShortNis(st.nis) + ' \u2022 Wali: ' + (st.homeroom_teacher_name || '-');
+    }
+    if (avgEl) avgEl.textContent = Number(row.total_score || 0) > 0 ? fmtScore(row.average_score, 1) : '-';
+    if (tunEl) tunEl.textContent = tuntasCount + '/' + subjects.length;
+
+    const showRank = Boolean(state.showRanking && row.rank && row.rank !== '-');
+    if (rankTile) rankTile.style.display = showRank ? 'block' : 'none';
+    if (rankEl && showRank) {
+      const goldCls = Number(row.rank) <= 3 ? ' is-gold' : '';
+      rankEl.innerHTML = '<span class="grd-mob-rp-rank-pill' + goldCls + '">#' + esc(row.rank) + ' / ' + esc(khs.class_student_count || matrix.length) + '</span>';
+    }
+
+    document.querySelectorAll('#grdMobRaporSubTabs [data-rp-sub]').forEach(function (btn) {
+      const act = btn.getAttribute('data-rp-sub') === mobState.raporSubTab;
+      btn.classList.toggle('is-active', act);
+      btn.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+
+    const pGrades = document.getElementById('grdMobRpPanelGrades');
+    const pAtt = document.getElementById('grdMobRpPanelAtt');
+    const pNote = document.getElementById('grdMobRpPanelNote');
+    if (pGrades) pGrades.style.display = mobState.raporSubTab === 'grades' ? 'block' : 'none';
+    if (pAtt) pAtt.style.display = mobState.raporSubTab === 'attendance' ? 'block' : 'none';
+    if (pNote) pNote.style.display = mobState.raporSubTab === 'note' ? 'block' : 'none';
+
+    if (mobState.raporSubTab === 'grades') {
+      document.querySelectorAll('[data-mob-rp-gfilter]').forEach(function (btn) {
+        const gf = btn.getAttribute('data-mob-rp-gfilter');
+        btn.classList.toggle('is-active', gf === mobState.raporGradeFilter);
+        if (gf === 'all') btn.textContent = 'Semua (' + subjects.length + ')';
+        else if (gf === 'tuntas') btn.textContent = 'Tuntas (' + tuntasCount + ')';
+        else if (gf === 'belum') btn.textContent = 'Remedial (' + belumCount + ')';
+      });
+
+      const items = subjects.map(function (s) {
+        const c = (row.scores && row.scores[s.subject_code]) || { score: null, kkm: s.kkm, predicate: '-', is_tuntas: null };
+        return { subject: s, cell: c };
+      }).filter(function (it) {
+        if (mobState.raporGradeFilter === 'tuntas') return it.cell.is_tuntas === true;
+        if (mobState.raporGradeFilter === 'belum') return it.cell.is_tuntas === false;
+        return true;
+      });
+
+      const gBody = document.getElementById('grdMobRpGradesBody');
+      if (gBody) {
+        if (items.length === 0) {
+          gBody.innerHTML = '<div class="grd-mob-empty-state">Tidak ada mata pelajaran pada filter ini.</div>';
+        } else {
+          gBody.innerHTML = items.map(function (it) {
+            const c = it.cell;
+            const hasNum = c.score !== null && c.score !== undefined;
+            const tone = !hasNum ? 'is-empty' : (c.is_tuntas ? 'is-pass' : 'is-fail');
+            const stHtml = hasNum
+              ? ('<span class="grd-mob-row-status-pill ' + tone + '"><span class="grd-mob-status-dot" aria-hidden="true"></span><span>' + esc(c.predicate || '-') + '</span></span>')
+              : '<span class="grd-mob-row-status-pill is-empty">Belum</span>';
+            return '<div class="grd-mob-rp-grade-row">' +
+              '<div>' +
+                '<div class="grd-mob-rp-grade-subj">' + esc(it.subject.subject_name) + '</div>' +
+                '<div class="grd-mob-rp-grade-meta">KKM ' + fmtScore(c.kkm || it.subject.kkm || 75, 0) + '</div>' +
+              '</div>' +
+              '<div class="grd-mob-rp-grade-val ' + tone + '">' + (hasNum ? fmtScore(c.score, 2) : '-') + '</div>' +
+              '<div style="display:flex;justify-content:center;">' + stHtml + '</div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      const gSum = document.getElementById('grdMobRpGradesSummary');
+      if (gSum) {
+        gSum.innerHTML =
+          '<span>Jumlah Nilai: <strong>' + fmtScore(row.total_score, 1) + '</strong></span>' +
+          '<span>Rata-rata: <strong>' + (Number(row.total_score || 0) > 0 ? fmtScore(row.average_score, 1) : '-') + '</strong></span>';
+      }
+    }
+
+    if (mobState.raporSubTab === 'attendance') {
+      const attHost = document.getElementById('grdMobRpAttHost');
+      const trendHost = document.getElementById('grdMobRpTrendHost');
+      const att = row.attendance || {};
+      const hadirPct = att.total_days > 0 ? Math.round(Number(att.hadir_pct || 0)) : 100;
+      const rRing = 25;
+      const circRing = 2 * Math.PI * rRing;
+      const dashRing = (Math.min(100, Math.max(0, hadirPct)) / 100) * circRing;
+
+      if (attHost) {
+        attHost.innerHTML =
+          '<h4 class="grd-mob-rk-card-title" style="padding:0 0 12px;">Kehadiran Siswa</h4>' +
+          '<div class="grd-att-body">' +
+            '<div class="grd-att-ring-wrap">' +
+              '<svg viewBox="0 0 64 64">' +
+                '<circle cx="32" cy="32" r="' + rRing + '" stroke="#e2e8f0" stroke-width="6.5" fill="none"></circle>' +
+                '<circle cx="32" cy="32" r="' + rRing + '" stroke="#166534" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-dasharray="' + dashRing.toFixed(1) + ' ' + circRing.toFixed(1) + '"></circle>' +
+              '</svg>' +
+              '<span class="grd-att-ring-label">' + hadirPct + '%</span>' +
+            '</div>' +
+            '<div class="grd-att-tiles">' +
+              '<div class="grd-att-tile"><div class="grd-att-tile-label">Sakit</div><div class="grd-att-tile-val">' + (att.sakit || 0) + '</div></div>' +
+              '<div class="grd-att-tile"><div class="grd-att-tile-label">Izin</div><div class="grd-att-tile-val">' + (att.izin || 0) + '</div></div>' +
+              '<div class="grd-att-tile"><div class="grd-att-tile-label">Alpa</div><div class="grd-att-tile-val">' + (att.alpa || 0) + '</div></div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      if (trendHost) {
+        const trend = khs.trend || [];
+        const trendRowsHtml = trend.length === 0
+          ? '<div class="grd-mob-empty-state">Belum ada riwayat nilai lintas periode.</div>'
+          : trend.map(function (t) {
+              const val = t.average_score;
+              const hasVal = val !== null && val !== undefined && t.filled_subjects > 0;
+              const pct = hasVal ? Math.min(100, Math.max(0, Number(val))) : 0;
+              const tone = !hasVal ? 'is-empty' : (Number(val) >= 75 ? 'is-pass' : 'is-fail');
+              return '<div class="grd-mob-rk-bar-item">' +
+                '<div class="grd-mob-rk-bar-top">' +
+                  '<div class="grd-mob-rk-bar-name">' + esc(t.short_label) + ' <span class="grd-mob-rk-bar-kkm">(KKM 75)</span></div>' +
+                  '<span class="grd-mob-rk-bar-val ' + tone + '">' + (hasVal ? fmtScore(val, 1) : '-') + '</span>' +
+                '</div>' +
+                '<div class="grd-mob-rk-bar-track" aria-hidden="true">' +
+                  '<div class="grd-mob-rk-bar-fill ' + tone + '" style="width:' + pct + '%;"></div>' +
+                  '<span class="grd-mob-rk-kkm-tick" style="left:75%;"></span>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+        trendHost.innerHTML =
+          '<h4 class="grd-mob-rk-card-title" style="padding:0 0 12px;">Perkembangan Nilai</h4>' +
+          '<div class="grd-mob-rk-chart-list">' + trendRowsHtml + '</div>';
+      }
+    }
+
+    if (mobState.raporSubTab === 'note') {
+      const noteHost = document.getElementById('grdMobRpNoteHost');
+      if (noteHost) {
+        if (readOnlyParentView) {
+          noteHost.innerHTML =
+            '<h4 class="grd-mob-rk-card-title" style="padding:0;">Catatan Wali Kelas</h4>' +
+            '<div class="grd-mob-rp-note-ro">' +
+              esc(row.homeroom_note || 'Terus tingkatkan semangat belajar, ibadah, dan kedisiplinan di madrasah.') +
+            '</div>';
+        } else {
+          noteHost.innerHTML =
+            '<h4 class="grd-mob-rk-card-title" style="padding:0 0 4px;">Catatan Wali Kelas</h4>' +
+            '<p style="font-size:12px;color:#64748b;margin:0;">Catatan pembinaan atau apresiasi untuk siswa dan orang tua.</p>' +
+            '<textarea id="grdMobHomeroomNoteInput" class="grd-mob-rp-note-textarea" rows="4" placeholder="Tulis catatan wali kelas...">' + esc(row.homeroom_note || '') + '</textarea>' +
+            '<button type="button" id="grdMobSaveNoteBtn" class="grd-mob-rp-note-save-btn">Simpan Catatan</button>';
+        }
+      }
+    }
+  }
+
+  function renderMobileRaporView() {
+    const ov = state.overview;
+    if (!ov) return;
+    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
+    const showDetail = isParent || mobState.raporOpen;
+
+    const hubEl = document.getElementById('grdMobRaporHubView');
+    const detEl = document.getElementById('grdMobRaporDetailView');
+    if (hubEl) hubEl.style.display = showDetail ? 'none' : 'block';
+    if (detEl) detEl.style.display = showDetail ? 'block' : 'none';
+
+    if (showDetail) {
+      renderMobileRaporDetailView();
+    } else {
+      renderMobileRaporHubView();
+    }
+  }
+
   function renderMobileGradesViews() {
     renderMobileHeaderAndTabs();
     if (state.activeTab === 'input') {
@@ -1021,6 +1409,8 @@
       else renderMobileHubView();
     } else if (state.activeTab === 'leger') {
       renderMobileRekapView();
+    } else if (state.activeTab === 'khs') {
+      renderMobileRaporView();
     }
   }
 
@@ -1345,6 +1735,9 @@
         if (t !== 'input') {
           mobState.subjectOpen = false;
         }
+        if (t === 'khs') {
+          mobState.raporOpen = false;
+        }
         const dtTab = document.querySelector('#grdSubTablist [data-grd-tab="' + t + '"]');
         if (dtTab) dtTab.click();
         syncMobileShellState();
@@ -1663,6 +2056,158 @@
         renderMobileRekapView();
       });
     });
+
+    const rpHubClassSel = document.getElementById('grdMobRaporClassSelect');
+    const rpDetClassSel = document.getElementById('grdMobRpDetClassSelect');
+    const triggerKhsClassChange = function (val) {
+      const dtSel = document.getElementById('grdKhsClassSelect');
+      if (dtSel) {
+        dtSel.value = val;
+        dtSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    };
+    if (rpHubClassSel) {
+      rpHubClassSel.addEventListener('change', function () {
+        triggerKhsClassChange(rpHubClassSel.value);
+      });
+    }
+    if (rpDetClassSel) {
+      rpDetClassSel.addEventListener('change', function () {
+        triggerKhsClassChange(rpDetClassSel.value);
+      });
+    }
+
+    const triggerPeriodSelect = function (targetCode) {
+      const pill = document.querySelector('#grdPeriodStrip [data-period="' + targetCode + '"]');
+      if (pill) {
+        pill.click();
+      } else {
+        state.periodCode = targetCode;
+        loadGradesOverview({ stayOnScreen: true });
+      }
+    };
+    const rpHubPerSel = document.getElementById('grdMobRaporPeriodSelect');
+    const rpDetPerSel = document.getElementById('grdMobRpDetPeriodSelect');
+    if (rpHubPerSel) rpHubPerSel.addEventListener('change', function () { triggerPeriodSelect(rpHubPerSel.value); });
+    if (rpDetPerSel) rpDetPerSel.addEventListener('change', function () { triggerPeriodSelect(rpDetPerSel.value); });
+
+    const rpSearchEl = document.getElementById('grdMobRaporSearch');
+    if (rpSearchEl) {
+      rpSearchEl.addEventListener('input', function () {
+        mobState.raporSearch = rpSearchEl.value;
+        renderMobileRaporHubView();
+      });
+    }
+
+    document.querySelectorAll('[data-rp-hub-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mobState.raporHubFilter = btn.getAttribute('data-rp-hub-filter') || 'all';
+        renderMobileRaporHubView();
+      });
+    });
+
+    const rpHubList = document.getElementById('grdMobRpHubList');
+    if (rpHubList) {
+      rpHubList.addEventListener('click', function (e) {
+        const rowBtn = e.target.closest('[data-mob-rapor-open]');
+        if (!rowBtn) return;
+        const sid = rowBtn.getAttribute('data-mob-rapor-open');
+        const goNote = rowBtn.getAttribute('data-mob-rapor-note') === '1' && Boolean(e.target.closest('.grd-mob-rp-note-tag'));
+        state.selectedStudentId = sid;
+        mobState.raporOpen = true;
+        mobState.raporSubTab = goNote ? 'note' : 'grades';
+        mobState.raporGradeFilter = 'all';
+        loadKhsForSelectedStudent();
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo(0, 0);
+        }
+      });
+    }
+
+    const rpBackBtn = document.getElementById('grdMobRpBackToHubBtn');
+    if (rpBackBtn) {
+      rpBackBtn.addEventListener('click', function () {
+        mobState.raporOpen = false;
+        renderMobileRaporView();
+      });
+    }
+
+    const rpDetStuSel = document.getElementById('grdMobRpDetStudentSelect');
+    if (rpDetStuSel) {
+      rpDetStuSel.addEventListener('change', function () {
+        state.selectedStudentId = rpDetStuSel.value;
+        loadKhsForSelectedStudent();
+      });
+    }
+
+    const rpPrevBtn = document.getElementById('grdMobRpPrevBtn');
+    const rpNextBtn = document.getElementById('grdMobRpNextBtn');
+    if (rpPrevBtn) {
+      rpPrevBtn.addEventListener('click', function () {
+        const dtPrev = document.getElementById('grdKhsPrevStudentBtn');
+        if (dtPrev) dtPrev.click();
+      });
+    }
+    if (rpNextBtn) {
+      rpNextBtn.addEventListener('click', function () {
+        const dtNext = document.getElementById('grdKhsNextStudentBtn');
+        if (dtNext) dtNext.click();
+      });
+    }
+
+    document.querySelectorAll('#grdMobRaporSubTabs [data-rp-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mobState.raporSubTab = btn.getAttribute('data-rp-sub') || 'grades';
+        renderMobileRaporDetailView();
+      });
+    });
+
+    const rpGradesPanel = document.getElementById('grdMobRpPanelGrades');
+    if (rpGradesPanel) {
+      rpGradesPanel.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-mob-rp-gfilter]');
+        if (!btn) return;
+        mobState.raporGradeFilter = btn.getAttribute('data-mob-rp-gfilter') || 'all';
+        renderMobileRaporDetailView();
+      });
+    }
+
+    const rpNotePanel = document.getElementById('grdMobRpPanelNote');
+    if (rpNotePanel) {
+      rpNotePanel.addEventListener('click', function (e) {
+        const saveBtn = e.target.closest('#grdMobSaveNoteBtn');
+        if (!saveBtn || !state.selectedStudentId) return;
+        const noteEl = document.getElementById('grdMobHomeroomNoteInput');
+        const val = noteEl ? noteEl.value : '';
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Menyimpan...';
+        simataClient
+          .withSuccessHandler(function (res) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Simpan Catatan';
+            const ovRow = state.overview && (state.overview.matrix || []).find(function (r) {
+              return r.student_id === state.selectedStudentId;
+            });
+            if (ovRow) ovRow.homeroom_note = val.trim();
+            if (state.khsData && state.khsData.student_row) {
+              state.khsData.student_row.homeroom_note = val.trim();
+            }
+            alert((res && res.message) || 'Catatan Wali Kelas disimpan.');
+            loadKhsForSelectedStudent();
+          })
+          .withFailureHandler(function (err) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Simpan Catatan';
+            alert('Gagal menyimpan catatan: ' + (err && err.message ? err.message : err));
+          })
+          .updateStudentGradeNote({
+            academic_year_id: state.academicYearId,
+            assessment_type: state.periodCode,
+            student_id: state.selectedStudentId,
+            homeroom_note: val
+          });
+      });
+    }
 
     const wsEl = document.getElementById('gradesWorkspaceView');
     if (wsEl && typeof MutationObserver === 'function') {
@@ -2550,6 +3095,7 @@
     }
 
     state.khsPage = 1;
+    renderMobileRaporView();
 
     const bodyHost = document.getElementById('grdKhsBodyHost');
     if (!state.selectedStudentId) {
@@ -2764,6 +3310,7 @@
       '</div>';
 
     renderKhsTableRows();
+    renderMobileRaporView();
   }
 
   function renderKhsTableRows() {
@@ -3362,8 +3909,14 @@
       const openKhsRowBtn = e.target.closest('[data-open-khs]');
       if (openKhsRowBtn) {
         state.selectedStudentId = openKhsRowBtn.getAttribute('data-open-khs');
+        mobState.raporOpen = true;
+        mobState.raporSubTab = 'grades';
+        mobState.raporGradeFilter = 'all';
         setActiveTab('khs');
         syncMobileShellState();
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo(0, 0);
+        }
         return;
       }
 

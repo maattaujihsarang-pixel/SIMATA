@@ -18,9 +18,27 @@ Dokumen ini menjadi catatan resmi seluruh perubahan kode dan deployment **SIMATA
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-008` — Redesign Mobile Tab Rapor (Variasi 2 Hub Avatar + Opsi A Detail Sub-Tab)
+- **Tanggal**: 2026-12-11
+- **Tag Cache Aset**: `?v=smt008`
+- **Ringkasan**:
+  - Implementasi redesign mobile (`≤ 768px`) untuk tab **Rapor (`#grdPanelKhs`)** dengan alur 2 tahap:
+    - **Tahap 1 — Hub Daftar Siswa Rapor (Variasi 2)**: Pemilih Kelas & Periode, status publikasi (`Dibagikan ke Wali ✓`), hitungan progres catatan wali (`X/Y Catatan Wali`), pencarian siswa, filter `Semua / Belum Catatan`, dan daftar ramping avatar inisial dengan badge `Catatan ✓` / `Isi Catatan`.
+    - **Tahap 2 — Detail Rapor Siswa (Opsi A)**: Tombol kembali ke Hub, pemilih Kelas/Periode & navigasi siswa `‹ ›`, kartu identitas avatar + 3 metrik (`Rata-rata`, `Tuntas`, `Peringkat`), serta 3 sub-tab pill terstruktur (`Nilai Mapel` dengan filter `Semua / Tuntas / Remedial`, `Kehadiran & Perkembangan 4 Periode`, dan `Catatan Wali` terhubung ke `updateStudentGradeNote`).
+  - Akun **Orang Tua / Wali** langsung masuk ke Detail Rapor (Tahap 2) tanpa lewat Hub daftar siswa; mengetuk siswa dari tab **Rekap** juga langsung membuka Detail Rapor siswa bersangkutan.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_bug74_grades_asts_rdm.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-NILAI-007` — Hapus Tombol Toggle Ikon Mata & Ratakan Sub-Tab Rekap Mobile
 - **Tanggal**: 2026-12-11
 - **Tag Cache Aset**: `?v=smt007`
+- **Commit**: `ab78bb4`
 - **Ringkasan**:
   - Menghapus tombol ikon mata (`#grdMobRekapRankToggle`) dari bar sub-tab Rekap mobile (`≤ 768px`).
   - Mengubah `.grd-mob-rk-subtabs` menjadi 3 kolom penuh (`Peringkat | Grafik Mapel | Semua Mapel`) agar label tidak terpotong di layar 360px.

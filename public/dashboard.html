@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=smt007">
+  <link rel="stylesheet" href="/css/style.css?v=smt008">
   <link rel="stylesheet" href="/css/notifications.css?v=bug66_notif3">
   <link rel="stylesheet" href="/css/finance.css">
   <style>
@@ -816,7 +816,7 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=smt007">
+  <link rel="stylesheet" href="/css/grades.css?v=smt008">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -830,7 +830,7 @@ html, body {
   <script src="/js/simata-client.js?v=bug74w"></script>
   <script src="/js/print-helper.js?v=bug74w"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt007"></script>
+  <script src="/js/grades-module.js?v=smt008"></script>
 </head>
 
 
@@ -3525,6 +3525,131 @@ html, body {
 
               <!-- PANEL 3: RAPOR SISWA & TAMPILAN WALI MURID (OPTION 4 FINAL) -->
               <div id="grdPanelKhs" role="tabpanel" aria-labelledby="grdTabKhs" hidden="until-found">
+                <!-- MOBILE RAPOR: VARIASI 2 (HUB AVATAR INISIAL) -> OPSI A (DETAIL SUB-TAB) (<= 768px ONLY) -->
+                <div id="grdMobRaporView" class="grd-mob-rapor-view">
+                  <!-- TAHAP 1: HUB DAFTAR SISWA RAPOR (VARIASI 2) -->
+                  <div id="grdMobRaporHubView">
+                    <div class="grd-mob-context-card">
+                      <div class="grd-mob-select-row">
+                        <select id="grdMobRaporClassSelect" class="grd-mob-select" aria-label="Pilih Kelas Rapor"></select>
+                        <select id="grdMobRaporPeriodSelect" class="grd-mob-select" aria-label="Pilih Periode Rapor"></select>
+                      </div>
+                      <div class="grd-mob-rp-status-row">
+                        <span id="grdMobRpPubBadge" class="grd-mob-rp-pill is-emerald">Dibagikan ke Wali &check;</span>
+                        <span id="grdMobRpNoteProgress" class="grd-mob-rp-pill is-slate">0/0 Catatan Wali</span>
+                      </div>
+                    </div>
+
+                    <div class="grd-mob-search-wrap">
+                      <svg class="grd-mob-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <input type="search" id="grdMobRaporSearch" class="grd-mob-search-input" placeholder="Cari nama / NIS siswa..." autocomplete="off">
+                    </div>
+
+                    <div class="grd-mob-chip-row">
+                      <button type="button" id="grdMobRpFilterAll" class="grd-mob-filter-chip is-active" data-rp-hub-filter="all">Semua (0)</button>
+                      <button type="button" id="grdMobRpFilterNoNote" class="grd-mob-filter-chip" data-rp-hub-filter="no_note">Belum Catatan (0)</button>
+                    </div>
+
+                    <div class="grd-mob-rp-list-card">
+                      <div id="grdMobRpHubList" class="grd-mob-rp-hub-list"></div>
+                    </div>
+                  </div>
+
+                  <!-- TAHAP 2: DETAIL RAPOR SISWA (OPSI A: NILAI MAPEL | KEHADIRAN | CATATAN WALI) -->
+                  <div id="grdMobRaporDetailView" style="display:none;">
+                    <div id="grdMobRpBackRow" class="grd-mob-rp-back-row">
+                      <button type="button" id="grdMobRpBackToHubBtn" class="grd-mob-rp-back-btn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                        <span>Daftar Siswa Rapor</span>
+                      </button>
+                    </div>
+
+                    <div id="grdMobRpDetailSelectorCard" class="grd-mob-context-card">
+                      <div id="grdMobRpDetailClassRow" class="grd-mob-select-row" style="margin-bottom:10px;">
+                        <select id="grdMobRpDetClassSelect" class="grd-mob-select" aria-label="Pilih Kelas Detail Rapor"></select>
+                        <select id="grdMobRpDetPeriodSelect" class="grd-mob-select" aria-label="Pilih Periode Detail Rapor"></select>
+                      </div>
+                      <div id="grdMobRpDetailStudentRow" class="grd-mob-rp-stu-nav-row">
+                        <select id="grdMobRpDetStudentSelect" class="grd-mob-select" aria-label="Pilih Siswa Rapor"></select>
+                        <button type="button" id="grdMobRpPrevBtn" class="grd-mob-rp-nav-btn" aria-label="Siswa Sebelumnya">&lsaquo;</button>
+                        <button type="button" id="grdMobRpNextBtn" class="grd-mob-rp-nav-btn" aria-label="Siswa Berikutnya">&rsaquo;</button>
+                      </div>
+                    </div>
+
+                    <div id="grdMobRpUnpublishedBox" class="grd-mob-rp-empty-card" style="display:none;"></div>
+
+                    <div id="grdMobRpDetailBody">
+                      <div class="grd-mob-rp-id-card">
+                        <div class="grd-mob-rp-id-top">
+                          <div id="grdMobRpAvatar" class="grd-mob-rp-avatar is-lg">S</div>
+                          <div class="grd-mob-rp-id-text">
+                            <div class="grd-mob-rp-id-name-row">
+                              <div id="grdMobRpName" class="grd-mob-rp-id-name">-</div>
+                              <span id="grdMobRpDetPubPill" class="grd-mob-rp-pill is-emerald">Dibagikan &check;</span>
+                            </div>
+                            <div id="grdMobRpMeta" class="grd-mob-rp-id-meta">NIS -</div>
+                          </div>
+                        </div>
+                        <div class="grd-mob-rk-kpi-row">
+                          <div class="grd-mob-rk-kpi-tile">
+                            <div class="grd-mob-rk-kpi-lbl">Rata-rata</div>
+                            <div id="grdMobRpAvg" class="grd-mob-rk-kpi-val is-green">-</div>
+                          </div>
+                          <div class="grd-mob-rk-kpi-tile">
+                            <div class="grd-mob-rk-kpi-lbl">Tuntas</div>
+                            <div id="grdMobRpTuntas" class="grd-mob-rk-kpi-val">0/0</div>
+                          </div>
+                          <div id="grdMobRpRankTile" class="grd-mob-rk-kpi-tile">
+                            <div class="grd-mob-rk-kpi-lbl">Peringkat</div>
+                            <div id="grdMobRpRank" class="grd-mob-rk-kpi-val"><span class="grd-mob-rp-rank-pill">-</span></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div id="grdMobRaporSubTabs" class="grd-mob-rp-subtabs" role="tablist" aria-label="Bagian Rapor Siswa">
+                        <button type="button" class="grd-mob-rp-subbtn is-active" data-rp-sub="grades" role="tab" aria-selected="true">Nilai Mapel</button>
+                        <button type="button" class="grd-mob-rp-subbtn" data-rp-sub="attendance" role="tab" aria-selected="false">Kehadiran</button>
+                        <button type="button" class="grd-mob-rp-subbtn" data-rp-sub="note" role="tab" aria-selected="false">Catatan Wali</button>
+                      </div>
+
+                      <!-- SUB-TAB 1: NILAI MAPEL -->
+                      <div id="grdMobRpPanelGrades">
+                        <div class="grd-mob-rp-grades-card">
+                          <div class="grd-mob-rp-grades-head">
+                            <div class="grd-mob-rk-card-title" style="padding:0;">Rincian Nilai Mapel</div>
+                            <div class="grd-mob-rp-gfilter-row" role="group" aria-label="Filter nilai mapel rapor">
+                              <button type="button" class="grd-mob-rk-cfilter is-active" data-mob-rp-gfilter="all">Semua (0)</button>
+                              <button type="button" class="grd-mob-rk-cfilter" data-mob-rp-gfilter="tuntas">Tuntas (0)</button>
+                              <button type="button" class="grd-mob-rk-cfilter" data-mob-rp-gfilter="belum">Remedial (0)</button>
+                            </div>
+                          </div>
+                          <div class="grd-mob-rp-table-head">
+                            <span>MATA PELAJARAN</span>
+                            <span>NILAI</span>
+                            <span>STATUS</span>
+                          </div>
+                          <div id="grdMobRpGradesBody" class="grd-mob-rp-grades-body"></div>
+                          <div id="grdMobRpGradesSummary" class="grd-mob-rp-grades-summary">
+                            <span>Jumlah: <strong>0</strong></span>
+                            <span>Rata-rata: <strong>-</strong></span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- SUB-TAB 2: KEHADIRAN & TREN -->
+                      <div id="grdMobRpPanelAtt" style="display:none;">
+                        <div id="grdMobRpAttHost" class="grd-mob-rp-section-card"></div>
+                        <div id="grdMobRpTrendHost" class="grd-mob-rp-section-card"></div>
+                      </div>
+
+                      <!-- SUB-TAB 3: CATATAN WALI -->
+                      <div id="grdMobRpPanelNote" style="display:none;">
+                        <div id="grdMobRpNoteHost" class="grd-mob-rp-section-card"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="grd-panel-inner">
                   <div class="grd-khs-control-bar">
                     <div class="grd-khs-control-left">
