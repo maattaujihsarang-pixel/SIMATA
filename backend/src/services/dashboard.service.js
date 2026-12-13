@@ -58,15 +58,45 @@ class DashboardService {
     const yearRes = await db.query(
       `SELECT academic_year_id, name FROM academic_years WHERE is_active = TRUE LIMIT 1`
     );
+    const activeYear = yearRes.rows[0] || { academic_year_id: '2026/2027', name: 'Tahun Ajaran 2026/2027' };
+
+    // 7. Student achievements highlight (gracefully optional if migration not yet run)
+    let achievementsCount = 0;
+    let recentAchievements = [];
+    try {
+      const achCountRes = await db.query(
+        `SELECT COUNT(*)::int AS total FROM student_achievements WHERE academic_year_id = $1`,
+        [activeYear.academic_year_id]
+      );
+      achievementsCount = achCountRes.rows[0]?.total || 0;
+
+      const recentRes = await db.query(
+        `SELECT sa.achievement_id, sa.student_id, sa.title, sa.category, sa.level, sa.rank_label,
+                sa.achievement_date, s.name AS student_name, COALESCE(c.class_name, '-') AS class_name
+         FROM student_achievements sa
+         INNER JOIN students s ON s.student_id = sa.student_id
+         LEFT JOIN classes c ON c.class_id = sa.class_id
+         WHERE sa.academic_year_id = $1
+         ORDER BY sa.achievement_date DESC, sa.created_at DESC
+         LIMIT 3`,
+        [activeYear.academic_year_id]
+      );
+      recentAchievements = recentRes.rows || [];
+    } catch (_) {
+      achievementsCount = 0;
+      recentAchievements = [];
+    }
 
     return {
       date: targetDate,
-      academic_year: yearRes.rows[0] || { academic_year_id: '2026/2027', name: 'Tahun Ajaran 2026/2027' },
+      academic_year: activeYear,
       counts: {
         students: studentsRes.rows[0]?.total || 0,
         teachers: teachersRes.rows[0]?.total || 0,
-        classes: classesRes.rows[0]?.total || 0
+        classes: classesRes.rows[0]?.total || 0,
+        achievements: achievementsCount
       },
+      recent_achievements: recentAchievements,
       student_attendance: studentStats,
       teacher_attendance: {
         teachers_present: teacherAttRes.rows[0]?.active_teachers_present || 0,

@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=smt008">
+  <link rel="stylesheet" href="/css/style.css?v=smt009">
   <link rel="stylesheet" href="/css/notifications.css?v=bug66_notif3">
   <link rel="stylesheet" href="/css/finance.css">
   <style>
@@ -816,7 +816,8 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=smt008">
+  <link rel="stylesheet" href="/css/grades.css?v=smt009">
+  <link rel="stylesheet" href="/css/achievements.css?v=smt009">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -827,10 +828,11 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=bug74w"></script>
+  <script src="/js/simata-client.js?v=smt009"></script>
   <script src="/js/print-helper.js?v=bug74w"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt008"></script>
+  <script src="/js/grades-module.js?v=smt009"></script>
+  <script src="/js/achievements-module.js?v=smt009"></script>
 </head>
 
 
@@ -1018,6 +1020,19 @@ html, body {
               </svg>
             </span>
             <span class="menu-text">Nilai</span>
+          </li>
+
+          <li id="menu-achievements">
+            <span class="menu-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M8 21h8"/>
+                <path d="M12 17v4"/>
+                <path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/>
+                <path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/>
+                <path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/>
+              </svg>
+            </span>
+            <span class="menu-text">Prestasi</span>
           </li>
 
           <li id="menu-kts">
@@ -1548,6 +1563,40 @@ html, body {
               <path d="M5 12h14M13 6l6 6-6 6"/>
             </svg>
           </button>
+          <button class="dashboard-shortcut" type="button" data-dashboard-shortcut="menu-achievements">
+            <span class="dashboard-shortcut-icon shortcut-icon-gold" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/><path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/>
+              </svg>
+            </span>
+            <span class="dashboard-shortcut-label">Prestasi Siswa</span>
+            <svg class="dashboard-shortcut-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- SOROTAN PRESTASI TERBARU (SMT-PRESTASI-001) -->
+      <section id="dashAchievementsCard" class="dash-ach-card" aria-label="Sorotan Prestasi Terbaru">
+        <div class="dash-ach-head">
+          <div class="dash-ach-title-wrap">
+            <div class="dash-ach-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#166534;">PRESTASI TERBARU</div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Sorotan Prestasi Siswa <span id="dashAchievementsTotalBadge" class="ach-badge ach-badge--emerald" style="margin-left:6px;">0 Prestasi</span></h3>
+            </div>
+          </div>
+          <button type="button" class="ach-btn ach-btn--compact" onclick="if(typeof showAchievementsView==='function')showAchievementsView();">
+            <span>Lihat Semua &rarr;</span>
+          </button>
+        </div>
+        <div id="dashAchievementsListHost" class="dash-ach-list">
+          <div style="grid-column:1/-1;font-size:12.5px;color:#64748b;padding:4px 0;">Memuat sorotan prestasi siswa...</div>
         </div>
       </section>
 
@@ -3896,6 +3945,341 @@ html, body {
           </dialog>
         </section>
 
+        <!-- ACHIEVEMENTS CONTENT (Pusat Prestasi Siswa - SMT-PRESTASI-001) -->
+        <section id="achievementsContent" class="content" style="display:none;">
+          <!-- DESKTOP SHELL -->
+          <div class="ach-desktop-shell">
+            <div class="ach-header">
+              <div class="ach-header-left">
+                <span class="ach-eyebrow">AKADEMIK &amp; KESISWAAN</span>
+                <div class="ach-title-row">
+                  <h2 class="ach-title">Pusat Prestasi Siswa</h2>
+                  <select id="achYearSelect" class="ach-year-select" aria-label="Pilih Tahun Ajaran Prestasi"></select>
+                </div>
+              </div>
+              <div class="ach-header-actions">
+                <button type="button" id="achExportExcelBtn" class="ach-btn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Ekspor Excel (.xlsx)</span>
+                </button>
+                <button type="button" id="achPrintRekapBtn" class="ach-btn ach-btn-print">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  <span>Cetak Rekap</span>
+                </button>
+                <button type="button" id="achAddBtn" class="ach-btn ach-btn--primary">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>Catat Prestasi</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ach-tabs-bar">
+              <div class="ach-tabs-list" role="tablist" aria-label="Submenu Prestasi Siswa">
+                <button type="button" class="ach-tab-btn is-active" data-ach-tab="list" role="tab">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>
+                  <span>Daftar Prestasi</span>
+                </button>
+                <button type="button" class="ach-tab-btn" data-ach-tab="leaderboard" role="tab">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                  <span>Papan Peringkat</span>
+                </button>
+              </div>
+              <span id="achParentReadonlyPill" class="ach-readonly-pill" style="display:none;">Portofolio Prestasi Ananda (Portal Wali)</span>
+            </div>
+
+            <div class="ach-kpi-grid">
+              <div class="ach-kpi-card">
+                <div class="ach-kpi-icon">
+                  <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>
+                </div>
+                <div class="ach-kpi-body">
+                  <span class="ach-kpi-label">Total Prestasi</span>
+                  <strong id="achKpiTotal" class="ach-kpi-val">0</strong>
+                  <span id="achKpiTotalSub" class="ach-kpi-sub">+0 bulan ini</span>
+                </div>
+              </div>
+              <div class="ach-kpi-card">
+                <div class="ach-kpi-icon is-blue">
+                  <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7"/><path d="M16 11l2 2 4-4"/></svg>
+                </div>
+                <div class="ach-kpi-body">
+                  <span class="ach-kpi-label">Siswa Berprestasi</span>
+                  <strong id="achKpiStudents" class="ach-kpi-val">0 Siswa</strong>
+                  <span class="ach-kpi-sub">Tercatat aktif</span>
+                </div>
+              </div>
+              <div class="ach-kpi-card">
+                <div class="ach-kpi-icon is-gold">
+                  <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <div class="ach-kpi-body">
+                  <span class="ach-kpi-label">Provinsi &amp; Nasional</span>
+                  <strong id="achKpiHighLevel" class="ach-kpi-val">0 Capaian</strong>
+                  <span class="ach-kpi-sub">Tingkat Provinsi ke atas</span>
+                </div>
+              </div>
+              <div class="ach-kpi-card">
+                <div class="ach-kpi-icon is-teal">
+                  <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </div>
+                <div class="ach-kpi-body">
+                  <span class="ach-kpi-label">Bidang Unggulan</span>
+                  <strong id="achKpiTopCat" class="ach-kpi-val">-</strong>
+                  <span id="achKpiTopCatSub" class="ach-kpi-sub">Belum ada data</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ach-filter-bar">
+              <div class="ach-search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="achSearchInput" type="search" class="ach-input" placeholder="Cari nama siswa, nama lomba, penyelenggara, atau pembimbing..." aria-label="Cari prestasi siswa" />
+              </div>
+              <div class="ach-filter-selects">
+                <select id="achFilterCategory" class="ach-select" aria-label="Filter Kategori Prestasi"><option value="">Semua Kategori</option></select>
+                <select id="achFilterLevel" class="ach-select" aria-label="Filter Tingkat Prestasi"><option value="">Semua Tingkat</option></select>
+                <select id="achFilterClass" class="ach-select" aria-label="Filter Kelas"><option value="">Semua Kelas</option></select>
+              </div>
+            </div>
+
+            <div id="achStudentFilterBanner" class="ach-filter-bar" style="display:none;justify-content:space-between;background:#ecfdf5;border-color:#a7f3d0;"></div>
+
+            <!-- SUBTAB 1: DAFTAR PRESTASI -->
+            <div id="achDesktopListPanel">
+              <div class="ach-main-grid">
+                <div class="ach-card">
+                  <div class="ach-card-head">
+                    <h3 class="ach-card-title">Catatan Prestasi Siswa</h3>
+                    <span id="achListCountLabel" class="ach-card-sub">0 catatan</span>
+                  </div>
+                  <div class="ach-table-wrap">
+                    <table class="ach-table">
+                      <thead>
+                        <tr>
+                          <th>Siswa</th>
+                          <th>Prestasi &amp; Penyelenggara</th>
+                          <th>Kategori</th>
+                          <th>Tingkat</th>
+                          <th>Peringkat</th>
+                          <th style="text-align:right;">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="achTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <aside class="ach-side-stack">
+                  <div class="ach-card">
+                    <div class="ach-card-head">
+                      <h3 class="ach-card-title">Top 3 Siswa Berprestasi</h3>
+                    </div>
+                    <div id="achSideTopHost" class="ach-top-list"></div>
+                  </div>
+                  <div class="ach-card">
+                    <div class="ach-card-head">
+                      <h3 class="ach-card-title">Guru Pembimbing</h3>
+                    </div>
+                    <div id="achSideCoachHost" class="ach-top-list"></div>
+                  </div>
+                  <div class="ach-card">
+                    <div class="ach-card-head">
+                      <h3 class="ach-card-title">Integrasi Aktif SIMATA</h3>
+                    </div>
+                    <div class="ach-integ-strip">
+                      <span class="ach-integ-chip">Rapor Siswa &check;</span>
+                      <span class="ach-integ-chip">Profil Siswa &check;</span>
+                      <span class="ach-integ-chip">Data Guru &check;</span>
+                      <span class="ach-integ-chip">Dashboard &check;</span>
+                      <span class="ach-integ-chip">Portal Wali &check;</span>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- SUBTAB 2: PAPAN PERINGKAT -->
+            <div id="achDesktopLeaderboardPanel" style="display:none;">
+              <div class="ach-lb-layout">
+                <div class="ach-card">
+                  <div class="ach-card-head">
+                    <h3 class="ach-card-title">Papan Peringkat Siswa Berprestasi</h3>
+                    <span class="ach-card-sub">Urutan berdasarkan tingkat tertinggi &amp; jumlah capaian</span>
+                  </div>
+                  <div id="achLbPodiumHost"></div>
+                  <div class="ach-table-wrap">
+                    <table class="ach-table">
+                      <thead>
+                        <tr>
+                          <th style="width:70px;text-align:center;">Rank</th>
+                          <th>Nama Siswa</th>
+                          <th>Jumlah</th>
+                          <th>Tingkat Tertinggi</th>
+                          <th>Rincian Tingkat</th>
+                        </tr>
+                      </thead>
+                      <tbody id="achLbTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="ach-card">
+                  <div class="ach-card-head">
+                    <h3 class="ach-card-title">Peringkat Per Kelas</h3>
+                  </div>
+                  <div id="achClassLbHost"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MOBILE SHELL (<= 768px) -->
+          <div class="ach-mobile-shell">
+            <div class="ach-mob-topbar">
+              <div class="ach-mob-back-title">
+                <button type="button" id="achMobBackBtn" class="ach-mob-back-btn" aria-label="Kembali ke Beranda">&larr;</button>
+                <h2 class="ach-mob-title">Prestasi Siswa</h2>
+              </div>
+              <div class="ach-mob-top-actions">
+                <select id="achMobYearSelect" class="ach-year-select" aria-label="Tahun Ajaran Mobile"></select>
+                <button type="button" id="achMobAddBtn" class="ach-mob-add-btn">+ Tambah</button>
+              </div>
+            </div>
+
+            <div class="ach-mob-tabs" role="tablist">
+              <button type="button" class="ach-mob-tab is-active" data-ach-tab="list">Prestasi</button>
+              <button type="button" class="ach-mob-tab" data-ach-tab="leaderboard">Peringkat</button>
+            </div>
+
+            <div class="ach-mob-kpi-strip">
+              <div class="ach-mob-kpi-cell">
+                <div class="ach-mob-kpi-lbl">Total</div>
+                <div id="achMobKpiTotal" class="ach-mob-kpi-num">0</div>
+              </div>
+              <div class="ach-mob-kpi-cell">
+                <div class="ach-mob-kpi-lbl">Siswa</div>
+                <div id="achMobKpiStudents" class="ach-mob-kpi-num">0</div>
+              </div>
+              <div class="ach-mob-kpi-cell">
+                <div class="ach-mob-kpi-lbl">Prov / Nas</div>
+                <div id="achMobKpiHigh" class="ach-mob-kpi-num">0</div>
+              </div>
+            </div>
+
+            <div id="achMobListPanel">
+              <div class="ach-mob-search-box" style="margin-bottom:10px;">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="achMobSearchInput" type="search" class="ach-mob-search-input" placeholder="Cari siswa atau nama lomba..." aria-label="Cari prestasi di mobile" />
+              </div>
+              <div id="achMobCatChips" class="ach-mob-chips" style="margin-bottom:10px;"></div>
+              <div id="achMobListHost" class="ach-mob-list"></div>
+            </div>
+
+            <div id="achMobLeaderboardPanel" style="display:none;">
+              <div id="achMobLeaderboardHost"></div>
+            </div>
+          </div>
+
+          <!-- MODAL INPUT / EDIT PRESTASI -->
+          <div id="achFormModal" class="ach-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="achFormModalTitle">
+            <div class="ach-modal-card">
+              <div class="ach-modal-head">
+                <h3 id="achFormModalTitle">Catat Prestasi Siswa Baru</h3>
+                <button type="button" id="achFormCloseBtn" class="ach-modal-close" aria-label="Tutup">&times;</button>
+              </div>
+              <form id="achFormElement">
+                <div class="ach-modal-body">
+                  <div class="ach-form-grid">
+                    <div class="ach-field">
+                      <label for="achFormClassFilter">Filter Kelas</label>
+                      <select id="achFormClassFilter" class="ach-select"></select>
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormYear">Tahun Ajaran *</label>
+                      <select id="achFormYear" class="ach-select" required></select>
+                    </div>
+                    <div class="ach-field is-full">
+                      <label for="achFormStudent">Nama Siswa *</label>
+                      <select id="achFormStudent" class="ach-select" required></select>
+                    </div>
+                    <div class="ach-field is-full">
+                      <label for="achFormTitle">Nama Lomba / Capaian Prestasi *</label>
+                      <input id="achFormTitle" type="text" class="ach-input" maxlength="200" placeholder="Contoh: Juara 1 KSM Matematika Terintegrasi" required />
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormCategory">Kategori *</label>
+                      <select id="achFormCategory" class="ach-select" required></select>
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormLevel">Tingkat *</label>
+                      <select id="achFormLevel" class="ach-select" required></select>
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormRank">Peringkat / Juara *</label>
+                      <input id="achFormRank" type="text" list="achRankPresets" class="ach-input" maxlength="60" value="Juara 1" placeholder="Contoh: Juara 1 / Harapan 1 / Finalis" required />
+                      <datalist id="achRankPresets">
+                        <option value="Juara 1">
+                        <option value="Juara 2">
+                        <option value="Juara 3">
+                        <option value="Juara Umum">
+                        <option value="Harapan 1">
+                        <option value="Harapan 2">
+                        <option value="Finalis">
+                      </datalist>
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormDate">Tanggal Prestasi *</label>
+                      <input id="achFormDate" type="date" class="ach-input" required />
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormOrganizer">Penyelenggara</label>
+                      <input id="achFormOrganizer" type="text" class="ach-input" maxlength="160" placeholder="Contoh: Kemenag Kab. Rembang" />
+                    </div>
+                    <div class="ach-field">
+                      <label for="achFormCoach">Guru Pembimbing</label>
+                      <select id="achFormCoach" class="ach-select"></select>
+                    </div>
+                    <div class="ach-field is-full">
+                      <label for="achFormDescription">Keterangan / Nomor Piagam (Opsional)</label>
+                      <textarea id="achFormDescription" rows="2" placeholder="Catatan tambahan atau nomor piagam penghargaan..."></textarea>
+                    </div>
+                    <div class="ach-field is-full">
+                      <label for="achFormCertFile">Unggah Sertifikat / Piagam (Opsional)</label>
+                      <div class="ach-file-box">
+                        <div style="min-width:0;flex:1;">
+                          <input id="achFormCertFile" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" />
+                          <div id="achFormCertInfo" style="font-size:11.5px;color:#64748b;margin-top:4px;">Opsional: JPG, PNG, atau PDF (maks. 5 MB)</div>
+                        </div>
+                        <button type="button" id="achFormRemoveCertBtn" class="ach-btn ach-btn--compact ach-btn--danger" style="display:none;">Hapus Berkas</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ach-modal-foot">
+                  <button type="button" id="achFormCancelBtn" class="ach-btn">Batal</button>
+                  <button type="submit" id="achFormSubmitBtn" class="ach-btn ach-btn--primary">Simpan Prestasi</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- MODAL PRATINJAU SERTIFIKAT -->
+          <div id="achCertPreviewModal" class="ach-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="achCertModalTitle">
+            <div class="ach-modal-card" style="max-width:760px;">
+              <div class="ach-modal-head">
+                <h3 id="achCertModalTitle">Pratinjau Sertifikat Prestasi</h3>
+                <button type="button" id="achCertCloseBtn" class="ach-modal-close" aria-label="Tutup">&times;</button>
+              </div>
+              <div class="ach-modal-body">
+                <div id="achCertViewerHost" class="ach-cert-viewer"></div>
+              </div>
+              <div class="ach-modal-foot">
+                <a id="achCertDownloadLink" href="#" download="sertifikat_prestasi" class="ach-btn ach-btn--primary" style="text-decoration:none;">Unduh Berkas</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- REPORTS CONTENT (Laporan Akademik - BUG 56) -->
         <section id="reportsContent" class="content" style="display:none;">
           <div class="section-heading rpt-acad-header">
@@ -3912,6 +4296,10 @@ html, body {
               <button type="button" class="rpt-acad-btn rpt-acad-btn-secondary" id="rptAcadExportCsvBtn">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span>Unduh Excel (.xlsx)</span>
+              </button>
+              <button type="button" class="rpt-acad-btn rpt-acad-btn-ghost" onclick="if(typeof showAchievementsView==='function')showAchievementsView();">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>
+                <span>Rekap Prestasi</span>
               </button>
               <button type="button" class="rpt-acad-btn rpt-acad-btn-primary" id="rptAcadPrintBtn">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -5830,6 +6218,20 @@ html, body {
                     </select>
                   </div>
                 </div>
+              </div>
+
+              <!-- Section 4: Riwayat Prestasi Siswa (SMT-PRESTASI-001) -->
+              <div id="studentModalAchievementsSection" class="stu-ach-section" style="display:none;">
+                <div class="stu-ach-head">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:13px;font-weight:800;color:#0f172a;">Portofolio Prestasi</span>
+                    <span id="studentModalAchievementsCount" class="ach-badge ach-badge--emerald">0 Prestasi</span>
+                  </div>
+                  <button type="button" class="ach-btn ach-btn--compact" onclick="var sid=currentStudentModalId;if(typeof closeStudentModal==='function')closeStudentModal();if(typeof showAchievementsView==='function')showAchievementsView({studentId:sid});">
+                    Kelola Prestasi &rarr;
+                  </button>
+                </div>
+                <div id="studentModalAchievementsList" class="stu-ach-list"></div>
               </div>
 
             </div>
@@ -9537,6 +9939,7 @@ function guardDashboard() {
             try { initClassesModule(); } catch (e) {}
             try { initSchedulesModule(); } catch (e) {}
             try { initGradesModule(); } catch (e) {}
+            try { initAchievementsModule(); } catch (e) {}
             try { initReportsModule(); } catch (e) {}
             try { initAttendanceModule(); } catch (e) {}
             // Teacher Attendance module will be initialized after dashboard data loads (role-based)
@@ -11277,6 +11680,8 @@ function openStudentModal(mode, studentId) {
     });
 
     if (mode === 'create') {
+        const achSec = document.getElementById('studentModalAchievementsSection');
+        if (achSec) achSec.style.display = 'none';
         title.textContent = 'Tambah Siswa';
         studentFields.forEach(function(fid) {
             const el = document.getElementById(fid);
@@ -11353,6 +11758,9 @@ function openStudentModal(mode, studentId) {
 
         // Load photo asynchronously using authenticated blob request
         loadStudentPhotoInModal(s.studentId, isView);
+        if (typeof window.__simataLoadStudentModalAchievements === 'function') {
+            window.__simataLoadStudentModalAchievements(s.studentId);
+        }
     }).withFailureHandler(function(){
         if (modalSeq !== studentModalReqSeq) return;
         alert('Gagal memuat data siswa.');
@@ -11366,6 +11774,8 @@ function closeStudentModal() {
     currentStudentModalId = null;
     currentStudentModalName = '';
     resetStudentPhotoUI();
+    const achSec = document.getElementById('studentModalAchievementsSection');
+    if (achSec) achSec.style.display = 'none';
     if (m) m.style.display = 'none';
 }
 
@@ -14384,6 +14794,28 @@ function initGradesModule() {
         menuGrades.addEventListener('click', function() {
             showGradesView();
         });
+    }
+}
+
+function initAchievementsModule() {
+    const menuAch = document.getElementById('menu-achievements');
+    if (menuAch) {
+        menuAch.addEventListener('click', function() {
+            showAchievementsView();
+        });
+    }
+}
+
+function showAchievementsView(opts) {
+    hideAllViews();
+    const achContent = document.getElementById('achievementsContent');
+    if (achContent) achContent.style.display = '';
+    document.querySelectorAll('.sidebar-menu li').forEach(function(li){ li.classList.remove('active'); });
+    const menu = document.getElementById('menu-achievements');
+    if (menu) menu.classList.add('active');
+    updatePageContext('achievements', 'KESISWAAN', 'Pusat Prestasi Siswa');
+    if (typeof window.__simataOpenAchievementsModule === 'function') {
+        window.__simataOpenAchievementsModule(opts || null);
     }
 }
 
@@ -31644,9 +32076,10 @@ function hideAllViews() {
     stopResponderCameraStream();
     stopQrScannerStream();
     if (typeof window.stopKtsQuickCameraStream === 'function') window.stopKtsQuickCameraStream();
+    if (typeof window.__simataSyncAchievementsLeave === 'function') window.__simataSyncAchievementsLeave();
     const views = [
         'dashboardContent', 'studentsContent', 'ktsContent', 'teachersContent',
-        'classesContent', 'schedulesContent', 'gradesContent', 'attendanceContent',
+        'classesContent', 'schedulesContent', 'gradesContent', 'achievementsContent', 'attendanceContent',
         'teacherAttendanceContent', 'journalContent', 'reportsContent', 'responderContent',
         'settingsContent', 'financeInvoicesContent', 'financePaymentsContent'
     ];
@@ -31811,6 +32244,10 @@ function onDashboardLoaded(data) {
 
     document.getElementById("totalClasses").textContent =
         data.statistics.classes;
+
+    if (typeof window.__simataRefreshDashboardAchievements === 'function') {
+        window.__simataRefreshDashboardAchievements();
+    }
 
 
     updateAvatar(data.user.name);
@@ -36378,6 +36815,15 @@ window.addEventListener('beforeunload', function() {
           <span class="more-item-name">Nilai</span>
         </button>
 
+        <button type="button" class="more-grid-item" id="sheetMenuAchievements">
+          <div class="more-item-icon icon-grades" style="background:#fef3c7;color:#b45309;">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/><path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/>
+            </svg>
+          </div>
+          <span class="more-item-name">Prestasi</span>
+        </button>
+
         <button type="button" class="more-grid-item" id="sheetMenuKts">
           <div class="more-item-icon icon-students">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -36599,6 +37045,9 @@ window.addEventListener('beforeunload', function() {
 
   const smGrades = document.getElementById('sheetMenuGrades');
   if (smGrades) smGrades.addEventListener('click', function() { showGradesView(); });
+
+  const smAchievements = document.getElementById('sheetMenuAchievements');
+  if (smAchievements) smAchievements.addEventListener('click', function() { showAchievementsView(); });
 
   const smKts = document.getElementById('sheetMenuKts');
   if (smKts) smKts.addEventListener('click', function() { showKtsView(); });

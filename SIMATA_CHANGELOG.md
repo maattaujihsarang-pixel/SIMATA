@@ -9,18 +9,96 @@ Dokumen ini menjadi catatan resmi seluruh perubahan kode dan deployment **SIMATA
 - **Format Kode**: `SMT-<MODUL>-<URUT>`
   - `SMT-PRINT-xxx` : Pengaturan Cetak, Kop Surat, QR TTE, dan Ekspor Excel (`.xlsx`)
   - `SMT-NILAI-xxx` : Menu Nilai Siswa (Input Nilai, Rekap Kelas & Grafik, Rapor Siswa)
+  - `SMT-PRESTASI-xxx` : Menu Prestasi Siswa (Pencatatan, Sertifikat, Papan Peringkat, & Integrasi Rapor)
   - `SMT-JADWAL-xxx` : Jadwal Pelajaran & Responder
+  - `SMT-FINANCE-xxx` : Modul Keuangan Madrasah (Dashboard Keuangan, Pengaturan, Kategori Biaya, Tagihan/Invoice, Pembayaran, & Mapping Wali)
   - `SMT-CORE-xxx` : Infrastruktur, Auth, Dashboard Umum, dan Keamanan
 - **Tag Cache Aset (`dashboard.html`)**: `?v=smt<NNN>` mengikuti nomor rilis aktif.
 - **Aturan Pencatatan**: Hanya perubahan yang benar-benar terverifikasi di Git & produksi yang dicatat di sini.
 
 ---
 
+## SOP Standar Implementasi, Testing, & Deploy SIMATA
+
+Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru (agar konsisten di setiap tab percakapan baru):
+
+1. **Desain & Persetujuan (Khusus Redesign / Fitur UI Baru)**
+   - Jika diminta merancang tampilan baru atau opsi desain, buat gambaran/opsi visual terlebih dahulu dan **tunggu persetujuan user** sebelum mengubah kode.
+   - Setelah disetujui, implementasi harus mengikuti referensi pilihan secara presisi.
+2. **Aturan Standar Kode & UI SIMATA**
+   - **Mobile (`≤ 768px`)**: Seluruh tombol cetak disembunyikan di `public/css/style.css`; tampilan desktop (`> 768px`), layout cetak, dan ekspor `.xlsx` harus tetap utuh.
+   - **Istilah**: Dilarang memakai singkatan `Ksg` di mana pun — gunakan `Belum` / `Belum Diisi`.
+   - **Cascade & Layout**: `public/css/grades.css` tetap dimuat **setelah** `/css/dashboard.css` di `public/dashboard.html`; pertahankan `@container grd-input-grid (width < 640px)` di `grades.css`.
+   - **Kode Unik & Cache**: Tentukan kode `SMT-<MODUL>-<URUT>` berikutnya dan naikkan tag `?v=smt<NNN>` pada aset CSS/JS di `public/dashboard.html`.
+   - **Shell Windows PowerShell 5.1**: Jangan gunakan `&&` atau `||`; rangkai perintah dengan `; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE };`.
+3. **Test & Verifikasi Lokal (Wajib Lulus Sebelum Commit)**
+   - Cek sintaks JS file yang diubah (`node --check public/js/<file>.js`).
+   - Cek semua blok inline `<script>` di `public/dashboard.html` dengan `vm.Script`.
+   - Jalankan test suite terkait (`node backend/tests/test_bug74_grades_asts_rdm.js`, `node backend/tests/test_print_settings.js`, `node backend/tests/test_frontend_migration.js`, serta test modul terkait). Semua harus exit `0`.
+4. **Catat Changelog & Push GitHub**
+   - Tambahkan entri rilis baru di bagian atas `## Riwayat Perubahan Terverifikasi` pada `SIMATA_CHANGELOG.md` (tanggal, kode `SMT-...`, tag `?v=smt...`, ringkasan, dan file terkait).
+   - Commit dengan pesan berlabel `[SMT-<MODUL>-<URUT>]` lalu push ke `origin/master` (`https://github.com/maattaujihsarang-pixel/SIMATA.git`).
+5. **Deploy Aman ke VPS Produksi (`160.19.166.138`)**
+   - Target server: `root@160.19.166.138`, folder `/var/www/simata/`, PM2 process `simata-api`.
+   - Saat memanggil `ssh` dari PowerShell, **bungkus script bash remote dengan tanda kutip tunggal `'...'`** agar variabel bash tidak hilang dieskpansi PowerShell.
+   - Unduh tarball exact commit GitHub ke `/tmp/simata_deploy`, salin **hanya file yang berubah** ke `/var/www/simata/` (jangan pernah menimpa/menghapus `.env`, `backups`, atau `uploads` di server), hapus `/tmp/simata_deploy`, lalu jalankan `pm2 restart all`.
+6. **Verifikasi Live HTTPS (`https://simata-attaujih.my.id`)**
+   - Cek via `curl.exe -4 -sS --max-time 60`:
+     - `/dashboard` (HTTP `200` dan tag `?v=smt<NNN>` terbaru sudah terpasang di HTML)
+     - Aset CSS/JS dengan `?v=smt<NNN>` (HTTP `200`)
+     - `/api/v1/health` (`{"status":"healthy"}`)
+   - Pastikan PM2 `simata-api` berstatus `online`, lalu laporkan hanya hasil verifikasi yang benar-benar diamati.
+
+---
+
+## Status Fitur & Backlog Tertunda (Belum Selesai)
+
+- **Feature Menu Finance (`SMT-FINANCE-xxx`) — Belum Selesai**
+  - **Fondasi Eksisting (Feature 005, commit `9546aac` & `9f00c43`)**: Migrasi `backend/migrations/005_finance_foundation.sql` s.d. `007_finance_payments.sql`, endpoint API `/api/v1/finance/*` (`dashboard`, `settings`, `parents`, `fee-categories`, `invoices`, `payments`), stylesheet `public/css/finance.css`, serta entry point `#menu-finance` / `openFinanceApp` di `public/dashboard.html`.
+  - **Status**: Belum tuntas / menunggu kelanjutan pengerjaan (penyempurnaan fungsionalitas, tampilan desktop & mobile standar SIMATA, serta integrasi cetak/ekspor bila diperlukan).
+
+- **Catatan Konteks & Aturan Aktif SIMATA**
+  - Redesign Mobile **Menu Nilai Siswa** (Input Nilai, Rekap, Rapor) sudah selesai penuh dan live di produksi (`SMT-NILAI-002` s.d. `SMT-NILAI-008`, commit `b5a7a7f`, tag `?v=smt008`).
+  - Semua tombol cetak disembunyikan di viewport mobile (`≤ 768px`) di `public/css/style.css`; tampilan desktop tetap utuh.
+  - Tidak menggunakan singkatan `Ksg` (gunakan `Belum` / `Belum Diisi`).
+  - Setiap perubahan kode & deploy VPS berikutnya wajib memakai kode unik `SMT-<MODUL>-<URUT>` + tag `?v=smt<NNN>` dan dicatat di `SIMATA_CHANGELOG.md`.
+
+---
+
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
+
+### `SMT-PRESTASI-001` — Menu Prestasi Siswa (`Pusat Prestasi`) Terintegrasi Lintas Menu
+- **Tanggal**: 2026-12-13
+- **Tag Cache Aset**: `?v=smt009`
+- **Ringkasan**:
+  - Implementasi penuh modul **Menu Prestasi Siswa (`#achievementsContent`)** tanpa sistem poin dan tanpa alur tunggu/verifikasi (**Admin & Guru input langsung sah**; akun **Orang Tua / Wali** mendapat akses baca khusus putra/putrinya via `parent_student_mappings`).
+  - Menambahkan tabel PostgreSQL `student_achievements` (`backend/migrations/015_student_achievements.sql`), penyimpanan berkas sertifikat/piagam JPG/PNG/PDF maks. 5 MB (`achievement-certificate-storage.provider.js`), serta API `/api/v1/achievements/*`.
+  - **2 Sub-Tab Rapi (Desktop & Mobile `≤ 768px`)**: **Daftar Prestasi (`Prestasi`)** dan **Papan Peringkat (`Peringkat`)** yang diurutkan otomatis berdasarkan tingkat tertinggi (`Internasional → Madrasah`) dan jumlah capaian, lengkap dengan peringkat kelas & guru pembimbing.
+  - **Integrasi Lintas Menu**: **Dashboard Utama** (`#dashAchievementsCard` + pintasan Akses Cepat), **Data Siswa** (Portofolio Prestasi di `#studentModal`), **Data Guru** (pilihan Guru Pembimbing & rekap pembimbing), **Nilai & Rapor** (kartu Prestasi Siswa di Rapor desktop, mobile, & cetakan Rapor A4), **Laporan Akademik**, serta **Pengaturan Cetak & Ekspor** (Ekspor Excel `.xlsx` ber-Kop, Cetak Rekap, dan Cetak Surat Keterangan Prestasi ber-QR TTE di desktop; seluruh tombol cetak tersembunyi di mobile).
+- **File Terkait**:
+  - `backend/migrations/015_student_achievements.sql`
+  - `backend/src/storage/achievement-certificate-storage.provider.js`
+  - `backend/src/services/achievements.service.js`
+  - `backend/src/controllers/achievements.controller.js`
+  - `backend/src/routes/achievements.routes.js`
+  - `backend/src/routes/index.js`
+  - `backend/src/services/grades.service.js`
+  - `backend/src/services/dashboard.service.js`
+  - `public/js/simata-client.js`
+  - `public/css/achievements.css`
+  - `public/js/achievements-module.js`
+  - `public/js/grades-module.js`
+  - `public/css/style.css`
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_prestasi_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
 
 ### `SMT-NILAI-008` — Redesign Mobile Tab Rapor (Variasi 2 Hub Avatar + Opsi A Detail Sub-Tab)
 - **Tanggal**: 2026-12-11
 - **Tag Cache Aset**: `?v=smt008`
+- **Commit**: `b5a7a7f`
 - **Ringkasan**:
   - Implementasi redesign mobile (`≤ 768px`) untuk tab **Rapor (`#grdPanelKhs`)** dengan alur 2 tahap:
     - **Tahap 1 — Hub Daftar Siswa Rapor (Variasi 2)**: Pemilih Kelas & Periode, status publikasi (`Dibagikan ke Wali ✓`), hitungan progres catatan wali (`X/Y Catatan Wali`), pencarian siswa, filter `Semua / Belum Catatan`, dan daftar ramping avatar inisial dengan badge `Catatan ✓` / `Isi Catatan`.

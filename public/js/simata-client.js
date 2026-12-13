@@ -2070,6 +2070,80 @@
         window.URL.revokeObjectURL(objUrl);
       }, 350);
       return { success: true, filename };
+    },
+
+    // 45. Student Achievements (SMT-PRESTASI-001)
+    getAchievementsOverview: async function (filters = {}) {
+      const f = filters && typeof filters === 'object' ? filters : {};
+      const params = new URLSearchParams();
+      if (f.academic_year_id) params.append('academic_year_id', f.academic_year_id);
+      if (f.class_id) params.append('class_id', f.class_id);
+      if (f.student_id) params.append('student_id', f.student_id);
+      if (f.coach_teacher_id) params.append('coach_teacher_id', f.coach_teacher_id);
+      if (f.category) params.append('category', f.category);
+      if (f.level) params.append('level', f.level);
+      if (f.search) params.append('search', f.search);
+      const qs = params.toString();
+      const res = await apiFetch(`/achievements/overview${qs ? '?' + qs : ''}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    getStudentAchievements: async function (studentId, filters = {}) {
+      const f = filters && typeof filters === 'object' ? filters : {};
+      const params = new URLSearchParams();
+      if (f.academic_year_id) params.append('academic_year_id', f.academic_year_id);
+      const qs = params.toString();
+      const res = await apiFetch(`/achievements/student/${encodeURIComponent(studentId)}${qs ? '?' + qs : ''}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    createAchievement: async function (payloadOrFormData) {
+      const isForm = typeof FormData !== 'undefined' && payloadOrFormData instanceof FormData;
+      const res = await apiFetch('/achievements', {
+        method: 'POST',
+        body: isForm ? payloadOrFormData : JSON.stringify(payloadOrFormData || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    updateAchievement: async function (achievementId, payloadOrFormData) {
+      const isForm = typeof FormData !== 'undefined' && payloadOrFormData instanceof FormData;
+      const res = await apiFetch(`/achievements/${encodeURIComponent(achievementId)}`, {
+        method: 'PUT',
+        body: isForm ? payloadOrFormData : JSON.stringify(payloadOrFormData || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    deleteAchievement: async function (achievementId) {
+      const res = await apiFetch(`/achievements/${encodeURIComponent(achievementId)}`, {
+        method: 'DELETE'
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    fetchAchievementCertificateBlob: async function (achievementId) {
+      const token = getStoredToken();
+      const headers = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await window.fetch(`${API_BASE}/achievements/${encodeURIComponent(achievementId)}/certificate`, {
+        method: 'GET',
+        headers
+      });
+      if (!res.ok) {
+        let msg = `Gagal memuat sertifikat prestasi (HTTP ${res.status})`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.message) msg = errJson.message;
+        } catch (_) {}
+        throw new Error(msg);
+      }
+      const disposition = res.headers.get('content-disposition') || '';
+      const match = disposition.match(/filename="?([^";]+)"?/);
+      const filename = match && match[1] ? match[1] : `Sertifikat_${achievementId}`;
+      const contentType = res.headers.get('content-type') || 'application/octet-stream';
+      const blob = await res.blob();
+      return { blob, contentType, filename };
     }
   };
 

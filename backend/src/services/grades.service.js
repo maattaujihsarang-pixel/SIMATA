@@ -995,6 +995,56 @@ class GradesService {
 
     const studentRow = (overview.matrix || []).find((r) => r.student_id === studentId) || null;
 
+    let achievements = [];
+    try {
+      const activeYearId = overview.active_academic_year?.academic_year_id || '2026/2027';
+      const achRes = await db.query(
+        `SELECT sa.achievement_id, sa.title, sa.category, sa.level, sa.rank_label,
+                sa.organizer, sa.achievement_date, sa.coach_teacher_id,
+                t.name AS coach_teacher_name,
+                (sa.certificate_file_name IS NOT NULL) AS has_certificate
+         FROM student_achievements sa
+         LEFT JOIN teachers t ON t.teacher_id = sa.coach_teacher_id
+         WHERE sa.student_id = $1 AND sa.academic_year_id = $2
+         ORDER BY sa.achievement_date DESC, sa.created_at DESC`,
+        [studentId, activeYearId]
+      );
+      const lvlLabels = {
+        INTERNASIONAL: 'Internasional',
+        NASIONAL: 'Nasional',
+        PROVINSI: 'Provinsi',
+        KABUPATEN: 'Kabupaten',
+        KECAMATAN: 'Kecamatan',
+        MADRASAH: 'Madrasah'
+      };
+      const catLabels = {
+        AKADEMIK: 'Akademik',
+        KEAGAMAAN: 'Keagamaan & Tahfidz',
+        BAHASA_SENI: 'Bahasa & Seni',
+        OLAHRAGA: 'Olahraga',
+        ORGANISASI: 'Organisasi & Pramuka',
+        RISET_TEKNOLOGI: 'Riset & Teknologi',
+        LAINNYA: 'Lainnya'
+      };
+      achievements = (achRes.rows || []).map((a) => ({
+        achievement_id: a.achievement_id,
+        title: a.title,
+        category: a.category,
+        category_label: catLabels[a.category] || a.category,
+        level: a.level,
+        level_label: lvlLabels[a.level] || a.level,
+        rank_label: a.rank_label || 'Juara 1',
+        organizer: a.organizer || '',
+        achievement_date: a.achievement_date instanceof Date
+          ? a.achievement_date.toISOString().slice(0, 10)
+          : String(a.achievement_date || '').slice(0, 10),
+        coach_teacher_name: a.coach_teacher_name || '',
+        has_certificate: Boolean(a.has_certificate)
+      }));
+    } catch (_) {
+      achievements = [];
+    }
+
     return {
       student: {
         ...student,
@@ -1008,7 +1058,8 @@ class GradesService {
       student_row: studentRow,
       class_student_count: overview.class_summary.student_count,
       parent_unpublished_notice: Boolean(overview.parent_unpublished_notice),
-      trend
+      trend,
+      achievements
     };
   }
 

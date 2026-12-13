@@ -1119,6 +1119,50 @@
     }).join('');
   }
 
+  function buildKhsAchievementsCardHtml(achievements, canManage, studentId) {
+    const list = Array.isArray(achievements) ? achievements : [];
+    const addBtn = canManage
+      ? '<button type="button" class="grd-btn grd-btn--compact" onclick="if(typeof window.showAchievementsView===\'function\')window.showAchievementsView({studentId:\'' + esc(studentId) + '\',openCreateModal:true});">+ Catat</button>'
+      : '';
+    const body = list.length === 0
+      ? '<div style="font-size:12px;color:#64748b;">Belum ada prestasi tercatat di tahun ajaran ini.</div>'
+      : '<div style="display:flex;flex-direction:column;gap:8px;">' + list.map(function (a) {
+          return '<div style="padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">' +
+            '<div style="font-size:12.5px;font-weight:700;color:#0f172a;">' + esc(a.rank_label) + ' &bull; ' + esc(a.title) + '</div>' +
+            '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(a.category_label) + ' &bull; Tingkat ' + esc(a.level_label) + '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+    return '<div class="grd-card grd-khs-note-card">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+        '<h4 class="grd-card-heading" style="margin:0;">Prestasi Siswa (' + list.length + ')</h4>' +
+        addBtn +
+      '</div>' +
+      body +
+    '</div>';
+  }
+
+  function buildMobileKhsAchievementsHtml(achievements, canManage, studentId) {
+    const list = Array.isArray(achievements) ? achievements : [];
+    const addBtn = canManage
+      ? '<button type="button" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;color:#135d3b;cursor:pointer;" onclick="if(typeof window.showAchievementsView===\'function\')window.showAchievementsView({studentId:\'' + esc(studentId) + '\',openCreateModal:true});">+ Catat</button>'
+      : '';
+    const itemsHtml = list.length === 0
+      ? '<div style="font-size:12px;color:#64748b;">Belum ada prestasi tercatat di tahun ajaran ini.</div>'
+      : list.map(function (a) {
+          return '<div style="padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;margin-top:6px;">' +
+            '<div style="font-size:12.5px;font-weight:700;color:#0f172a;">' + esc(a.rank_label) + ' &bull; ' + esc(a.title) + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:2px;">' + esc(a.category_label) + ' &bull; Tingkat ' + esc(a.level_label) + '</div>' +
+          '</div>';
+        }).join('');
+    return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+        '<h4 class="grd-mob-rk-card-title" style="padding:0;margin:0;">Prestasi Siswa (' + list.length + ')</h4>' +
+        addBtn +
+      '</div>' +
+      itemsHtml +
+    '</div>';
+  }
+
   function renderMobileRaporDetailView() {
     const ov = state.overview;
     if (!ov) return;
@@ -1372,13 +1416,15 @@
             '<h4 class="grd-mob-rk-card-title" style="padding:0;">Catatan Wali Kelas</h4>' +
             '<div class="grd-mob-rp-note-ro">' +
               esc(row.homeroom_note || 'Terus tingkatkan semangat belajar, ibadah, dan kedisiplinan di madrasah.') +
-            '</div>';
+            '</div>' +
+            buildMobileKhsAchievementsHtml(khs.achievements || [], false, st.student_id);
         } else {
           noteHost.innerHTML =
             '<h4 class="grd-mob-rk-card-title" style="padding:0 0 4px;">Catatan Wali Kelas</h4>' +
             '<p style="font-size:12px;color:#64748b;margin:0;">Catatan pembinaan atau apresiasi untuk siswa dan orang tua.</p>' +
             '<textarea id="grdMobHomeroomNoteInput" class="grd-mob-rp-note-textarea" rows="4" placeholder="Tulis catatan wali kelas...">' + esc(row.homeroom_note || '') + '</textarea>' +
-            '<button type="button" id="grdMobSaveNoteBtn" class="grd-mob-rp-note-save-btn">Simpan Catatan</button>';
+            '<button type="button" id="grdMobSaveNoteBtn" class="grd-mob-rp-note-save-btn">Simpan Catatan</button>' +
+            buildMobileKhsAchievementsHtml(khs.achievements || [], true, st.student_id);
         }
       }
     }
@@ -3306,6 +3352,7 @@
             '<h4 class="grd-card-heading" style="margin-bottom:2px;">Catatan Wali Kelas</h4>' +
             noteCardHtml +
           '</div>' +
+          buildKhsAchievementsCardHtml(khs.achievements || [], !readOnlyParentView, st.student_id) +
         '</div>' +
       '</div>';
 
@@ -3611,6 +3658,13 @@
           '<div style="flex:1;border:1px solid #000;padding:6px 8px;"><strong>Ketidakhadiran (SIMATA):</strong> Sakit: ' + (att.sakit || 0) + ' hari &bull; Izin: ' + (att.izin || 0) + ' hari &bull; Tanpa Keterangan: ' + (att.alpa || 0) + ' hari</div>' +
           '<div style="flex:1.4;border:1px solid #000;padding:6px 8px;"><strong>Catatan Wali Kelas:</strong> ' + esc(row.homeroom_note || '-') + '</div>' +
         '</div>' +
+        ((khs.achievements && khs.achievements.length > 0)
+          ? '<div style="border:1px solid #000;padding:6px 8px;margin-top:8px;font-size:9pt;"><strong>Catatan Prestasi Siswa:</strong><ul style="margin:4px 0 0 18px;padding:0;">' +
+              khs.achievements.map(function (a) {
+                return '<li>' + esc(a.rank_label) + ' — ' + esc(a.title) + ' (' + esc(a.category_label) + ', Tingkat ' + esc(a.level_label) + (a.organizer ? ', ' + esc(a.organizer) : '') + ')</li>';
+              }).join('') +
+            '</ul></div>'
+          : '') +
         '<div class="grd-print-signatures" style="padding:0 12px;margin-top:16px;align-items:flex-end;">' +
           '<div class="grd-print-sig-col"><div>Orang Tua / Wali</div><div class="grd-print-sig-space"></div><div>( ............................ )</div></div>' +
           '<div class="grd-print-sig-col"><div>Wali Kelas</div><div class="grd-print-sig-space"></div><div><strong>' + esc(st.homeroom_teacher_name) + '</strong></div></div>' +
