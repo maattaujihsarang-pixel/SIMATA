@@ -53,15 +53,12 @@
   }
 
   function showToast(message, isError = false) {
-    if (typeof window.showNotificationToast === 'function') {
-      window.showNotificationToast(message, isError ? 'error' : 'success');
+    if (typeof window.showToast === 'function') {
+      window.showToast(isError ? 'error' : 'success', isError ? 'Gagal' : 'Berhasil', message);
       return;
     }
-    const toast = document.getElementById('simataToast') || document.getElementById('toast');
-    if (toast) {
-      toast.textContent = message;
-      toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    if (typeof window.showNotificationToast === 'function') {
+      window.showNotificationToast(message, isError ? 'error' : 'success');
       return;
     }
     if (isError) window.alert(message);
@@ -728,6 +725,7 @@
 
   function closeFormModal() {
     const modal = document.getElementById('achFormModal');
+    if (modal && modal.querySelector('.modal-processing-overlay.active')) return;
     if (modal) modal.style.display = 'none';
     state.editingId = null;
     state.removeCertFlag = false;
@@ -770,6 +768,13 @@
       saveBtn.disabled = true;
       saveBtn.textContent = 'Menyimpan...';
     }
+    if (typeof window.showModalProcessing === 'function') {
+      window.showModalProcessing(
+        'achFormModal',
+        state.editingId ? 'Menyimpan Perubahan Prestasi...' : 'Menyimpan Prestasi Siswa...',
+        'Mohon tunggu sebentar...'
+      );
+    }
     try {
       if (state.editingId) {
         await window.simataClient.updateAchievement(state.editingId, fd);
@@ -778,12 +783,21 @@
         await window.simataClient.createAchievement(fd);
         showToast('Prestasi siswa berhasil disimpan & langsung aktif.');
       }
+      if (typeof window.hideModalProcessing === 'function') {
+        window.hideModalProcessing('achFormModal');
+      }
       closeFormModal();
       await loadOverview();
       refreshDashboardHighlights();
     } catch (err) {
+      if (typeof window.hideModalProcessing === 'function') {
+        window.hideModalProcessing('achFormModal');
+      }
       showToast(err.message || 'Gagal menyimpan prestasi siswa.', true);
     } finally {
+      if (typeof window.hideModalProcessing === 'function') {
+        window.hideModalProcessing('achFormModal');
+      }
       if (saveBtn) {
         saveBtn.disabled = false;
         saveBtn.textContent = 'Simpan';

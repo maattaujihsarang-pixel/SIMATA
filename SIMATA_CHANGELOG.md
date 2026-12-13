@@ -67,9 +67,25 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESTASI-005` — Presisi Kolom Tabel Prestasi & Loading Overlay + Toast Khas SIMATA
+- **Tanggal**: 2026-12-13
+- **Tag Cache Aset**: `?v=smt013`
+- **Ringkasan**:
+  - Merapikan proporsi kolom `.ach-table--full` pada [achievements.css](file:///d:/PROJECT/SIMATA/public/css/achievements.css) (`white-space: nowrap` pada nama siswa & meta kelas/NIS agar tidak bertumpuk 3 baris, perataan tengah kategori/tingkat/peringkat, serta jarak tombol aksi `Sertifikat / Cetak / Edit / Hapus` yang presisi).
+  - Menambahkan overlay loading (`showModalProcessing('achFormModal', ...)` / `hideModalProcessing`) serta pemanggilan toast resmi SIMATA (`window.showToast`) saat menyimpan atau mengedit catatan prestasi di [achievements-module.js](file:///d:/PROJECT/SIMATA/public/js/achievements-module.js).
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/achievements.css`
+  - `public/js/achievements-module.js`
+  - `backend/tests/test_smt_prestasi_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESTASI-004` — Redesign Desktop Variasi 1 Full-Width Table, Tab Guru Pembimbing, & Modal Standar Edit Siswa
 - **Tanggal**: 2026-12-13
 - **Tag Cache Aset**: `?v=smt012`
+- **Commit**: `60feec6`
 - **Ringkasan**:
   - Mempertahankan bagian atas halaman Prestasi (Header, 2/3 tab, 4 KPI, & Filter Bar) dan merombak area daftar menjadi **Variasi 1 (100% Full-Width Clean Table)** tanpa sidebar kanan sempit maupun kartu dekoratif `Integrasi Aktif`, lengkap dengan avatar inisial siswa, tombol aksi soft-pill sejajar tanpa scrollbar samping (`Sertifikat`, `Cetak`, `Edit`, `Hapus`), dan paginasi standar SIMATA.
   - Memindahkan **Guru Pembimbing** menjadi tab ke-3 di samping **Papan Peringkat** (`Daftar Prestasi | Papan Peringkat | Guru Pembimbing`) pada tampilan desktop maupun mobile.
