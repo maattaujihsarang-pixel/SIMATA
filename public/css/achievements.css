@@ -407,12 +407,12 @@
 
 .ach-table--full th:nth-child(2),
 .ach-table--full td:nth-child(2) {
-  min-width: 220px;
+  min-width: 195px;
 }
 
 .ach-table--full th:nth-child(3),
 .ach-table--full td:nth-child(3) {
-  min-width: 220px;
+  min-width: 210px;
 }
 
 .ach-table--full th:nth-child(4),
@@ -423,6 +423,67 @@
 .ach-table--full td:nth-child(6) {
   text-align: center;
   white-space: nowrap;
+}
+
+.ach-action-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--ach-border);
+  background: #ffffff;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.ach-action-ico svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ach-action-ico.is-cert {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #15803d;
+}
+
+.ach-action-ico.is-cert:hover {
+  background: #d1fae5;
+}
+
+.ach-action-ico.is-print:hover {
+  background: #f1f5f9;
+  color: var(--ach-text);
+  border-color: #cbd5e1;
+}
+
+.ach-action-ico.is-edit {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.ach-action-ico.is-edit:hover {
+  background: #dcfce7;
+}
+
+.ach-action-ico.is-delete {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.ach-action-ico.is-delete:hover {
+  background: #fee2e2;
 }
 
 .ach-pill-btn {

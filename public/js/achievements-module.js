@@ -350,23 +350,19 @@
           const rowNo = startIdx + i + 1;
           const shortNis = formatShortNis(it.student_nis);
           const certBtn = it.has_certificate
-            ? `<button type="button" class="ach-pill-btn is-cert" title="Lihat Sertifikat / Piagam" data-ach-preview-cert="${esc(it.achievement_id)}">` +
+            ? `<button type="button" class="ach-action-ico is-cert" title="Lihat Sertifikat / Piagam" aria-label="Lihat Sertifikat / Piagam" data-ach-preview-cert="${esc(it.achievement_id)}">` +
                 `<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>` +
-                `<span>Sertifikat</span>` +
               `</button>`
             : '';
-          const printCertBtn = `<button type="button" class="ach-pill-btn is-print ach-btn-print-cert" title="Cetak Surat Keterangan Prestasi" data-ach-print-single="${esc(it.achievement_id)}">` +
+          const printCertBtn = `<button type="button" class="ach-action-ico is-print ach-btn-print-cert" title="Cetak Surat Keterangan Prestasi" aria-label="Cetak Surat Keterangan Prestasi" data-ach-print-single="${esc(it.achievement_id)}">` +
             `<svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>` +
-            `<span>Cetak</span>` +
           `</button>`;
           const editBtns = canManage
-            ? `<button type="button" class="ach-pill-btn is-edit" title="Edit Prestasi" data-ach-edit="${esc(it.achievement_id)}">` +
+            ? `<button type="button" class="ach-action-ico is-edit" title="Edit Prestasi" aria-label="Edit Prestasi" data-ach-edit="${esc(it.achievement_id)}">` +
                 `<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>` +
-                `<span>Edit</span>` +
               `</button>` +
-              `<button type="button" class="ach-pill-btn is-delete" title="Hapus Prestasi" data-ach-delete="${esc(it.achievement_id)}">` +
+              `<button type="button" class="ach-action-ico is-delete" title="Hapus Prestasi" aria-label="Hapus Prestasi" data-ach-delete="${esc(it.achievement_id)}">` +
                 `<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>` +
-                `<span>Hapus</span>` +
               `</button>`
             : '';
 
