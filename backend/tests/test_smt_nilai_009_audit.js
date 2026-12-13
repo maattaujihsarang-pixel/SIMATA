@@ -56,17 +56,19 @@ function reqJson(server, method, urlPath, body, headers = {}) {
 
   // 1. Static assertions
   assert.ok(migSql.includes('CREATE TABLE IF NOT EXISTS grade_audit_logs'), 'Missing migration 016 table');
-  assert.ok(dashHtml.includes('/css/grades.css?v=smt015'), 'dashboard.html must reference grades.css?v=smt015');
-  assert.ok(dashHtml.includes('/js/grades-module.js?v=smt015'), 'dashboard.html must reference grades-module.js?v=smt015');
+  assert.ok(dashHtml.includes('/css/grades.css?v=smt016'), 'dashboard.html must reference grades.css?v=smt016');
+  assert.ok(dashHtml.includes('/js/grades-module.js?v=smt016'), 'dashboard.html must reference grades-module.js?v=smt016');
   assert.ok(dashHtml.includes('/js/simata-client.js?v=smt015'), 'dashboard.html must reference simata-client.js?v=smt015');
   assert.ok(dashHtml.includes('id="grdEditReasonModal"'), 'dashboard.html must contain #grdEditReasonModal');
-  assert.ok(dashHtml.includes('id="grdPanelAudit"'), 'dashboard.html must contain #grdPanelAudit');
-  assert.ok(dashHtml.includes('id="grdTabAudit"'), 'dashboard.html must contain #grdTabAudit');
+  assert.ok(dashHtml.includes('id="grdOpenAuditLogBtn"'), 'dashboard.html must contain #grdOpenAuditLogBtn emblem button');
+  assert.ok(dashHtml.includes('id="grdMobOpenAuditItem"'), 'dashboard.html must contain #grdMobOpenAuditItem mobile menu item');
+  assert.ok(dashHtml.includes('id="gradesAuditLogModal"'), 'dashboard.html must contain #gradesAuditLogModal');
+  assert.ok(!dashHtml.includes('id="grdTabAudit"') && !dashHtml.includes('id="grdPanelAudit"'), 'grdTabAudit and grdPanelAudit must be removed from main tab bar');
   assert.ok(gradesCss.includes('#grdAuditPrintBtn') && gradesCss.includes('display: none !important'), 'grades.css must hide #grdAuditPrintBtn on mobile');
   assert.ok(gradesCss.includes('@container grd-input-grid (width < 640px)'), 'grades.css must preserve @container rule');
   assert.ok(clientJs.includes('getGradeAuditLogs'), 'simata-client.js must expose getGradeAuditLogs');
   assert.ok(!/\bKsg\b/.test(gradesJs) && !/\bKsg\b/.test(dashHtml), 'Zero Ksg abbreviations allowed');
-  console.log('1. PASS: Migration 016 & Frontend static integrity verified (?v=smt015, modal, audit panel, mobile print hidden).');
+  console.log('1. PASS: Migration 016 & Frontend static integrity verified (?v=smt016, emblem button, audit modal, mobile print hidden).');
 
   // Initialize mock DB engine
   await testDbEngine.reset();

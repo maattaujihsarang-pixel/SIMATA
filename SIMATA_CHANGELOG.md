@@ -67,9 +67,26 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-010` — Pindah Riwayat Perubahan Nilai ke Tombol Emblem Header + Modal Audit Lebar
+- **Tanggal**: 2026-12-13
+- **Tag Cache Aset**: `?v=smt016`
+- **Ringkasan**:
+  - Mengembalikan baris navigasi Menu Nilai Siswa agar bersih kembali menjadi **3 tab inti** (`Input Nilai`, `Rekap Kelas & Grafik`, `Rapor Siswa`) baik di Desktop maupun Mobile.
+  - Memindahkan akses **Riwayat Perubahan Nilai** ke tombol emblem ikon ringkas `#grdOpenAuditLogBtn` (34×34px, tanpa teks panjang) sejajar `Arsip Tahun` di header atas Desktop, serta ke menu titik tiga (`⋮` → `#grdMobOpenAuditItem`) pada header Mobile.
+  - Menampilkan Riwayat Perubahan Nilai dalam **Modal Lebar SIMATA (`#gradesAuditLogModal`)** (`max-width: 1080px`) lengkap dengan toolbar filter 1 baris sejajar (`Cari` + `Kelas` + `Mapel` + `Periode` + `Pengubah` + aksi `Segarkan`, `Ekspor Excel`, `Cetak`; tombol cetak tetap disembunyikan di mobile `≤ 768px`). Klik notifikasi perubahan nilai di lonceng tetap langsung membuka modal audit ini.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_smt_nilai_009_audit.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-NILAI-009` — Skema Keamanan Perubahan Nilai, Riwayat Audit Permanen & Notifikasi Dua Arah
 - **Tanggal**: 2026-12-13
 - **Tag Cache Aset**: `?v=smt015`
+- **Commit**: `bba5dcf`
 - **Ringkasan**:
   - **Skema A (Peringatan & Alasan Wajib saat Mengubah/Menghapus Nilai Eksisting)**: Input nilai perdana (kosong → angka) tetap tersimpan cepat tanpa pop-up; mengubah/menghapus nilai yang sudah tersimpan (via Input Manual Desktop, Salin Excel, maupun Mobile) menampilkan Modal Konfirmasi `#grdEditReasonModal` (standar `student-modal-*` + `showModalProcessing` + `window.showToast`) berisi rincian diff nilai, pilihan cepat kategori alasan (*Remedial*, *Salah Ketik*, *Ujian Susulan*, *Rapat Dewan Guru*, *Lainnya*), dan keterangan alasan wajib (validasi frontend + backend HTTP `400`).
   - **Skema B (Riwayat Audit Permanen — Append-Only)**: Menambahkan migrasi `backend/migrations/016_grade_audit_logs.sql` (tabel `grade_audit_logs` tanpa endpoint `PUT`/`DELETE` dan tanpa tombol hapus/edit di UI) + endpoint read-only `GET /api/v1/grades/audit-logs` (`ADMIN` melihat semua, `GURU` sesuai mapel/wali kelas/aksi sendiri, `ORANG_TUA` `403`). Menambahkan tab **Riwayat Perubahan** (`#grdPanelAudit`) di Desktop & Mobile lengkap dengan filter kelas/mapel/periode/peran/pencarian, serta Ekspor Excel (`.xlsx`) & Cetak Riwayat (Kop MA At-Taujih + QR TTE; tombol cetak disembunyikan di mobile `≤ 768px`).

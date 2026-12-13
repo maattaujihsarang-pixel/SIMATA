@@ -119,15 +119,14 @@
 
   function setActiveTab(tabKey, opts) {
     const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
-    const valid = isParent ? ['khs'] : ['input', 'leger', 'khs', 'audit'];
+    const valid = isParent ? ['khs'] : ['input', 'leger', 'khs'];
     const next = valid.includes(tabKey) ? tabKey : valid[0];
     state.activeTab = next;
 
     const map = {
       input: 'grdPanelInput',
       leger: 'grdPanelLeger',
-      khs: 'grdPanelKhs',
-      audit: 'grdPanelAudit'
+      khs: 'grdPanelKhs'
     };
 
     document.querySelectorAll('#grdSubTablist [role="tab"], #grdSubTablist button[data-grd-tab]').forEach(function (btn) {
@@ -166,8 +165,6 @@
       loadKhsForSelectedStudent();
     } else if (next === 'leger') {
       renderLegerPanel();
-    } else if (next === 'audit') {
-      loadGradeAuditLogs();
     } else {
       renderInputPanel();
     }
@@ -241,12 +238,9 @@
         if (state.pendingOpenOpts && state.pendingOpenOpts.tab === 'audit') {
           const pOpts = state.pendingOpenOpts;
           state.pendingOpenOpts = null;
-          if (pOpts.class_id) state.auditFilters.class_id = pOpts.class_id;
-          if (pOpts.subject_code) state.auditFilters.subject_code = pOpts.subject_code;
-          if (pOpts.assessment_type) state.auditFilters.assessment_type = pOpts.assessment_type;
           setScreen('workspace');
-          setActiveTab('audit');
           syncMobileShellState();
+          openGradesAuditModal(pOpts);
           return;
         }
         if (opts.stayOnScreen) {
@@ -384,12 +378,10 @@
     const isInput = state.activeTab === 'input';
     const isLeger = state.activeTab === 'leger';
     const isKhs = state.activeTab === 'khs';
-    const isAudit = state.activeTab === 'audit';
     const isSubjOpen = Boolean(isInput && mobState.subjectOpen);
     ws.classList.toggle('is-tab-input', isInput);
     ws.classList.toggle('is-tab-leger', isLeger);
     ws.classList.toggle('is-tab-khs', isKhs);
-    ws.classList.toggle('is-tab-audit', isAudit);
     ws.classList.toggle('is-mob-subject-open', isSubjOpen);
 
     const mobTabBtns = document.querySelectorAll('#grdMobTabs [data-mob-tab]');
@@ -428,10 +420,12 @@
     }
 
     const yearMgrItem = document.getElementById('grdMobOpenYearMgrItem');
+    const auditItem = document.getElementById('grdMobOpenAuditItem');
     const pubItem = document.getElementById('grdMobTogglePublishItem');
     const expItem = document.getElementById('grdMobExportExcelItem');
     const prtCfgItem = document.getElementById('grdMobOpenPrintCfgItem');
     if (yearMgrItem) yearMgrItem.style.display = isAdmin ? 'block' : 'none';
+    if (auditItem) auditItem.style.display = isParent ? 'none' : 'block';
     if (pubItem) {
       pubItem.style.display = isAdmin ? 'block' : 'none';
       const isPub = Boolean(ov.selected_period && ov.selected_period.is_published);
@@ -1803,6 +1797,13 @@
         openGradesYearManagerModal();
       });
     }
+    const auditMobItem = document.getElementById('grdMobOpenAuditItem');
+    if (auditMobItem) {
+      auditMobItem.addEventListener('click', function () {
+        closeAllMobilePopovers();
+        openGradesAuditModal();
+      });
+    }
     const pubItem = document.getElementById('grdMobTogglePublishItem');
     if (pubItem) {
       pubItem.addEventListener('click', function () {
@@ -2331,6 +2332,7 @@
     // Populate Academic Year Selector (Multi-Year & Archive Switcher)
     const yearSel = document.getElementById('grdAcademicYearSelect');
     const yearMgrBtn = document.getElementById('grdOpenYearManagerBtn');
+    const auditLogBtn = document.getElementById('grdOpenAuditLogBtn');
     const printCfgBtn = document.getElementById('grdOpenPrintSettingsBtn');
     if (yearSel) {
       yearSel.innerHTML = (ov.academic_years || []).map(function (y) {
@@ -2340,6 +2342,7 @@
       }).join('');
     }
     if (yearMgrBtn) yearMgrBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (auditLogBtn) auditLogBtn.style.display = isParent ? 'none' : 'inline-flex';
     if (printCfgBtn) printCfgBtn.style.display = isAdmin ? 'inline-flex' : 'none';
 
     // Archive Lock Banner
@@ -2397,7 +2400,6 @@
 
     if (state.activeTab === 'leger') renderLegerPanel();
     else if (state.activeTab === 'khs') loadKhsForSelectedStudent();
-    else if (state.activeTab === 'audit') loadGradeAuditLogs();
     else renderInputPanel();
   }
 
@@ -3122,6 +3124,22 @@
       }).join('');
     }
   }
+
+  function openGradesAuditModal(prefilters) {
+    if (prefilters && typeof prefilters === 'object') {
+      if (prefilters.class_id) state.auditFilters.class_id = prefilters.class_id;
+      if (prefilters.subject_code) state.auditFilters.subject_code = prefilters.subject_code;
+      if (prefilters.assessment_type) state.auditFilters.assessment_type = prefilters.assessment_type;
+    }
+    const modal = document.getElementById('gradesAuditLogModal');
+    if (modal) modal.style.display = 'flex';
+    loadGradeAuditLogs();
+  }
+
+  window.closeGradesAuditModal = function () {
+    const modal = document.getElementById('gradesAuditLogModal');
+    if (modal) modal.style.display = 'none';
+  };
 
   function loadGradeAuditLogs() {
     const seq = ++state.auditReqSeq;
@@ -4517,6 +4535,17 @@
         return;
       }
 
+      const auditLogBtn = e.target.closest('#grdOpenAuditLogBtn');
+      if (auditLogBtn) {
+        openGradesAuditModal();
+        return;
+      }
+
+      if (e.target.id === 'gradesAuditLogModal') {
+        window.closeGradesAuditModal();
+        return;
+      }
+
       const printCfgBtn = e.target.closest('#grdOpenPrintSettingsBtn');
       if (printCfgBtn) {
         openGradesPrintSettingsModal();
@@ -4580,11 +4609,11 @@
     });
 
     // Sync selection follow focus / beforematch for hidden=until-found panels
-    ['grdPanelInput', 'grdPanelLeger', 'grdPanelKhs', 'grdPanelAudit'].forEach(function (panelId) {
+    ['grdPanelInput', 'grdPanelLeger', 'grdPanelKhs'].forEach(function (panelId) {
       const panel = document.getElementById(panelId);
       if (panel) {
         panel.addEventListener('beforematch', function () {
-          const key = panelId === 'grdPanelLeger' ? 'leger' : (panelId === 'grdPanelKhs' ? 'khs' : (panelId === 'grdPanelAudit' ? 'audit' : 'input'));
+          const key = panelId === 'grdPanelLeger' ? 'leger' : (panelId === 'grdPanelKhs' ? 'khs' : 'input');
           setActiveTab(key);
         });
       }

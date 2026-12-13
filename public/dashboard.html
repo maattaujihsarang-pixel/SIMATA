@@ -816,7 +816,7 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=smt015">
+  <link rel="stylesheet" href="/css/grades.css?v=smt016">
   <link rel="stylesheet" href="/css/achievements.css?v=smt014">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
@@ -831,7 +831,7 @@ html, body {
   <script src="/js/simata-client.js?v=smt015"></script>
   <script src="/js/print-helper.js?v=bug74w"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt015"></script>
+  <script src="/js/grades-module.js?v=smt016"></script>
   <script src="/js/achievements-module.js?v=smt014"></script>
 </head>
 
@@ -3168,6 +3168,7 @@ html, body {
                   </button>
                   <div id="grdMobHubPopover" class="grd-mob-popover" style="display:none;">
                     <button type="button" id="grdMobOpenYearMgrItem" class="grd-mob-pop-item" style="display:none;">Tahun Ajaran &amp; Arsip</button>
+                    <button type="button" id="grdMobOpenAuditItem" class="grd-mob-pop-item" style="display:none;">Riwayat Perubahan Nilai</button>
                     <button type="button" id="grdMobTogglePublishItem" class="grd-mob-pop-item" style="display:none;">Bagikan ke Wali: Mati</button>
                     <button type="button" id="grdMobExportExcelItem" class="grd-mob-pop-item">Unduh Excel Leger</button>
                     <button type="button" id="grdMobOpenPrintCfgItem" class="grd-mob-pop-item" style="display:none;">Atur Kop Cetak</button>
@@ -3180,7 +3181,6 @@ html, body {
               <button type="button" class="grd-mob-tab-btn is-active" data-mob-tab="input" role="tab" aria-selected="true">Input Nilai</button>
               <button type="button" class="grd-mob-tab-btn" data-mob-tab="leger" role="tab" aria-selected="false">Rekap</button>
               <button type="button" class="grd-mob-tab-btn" data-mob-tab="khs" role="tab" aria-selected="false">Rapor</button>
-              <button type="button" class="grd-mob-tab-btn" data-mob-tab="audit" role="tab" aria-selected="false">Riwayat</button>
             </div>
 
             <!-- ROW 1: COMPACT SINGLE-ROW PAGE HEADER -->
@@ -3195,6 +3195,9 @@ html, body {
                   <select id="grdAcademicYearSelect" class="grd-year-select" aria-label="Pilih Tahun Ajaran dan Arsip Nilai"></select>
                   <button type="button" id="grdOpenYearManagerBtn" class="grd-btn grd-btn--secondary grd-btn--compact" style="display:none;">
                     <span>Arsip Tahun</span>
+                  </button>
+                  <button type="button" id="grdOpenAuditLogBtn" class="grd-icon-emblem-btn" style="display:none;" title="Riwayat Perubahan Nilai (Audit Permanen)" aria-label="Riwayat Perubahan Nilai">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
                   </button>
                 </div>
               </div>
@@ -3233,9 +3236,6 @@ html, body {
                 </button>
                 <button type="button" role="tab" id="grdTabKhs" class="grd-tab" aria-selected="false" data-grd-tab="khs">
                   <span>Rapor Siswa</span>
-                </button>
-                <button type="button" role="tab" id="grdTabAudit" class="grd-tab" aria-selected="false" data-grd-tab="audit">
-                  <span>Riwayat Perubahan</span>
                 </button>
               </div>
               <div id="grdPeriodStrip" class="grd-period-strip" role="group" aria-label="Pilih periode asesmen sumatif"></div>
@@ -3724,82 +3724,6 @@ html, body {
                   <div id="grdKhsBodyHost"></div>
                 </div>
               </div>
-
-              <!-- PANEL 4: RIWAYAT AUDIT PERUBAHAN NILAI PERMANEN (SMT-NILAI-009) -->
-              <div id="grdPanelAudit" role="tabpanel" aria-labelledby="grdTabAudit" hidden="until-found">
-                <div class="grd-audit-panel-wrap">
-                  <div class="grd-audit-lock-banner" role="status">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                    <div>
-                      <strong>Catatan Audit Permanen (Tidak Dapat Dihapus):</strong> Setiap perubahan atau penghapusan nilai siswa yang sudah tersimpan dicatat otomatis beserta alasan, waktu (WIB), dan akun pengubahnya.
-                    </div>
-                  </div>
-
-                  <div id="grdAuditKpiHost" class="grd-audit-kpi-grid"></div>
-
-                  <div class="grd-sheet-card grd-audit-card">
-                    <div class="grd-audit-toolbar">
-                      <div class="grd-audit-filters">
-                        <div class="grd-search-wrap grd-audit-search-wrap">
-                          <input id="grdAuditSearchInput" type="search" class="grd-input grd-search-input" placeholder="Cari siswa, mapel, pengubah, alasan..." aria-label="Cari riwayat perubahan nilai" />
-                          <svg class="grd-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        </div>
-                        <select id="grdAuditClassFilter" class="grd-select grd-audit-select" aria-label="Filter kelas riwayat">
-                          <option value="ALL">Semua Kelas</option>
-                        </select>
-                        <select id="grdAuditSubjectFilter" class="grd-select grd-audit-select" aria-label="Filter mapel riwayat">
-                          <option value="ALL">Semua Mapel</option>
-                        </select>
-                        <select id="grdAuditPeriodFilter" class="grd-select grd-audit-select" aria-label="Filter periode riwayat">
-                          <option value="ALL">Semua Periode</option>
-                          <option value="ASTS_GANJIL">ASTS Ganjil</option>
-                          <option value="ASAS_GANJIL">ASAS Ganjil</option>
-                          <option value="ASTS_GENAP">ASTS Genap</option>
-                          <option value="ASAS_GENAP">ASAS Genap</option>
-                        </select>
-                        <select id="grdAuditRoleFilter" class="grd-select grd-audit-select" aria-label="Filter peran pengubah">
-                          <option value="ALL">Semua Pengubah</option>
-                          <option value="GURU">Guru</option>
-                          <option value="ADMIN">Admin</option>
-                        </select>
-                      </div>
-                      <div class="grd-audit-actions">
-                        <button type="button" id="grdAuditRefreshBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Segarkan</button>
-                        <button type="button" id="grdAuditExportXlsxBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Ekspor Excel</button>
-                        <button type="button" id="grdAuditPrintBtn" class="grd-btn grd-btn--primary grd-btn--compact grd-audit-print-btn">
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                          <span>Cetak Riwayat</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div id="grdAuditDesktopTableWrap" class="grd-table-wrap grd-audit-table-wrap">
-                      <table class="grd-table grd-audit-table">
-                        <thead>
-                          <tr>
-                            <th scope="col" style="width:142px;">Waktu (WIB)</th>
-                            <th scope="col" style="width:165px;">Pengubah</th>
-                            <th scope="col" style="min-width:170px;">Siswa</th>
-                            <th scope="col" style="min-width:155px;">Mapel &amp; Periode</th>
-                            <th scope="col" style="width:145px;">Perubahan Nilai</th>
-                            <th scope="col" style="min-width:210px;">Alasan Perubahan</th>
-                          </tr>
-                        </thead>
-                        <tbody id="grdAuditTbody">
-                          <tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">Memuat riwayat perubahan nilai...</td></tr>
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div id="grdAuditMobileList" class="grd-audit-mobile-list"></div>
-
-                    <div class="grd-audit-footer-bar">
-                      <span id="grdAuditCountNote">Menampilkan 0 catatan perubahan</span>
-                      <span class="grd-audit-immutable-pill">Arsip Audit Permanen</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -3991,6 +3915,86 @@ html, body {
               <div class="student-modal-footer">
                 <button type="button" class="login-button student-btn-cancel" onclick="closeGradeEditReasonModal()">Batal</button>
                 <button type="button" id="grdEditReasonConfirmBtn" class="login-button student-btn-save" onclick="confirmGradeEditWithReason()">Konfirmasi &amp; Simpan</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL LEBAR: RIWAYAT AUDIT PERUBAHAN NILAI PERMANEN (SMT-NILAI-010) -->
+          <div id="gradesAuditLogModal" class="student-modal-backdrop" style="display:none;">
+            <div class="student-modal-card grd-audit-wide-modal" role="dialog" aria-modal="true" aria-labelledby="grdAuditModalTitle">
+              <div class="student-modal-header">
+                <div>
+                  <h3 id="grdAuditModalTitle" class="student-modal-title">Riwayat Perubahan Nilai</h3>
+                  <p class="grd-audit-modal-sub">Arsip audit permanen perubahan nilai siswa &mdash; tidak dapat dihapus</p>
+                </div>
+                <button type="button" class="student-modal-close" onclick="closeGradesAuditModal()" aria-label="Tutup">&times;</button>
+              </div>
+              <div class="student-modal-body grd-audit-modal-body">
+                <div id="grdAuditKpiHost" class="grd-audit-kpi-grid"></div>
+
+                <div class="grd-sheet-card grd-audit-card">
+                  <div class="grd-audit-toolbar">
+                    <div class="grd-audit-filters">
+                      <div class="grd-search-wrap grd-audit-search-wrap">
+                        <input id="grdAuditSearchInput" type="search" class="grd-input grd-search-input" placeholder="Cari siswa, mapel, pengubah, alasan..." aria-label="Cari riwayat perubahan nilai" />
+                        <svg class="grd-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      </div>
+                      <select id="grdAuditClassFilter" class="grd-select grd-audit-select" aria-label="Filter kelas riwayat">
+                        <option value="ALL">Semua Kelas</option>
+                      </select>
+                      <select id="grdAuditSubjectFilter" class="grd-select grd-audit-select" aria-label="Filter mapel riwayat">
+                        <option value="ALL">Semua Mapel</option>
+                      </select>
+                      <select id="grdAuditPeriodFilter" class="grd-select grd-audit-select" aria-label="Filter periode riwayat">
+                        <option value="ALL">Semua Periode</option>
+                        <option value="ASTS_GANJIL">ASTS Ganjil</option>
+                        <option value="ASAS_GANJIL">ASAS Ganjil</option>
+                        <option value="ASTS_GENAP">ASTS Genap</option>
+                        <option value="ASAS_GENAP">ASAS Genap</option>
+                      </select>
+                      <select id="grdAuditRoleFilter" class="grd-select grd-audit-select" aria-label="Filter peran pengubah">
+                        <option value="ALL">Semua Pengubah</option>
+                        <option value="GURU">Guru</option>
+                        <option value="ADMIN">Admin</option>
+                      </select>
+                    </div>
+                    <div class="grd-audit-actions">
+                      <button type="button" id="grdAuditRefreshBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Segarkan</button>
+                      <button type="button" id="grdAuditExportXlsxBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Ekspor Excel</button>
+                      <button type="button" id="grdAuditPrintBtn" class="grd-btn grd-btn--primary grd-btn--compact grd-audit-print-btn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        <span>Cetak</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="grdAuditDesktopTableWrap" class="grd-table-wrap grd-audit-table-wrap">
+                    <table class="grd-table grd-audit-table">
+                      <thead>
+                        <tr>
+                          <th scope="col" style="width:136px;">Waktu (WIB)</th>
+                          <th scope="col" style="width:160px;">Pengubah</th>
+                          <th scope="col" style="min-width:165px;">Siswa</th>
+                          <th scope="col" style="min-width:150px;">Mapel &amp; Periode</th>
+                          <th scope="col" style="width:142px;">Perubahan Nilai</th>
+                          <th scope="col" style="min-width:205px;">Alasan Perubahan</th>
+                        </tr>
+                      </thead>
+                      <tbody id="grdAuditTbody">
+                        <tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">Memuat riwayat perubahan nilai...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div id="grdAuditMobileList" class="grd-audit-mobile-list"></div>
+                </div>
+              </div>
+              <div class="student-modal-footer grd-audit-modal-footer">
+                <div class="grd-audit-footer-meta">
+                  <span id="grdAuditCountNote">Menampilkan 0 catatan perubahan</span>
+                  <span class="grd-audit-immutable-pill">Arsip Audit Permanen</span>
+                </div>
+                <button type="button" class="login-button student-btn-cancel" onclick="closeGradesAuditModal()">Tutup</button>
               </div>
             </div>
           </div>
