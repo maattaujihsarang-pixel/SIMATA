@@ -1119,22 +1119,39 @@
     }).join('');
   }
 
+  function formatAchievementHeadline(a) {
+    const title = String((a && a.title) || '').trim();
+    const rank = String((a && a.rank_label) || '').trim();
+    if (!rank) return title || '-';
+    if (title.toLowerCase().indexOf(rank.toLowerCase()) === 0) {
+      return title;
+    }
+    return rank + ' \u2022 ' + title;
+  }
+
   function buildKhsAchievementsCardHtml(achievements, canManage, studentId) {
     const list = Array.isArray(achievements) ? achievements : [];
     const addBtn = canManage
-      ? '<button type="button" class="grd-btn grd-btn--compact" onclick="if(typeof window.showAchievementsView===\'function\')window.showAchievementsView({studentId:\'' + esc(studentId) + '\',openCreateModal:true});">+ Catat</button>'
+      ? '<button type="button" class="grd-khs-ach-add-btn" onclick="if(typeof window.showAchievementsView===\'function\')window.showAchievementsView({studentId:\'' + esc(studentId) + '\',openCreateModal:true});">+ Catat</button>'
       : '';
     const body = list.length === 0
-      ? '<div style="font-size:12px;color:#64748b;">Belum ada prestasi tercatat di tahun ajaran ini.</div>'
-      : '<div style="display:flex;flex-direction:column;gap:8px;">' + list.map(function (a) {
-          return '<div style="padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">' +
-            '<div style="font-size:12.5px;font-weight:700;color:#0f172a;">' + esc(a.rank_label) + ' &bull; ' + esc(a.title) + '</div>' +
-            '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(a.category_label) + ' &bull; Tingkat ' + esc(a.level_label) + '</div>' +
+      ? '<div class="grd-khs-ach-empty">Belum ada prestasi tercatat di tahun ajaran ini.</div>'
+      : '<div class="grd-khs-ach-list">' + list.map(function (a) {
+          return '<div class="grd-khs-ach-item">' +
+            '<div class="grd-khs-ach-item-title">' + esc(formatAchievementHeadline(a)) + '</div>' +
+            '<div class="grd-khs-ach-item-meta">' +
+              '<span class="grd-khs-ach-lvl">' + esc(a.level_label) + '</span>' +
+              '<span>' + esc(a.category_label) + '</span>' +
+              (a.organizer ? '<span>&bull; ' + esc(a.organizer) + '</span>' : '') +
+            '</div>' +
           '</div>';
         }).join('') + '</div>';
-    return '<div class="grd-card grd-khs-note-card">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-        '<h4 class="grd-card-heading" style="margin:0;">Prestasi Siswa (' + list.length + ')</h4>' +
+    return '<div class="grd-card grd-khs-ach-card">' +
+      '<div class="grd-khs-ach-head">' +
+        '<div class="grd-khs-ach-title-wrap">' +
+          '<h4 class="grd-card-heading" style="margin:0;">Prestasi Siswa</h4>' +
+          '<span class="grd-khs-ach-count">' + list.length + '</span>' +
+        '</div>' +
         addBtn +
       '</div>' +
       body +
@@ -1144,19 +1161,25 @@
   function buildMobileKhsAchievementsHtml(achievements, canManage, studentId) {
     const list = Array.isArray(achievements) ? achievements : [];
     const addBtn = canManage
-      ? '<button type="button" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;color:#135d3b;cursor:pointer;" onclick="if(typeof window.showAchievementsView===\'function\')window.showAchievementsView({studentId:\'' + esc(studentId) + '\',openCreateModal:true});">+ Catat</button>'
+      ? '<button type="button" class="grd-khs-ach-add-btn" onclick="if(typeof window.showAchievementsView===\'function\')window.showAchievementsView({studentId:\'' + esc(studentId) + '\',openCreateModal:true});">+ Catat</button>'
       : '';
     const itemsHtml = list.length === 0
-      ? '<div style="font-size:12px;color:#64748b;">Belum ada prestasi tercatat di tahun ajaran ini.</div>'
-      : list.map(function (a) {
-          return '<div style="padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;margin-top:6px;">' +
-            '<div style="font-size:12.5px;font-weight:700;color:#0f172a;">' + esc(a.rank_label) + ' &bull; ' + esc(a.title) + '</div>' +
-            '<div style="font-size:11px;color:#64748b;margin-top:2px;">' + esc(a.category_label) + ' &bull; Tingkat ' + esc(a.level_label) + '</div>' +
+      ? '<div class="grd-khs-ach-empty">Belum ada prestasi tercatat di tahun ajaran ini.</div>'
+      : '<div class="grd-khs-ach-list" style="margin-top:6px;">' + list.map(function (a) {
+          return '<div class="grd-khs-ach-item">' +
+            '<div class="grd-khs-ach-item-title">' + esc(formatAchievementHeadline(a)) + '</div>' +
+            '<div class="grd-khs-ach-item-meta">' +
+              '<span class="grd-khs-ach-lvl">' + esc(a.level_label) + '</span>' +
+              '<span>' + esc(a.category_label) + '</span>' +
+            '</div>' +
           '</div>';
-        }).join('');
+        }).join('') + '</div>';
     return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
-        '<h4 class="grd-mob-rk-card-title" style="padding:0;margin:0;">Prestasi Siswa (' + list.length + ')</h4>' +
+      '<div class="grd-khs-ach-head" style="margin-bottom:6px;">' +
+        '<div class="grd-khs-ach-title-wrap">' +
+          '<h4 class="grd-mob-rk-card-title" style="padding:0;margin:0;">Prestasi Siswa</h4>' +
+          '<span class="grd-khs-ach-count">' + list.length + '</span>' +
+        '</div>' +
         addBtn +
       '</div>' +
       itemsHtml +
@@ -3661,7 +3684,7 @@
         ((khs.achievements && khs.achievements.length > 0)
           ? '<div style="border:1px solid #000;padding:6px 8px;margin-top:8px;font-size:9pt;"><strong>Catatan Prestasi Siswa:</strong><ul style="margin:4px 0 0 18px;padding:0;">' +
               khs.achievements.map(function (a) {
-                return '<li>' + esc(a.rank_label) + ' — ' + esc(a.title) + ' (' + esc(a.category_label) + ', Tingkat ' + esc(a.level_label) + (a.organizer ? ', ' + esc(a.organizer) : '') + ')</li>';
+                return '<li>' + esc(formatAchievementHeadline(a)) + ' (' + esc(a.category_label) + ', Tingkat ' + esc(a.level_label) + (a.organizer ? ', ' + esc(a.organizer) : '') + ')</li>';
               }).join('') +
             '</ul></div>'
           : '') +

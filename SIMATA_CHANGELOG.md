@@ -67,9 +67,25 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESTASI-002` — Rapihkan Card Prestasi di Rapor & Hapus Pintasan Dashboard/Laporan
+- **Tanggal**: 2026-12-13
+- **Tag Cache Aset**: `?v=smt010`
+- **Ringkasan**:
+  - Merapikan card **Prestasi Siswa** di menu Rapor (Desktop, Mobile, & Cetak A4) via `.grd-khs-ach-card` + pencegahan duplikasi teks peringkat ketika judul lomba sudah diawali peringkat (mis. `Juara 1 ...`).
+  - Menghapus tombol pintasan **Prestasi Siswa** dari blok **Akses Cepat** Dashboard utama dan tombol **Rekap Prestasi** dari header menu **Laporan Akademik** (kartu **Sorotan Prestasi Siswa** di Dashboard tetap dipertahankan).
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_smt_prestasi_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESTASI-001` — Menu Prestasi Siswa (`Pusat Prestasi`) Terintegrasi Lintas Menu
 - **Tanggal**: 2026-12-13
 - **Tag Cache Aset**: `?v=smt009`
+- **Commit**: `c4920f8`
 - **Ringkasan**:
   - Implementasi penuh modul **Menu Prestasi Siswa (`#achievementsContent`)** tanpa sistem poin dan tanpa alur tunggu/verifikasi (**Admin & Guru input langsung sah**; akun **Orang Tua / Wali** mendapat akses baca khusus putra/putrinya via `parent_student_mappings`).
   - Menambahkan tabel PostgreSQL `student_achievements` (`backend/migrations/015_student_achievements.sql`), penyimpanan berkas sertifikat/piagam JPG/PNG/PDF maks. 5 MB (`achievement-certificate-storage.provider.js`), serta API `/api/v1/achievements/*`.
