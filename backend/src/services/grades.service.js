@@ -1,6 +1,7 @@
 const db = require('../config/database');
 const attendanceEvidenceRepository = require('../repositories/attendance-evidence.repository');
 const { BadRequestError, NotFoundError, ForbiddenError, ConflictError } = require('../errors');
+const { generateUUID } = require('../utils/id-generator.util');
 const {
   ASSESSMENT_PERIODS,
   GRADE_SUBJECT_CATALOG,
@@ -8,6 +9,18 @@ const {
   DEFAULT_HOMEROOM_BY_LEVEL,
   ASTS_GANJIL_2026_SEED
 } = require('./grades-asts-seed.data');
+
+const VALID_CHANGE_CATEGORIES = new Set([
+  'REMEDIAL',
+  'SALAH_KETIK',
+  'UJIAN_SUSULAN',
+  'RAPAT_GURU',
+  'LAINNYA'
+]);
+
+const VALID_CHANGE_SOURCES = new Set(['MANUAL', 'PASTE_EXCEL', 'MOBILE_SHEET']);
+
+let _auditSchemaEnsured = false;
 
 const KEY_PORTAL_SETTINGS = 'grades_portal_settings';
 
@@ -1063,10 +1076,50 @@ class GradesService {
     };
   }
 
-  async saveBatchGrades(payload = {}, user = null) {
+  async ensureAuditSchemaReady() {
+    if (_auditSchemaEnsured) return;
+    try {
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS grade_audit_logs (
+          audit_id VARCHAR(64) PRIMARY KEY,
+          batch_id VARCHAR(64) NOT NULL,
+          academic_year_id VARCHAR(20) NOT NULL,
+          assessment_type VARCHAR(30) NOT NULL,
+          class_id VARCHAR(50) NOT NULL,
+          class_name VARCHAR(100),
+          subject_code VARCHAR(30) NOT NULL,
+          subject_name VARCHAR(120) NOT NULL,
+          student_id VARCHAR(50) NOT NULL,
+          student_name VARCHAR(150),
+          student_nis VARCHAR(50),
+          action_type VARCHAR(20) NOT NULL DEFAULT 'UPDATE',
+          old_score NUMERIC(6,2),
+          new_score NUMERIC(6,2),
+          old_remarks TEXT,
+          new_remarks TEXT,
+          change_category VARCHAR(60) NOT NULL DEFAULT 'LAINNYA',
+          change_reason TEXT NOT NULL,
+          source VARCHAR(30) NOT NULL DEFAULT 'MANUAL',
+          is_post_publish BOOLEAN NOT NULL DEFAULT FALSE,
+          actor_user_id VARCHAR(50),
+          actor_username VARCHAR(100),
+          actor_name VARCHAR(150),
+          actor_role VARCHAR(30),
+          ip_address VARCHAR(80),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      _auditSchemaEnsured = true;
+    } catch (_) {
+      // Table may already exist via migration 016
+    }
+  }
+
+  async saveBatchGrades(payload = {}, user = null, reqMeta = {}) {
     if (!payload || typeof payload !== 'object') {
       throw new BadRequestError('Payload penyimpanan nilai tidak valid.');
     }
+    await this.ensureAuditSchemaReady();
     const { activeYear } = await this.resolveAcademicYear(payload.academic_year_id);
     this.assertYearEditable(activeYear);
     const yearId = activeYear.academic_year_id;
@@ -1104,10 +1157,93 @@ class GradesService {
       throw new BadRequestError('Daftar nilai siswa kosong.');
     }
 
+    const rawCategory = String(payload.change_category || 'LAINNYA').trim().toUpperCase();
+    const changeCategory = VALID_CHANGE_CATEGORIES.has(rawCategory) ? rawCategory : 'LAINNYA';
+    const changeReason = String(payload.change_reason || '').trim().slice(0, 600);
+    const rawSource = String(payload.source || 'MANUAL').trim().toUpperCase();
+    const changeSource = VALID_CHANGE_SOURCES.has(rawSource) ? rawSource : 'MANUAL';
+    const ipAddress = reqMeta?.ip_address ? String(reqMeta.ip_address).trim().slice(0, 80) : null;
+
+    // Normalize & validate all scores up front
+    const normalizedEntries = [];
+    for (const item of entries) {
+      const studentId = String(item?.student_id || '').trim();
+      if (!studentId) continue;
+      const parsedScore = parseScoreValue(item.score);
+      const remarks = item.remarks !== undefined && item.remarks !== null
+        ? String(item.remarks).trim().slice(0, 300)
+        : null;
+      normalizedEntries.push({ studentId, parsedScore, remarks });
+    }
+    if (normalizedEntries.length === 0) {
+      throw new BadRequestError('Daftar nilai siswa kosong.');
+    }
+
     let upsertedCount = 0;
     let clearedCount = 0;
+    let auditLoggedCount = 0;
+    let isPostPublish = false;
+    let auditBatchId = null;
 
     await db.withTransaction(async (client) => {
+      // Load existing grades for targeted students to detect edits/deletions of existing scores
+      const studentIds = normalizedEntries.map((e) => e.studentId);
+      const existingGradesRes = await client.query(
+        `SELECT student_id, score, remarks
+         FROM grades
+         WHERE academic_year_id = $1 AND assessment_type = $2 AND subject_code = $3 AND student_id = ANY($4)`,
+        [yearId, periodMeta.code, subjectCode, studentIds]
+      );
+      const existingMap = new Map();
+      for (const row of existingGradesRes.rows || []) {
+        existingMap.set(row.student_id, {
+          score: row.score !== null && row.score !== undefined ? Number(row.score) : null,
+          remarks: row.remarks || null
+        });
+      }
+
+      // Check period publication state
+      const pubRes = await client.query(
+        `SELECT is_published FROM grade_period_publications
+         WHERE academic_year_id = $1 AND assessment_type = $2`,
+        [yearId, periodMeta.code]
+      );
+      isPostPublish = Boolean(pubRes.rows[0]?.is_published);
+
+      // Detect modifications or deletions of ALREADY-SAVED scores
+      const modifiedDiffs = [];
+      for (const item of normalizedEntries) {
+        const prev = existingMap.get(item.studentId);
+        if (prev && prev.score !== null) {
+          if (item.parsedScore === null) {
+            modifiedDiffs.push({
+              studentId: item.studentId,
+              actionType: 'CLEAR',
+              oldScore: prev.score,
+              newScore: null,
+              oldRemarks: prev.remarks,
+              newRemarks: null
+            });
+          } else if (Math.abs(prev.score - item.parsedScore) > 0.0001) {
+            modifiedDiffs.push({
+              studentId: item.studentId,
+              actionType: 'UPDATE',
+              oldScore: prev.score,
+              newScore: item.parsedScore,
+              oldRemarks: prev.remarks,
+              newRemarks: item.remarks
+            });
+          }
+        }
+      }
+
+      // Skema A: Mandatory reason enforcement on backend whenever existing scores are modified or cleared
+      if (modifiedDiffs.length > 0 && changeReason.length < 3) {
+        throw new BadRequestError(
+          `Alasan perubahan nilai wajib diisi (minimal 3 karakter) karena terdapat ${modifiedDiffs.length} nilai yang sudah tersimpan akan diubah/dihapus.`
+        );
+      }
+
       // Ensure/update subject config & KKM
       const cfgId = existingCfg?.config_id || `GSC-${yearId.replace('/', '')}-${classId}-${subjectCode}`.slice(0, 60);
       const sortOrder = existingCfg?.sort_order || (configs.length + 1);
@@ -1122,24 +1258,16 @@ class GradesService {
         [cfgId, yearId, classId, subjectCode, subjectName, kkmVal, sortOrder]
       );
 
-      for (const item of entries) {
-        const studentId = String(item?.student_id || '').trim();
-        if (!studentId) continue;
-
-        const parsedScore = parseScoreValue(item.score);
-        const remarks = item.remarks !== undefined && item.remarks !== null
-          ? String(item.remarks).trim().slice(0, 300)
-          : null;
-
-        if (parsedScore === null) {
+      for (const item of normalizedEntries) {
+        if (item.parsedScore === null) {
           const del = await client.query(
             `DELETE FROM grades
              WHERE academic_year_id = $1 AND assessment_type = $2 AND student_id = $3 AND subject_code = $4`,
-            [yearId, periodMeta.code, studentId, subjectCode]
+            [yearId, periodMeta.code, item.studentId, subjectCode]
           );
           clearedCount += del.rowCount || 0;
         } else {
-          const gradeId = `GRD-${yearId.replace('/', '')}-${periodMeta.code}-${studentId}-${subjectCode}`.slice(0, 50);
+          const gradeId = `GRD-${yearId.replace('/', '')}-${periodMeta.code}-${item.studentId}-${subjectCode}`.slice(0, 50);
           await client.query(
             `INSERT INTO grades (
                grade_id, student_id, class_id, academic_year_id,
@@ -1156,19 +1284,88 @@ class GradesService {
                  updated_at = CURRENT_TIMESTAMP`,
             [
               gradeId,
-              studentId,
+              item.studentId,
               classId,
               yearId,
               subjectName,
               subjectCode,
               periodMeta.code,
-              parsedScore,
+              item.parsedScore,
               periodMeta.semester,
-              remarks,
+              item.remarks,
               user?.user_id || null
             ]
           );
           upsertedCount++;
+        }
+      }
+
+      // Skema B: Append immutable audit log rows for every modified/cleared existing score
+      if (modifiedDiffs.length > 0) {
+        auditBatchId = `GAUD-B-${generateUUID().slice(0, 12)}`;
+        const diffIds = modifiedDiffs.map((d) => d.studentId);
+        const stInfoRes = await client.query(
+          `SELECT student_id, name, nis FROM students WHERE student_id = ANY($1)`,
+          [diffIds]
+        );
+        const stInfoMap = new Map();
+        for (const st of stInfoRes.rows || []) {
+          stInfoMap.set(st.student_id, st);
+        }
+
+        const actorUserId = user?.user_id || null;
+        const actorUsername = user?.username || null;
+        const actorName = user?.full_name || user?.name || user?.username || 'Pengguna SIMATA';
+        const actorRole = String(user?.role || '').toUpperCase() || null;
+
+        for (const diff of modifiedDiffs) {
+          const stInfo = stInfoMap.get(diff.studentId) || {};
+          const auditId = `GAUD-${generateUUID().slice(0, 16)}`;
+          await client.query(
+            `INSERT INTO grade_audit_logs (
+               audit_id, batch_id, academic_year_id, assessment_type,
+               class_id, class_name, subject_code, subject_name,
+               student_id, student_name, student_nis,
+               action_type, old_score, new_score, old_remarks, new_remarks,
+               change_category, change_reason, source, is_post_publish,
+               actor_user_id, actor_username, actor_name, actor_role, ip_address
+             ) VALUES (
+               $1, $2, $3, $4,
+               $5, $6, $7, $8,
+               $9, $10, $11,
+               $12, $13, $14, $15, $16,
+               $17, $18, $19, $20,
+               $21, $22, $23, $24, $25
+             )`,
+            [
+              auditId,
+              auditBatchId,
+              yearId,
+              periodMeta.code,
+              classId,
+              cls.class_name || classId,
+              subjectCode,
+              subjectName,
+              diff.studentId,
+              stInfo.name || diff.studentId,
+              stInfo.nis || null,
+              diff.actionType,
+              diff.oldScore,
+              diff.newScore,
+              diff.oldRemarks,
+              diff.newRemarks,
+              changeCategory,
+              changeReason,
+              changeSource,
+              isPostPublish,
+              actorUserId,
+              actorUsername,
+              actorName,
+              actorRole,
+              ipAddress
+            ]
+          );
+          auditLoggedCount++;
         }
       }
     });
@@ -1181,7 +1378,161 @@ class GradesService {
       subject_name: subjectName,
       kkm: kkmVal,
       saved_count: upsertedCount,
-      cleared_count: clearedCount
+      cleared_count: clearedCount,
+      audit_logged_count: auditLoggedCount,
+      is_post_publish: isPostPublish,
+      batch_id: auditBatchId
+    };
+  }
+
+  async getGradeAuditLogs(params = {}, user = null) {
+    await this.ensureAuditSchemaReady();
+    const roleUpper = String(user?.role || '').toUpperCase();
+    if (roleUpper !== 'ADMIN' && roleUpper !== 'GURU') {
+      throw new ForbiddenError('Akses ditolak. Riwayat perubahan nilai hanya dapat diakses oleh Admin dan Guru.');
+    }
+
+    const { activeYear } = await this.resolveAcademicYear(params.academic_year_id);
+    const yearId = params.academic_year_id === 'ALL' ? null : activeYear.academic_year_id;
+
+    const where = [];
+    const values = [];
+    const pushParam = (val) => {
+      values.push(val);
+      return `$${values.length}`;
+    };
+
+    if (yearId) {
+      where.push(`academic_year_id = ${pushParam(yearId)}`);
+    }
+    if (params.assessment_type && params.assessment_type !== 'ALL') {
+      where.push(`assessment_type = ${pushParam(String(params.assessment_type).trim().toUpperCase())}`);
+    }
+    if (params.class_id && params.class_id !== 'ALL') {
+      where.push(`class_id = ${pushParam(String(params.class_id).trim())}`);
+    }
+    if (params.subject_code && params.subject_code !== 'ALL') {
+      where.push(`subject_code = ${pushParam(normalizeSubjectCode(params.subject_code))}`);
+    }
+    if (params.student_id) {
+      where.push(`student_id = ${pushParam(String(params.student_id).trim())}`);
+    }
+    if (params.actor_role && params.actor_role !== 'ALL') {
+      where.push(`actor_role = ${pushParam(String(params.actor_role).trim().toUpperCase())}`);
+    }
+    if (params.is_post_publish === 'true' || params.is_post_publish === true) {
+      where.push(`is_post_publish = TRUE`);
+    }
+
+    // RBAC scope for GURU: own actions, scheduled subjects, or homeroom class
+    if (roleUpper === 'GURU') {
+      const scopeConds = [];
+      if (user?.user_id) {
+        scopeConds.push(`actor_user_id = ${pushParam(user.user_id)}`);
+      }
+      if (user?.teacher_id) {
+        const ganjilAsgn = await this.getTeacherScheduleAssignments(yearId || activeYear.academic_year_id, 'GANJIL', user.teacher_id);
+        const genapAsgn = await this.getTeacherScheduleAssignments(yearId || activeYear.academic_year_id, 'GENAP', user.teacher_id);
+        const allAsgn = [...ganjilAsgn, ...genapAsgn];
+        const subjPairs = new Set();
+        const looseSubjCodes = new Set();
+        for (const a of allAsgn) {
+          if (a.class_id && a.subject_code) {
+            subjPairs.add(`${a.class_id}|${a.subject_code}`);
+          } else if (a.subject_code) {
+            looseSubjCodes.add(a.subject_code);
+          }
+        }
+        if (subjPairs.size > 0) {
+          const pairList = Array.from(subjPairs);
+          scopeConds.push(`(class_id || '|' || subject_code) = ANY(${pushParam(pairList)})`);
+        }
+        if (looseSubjCodes.size > 0) {
+          scopeConds.push(`subject_code = ANY(${pushParam(Array.from(looseSubjCodes))})`);
+        }
+        try {
+          const hrRes = await db.query(
+            `SELECT class_id FROM classes WHERE homeroom_teacher_id = $1`,
+            [user.teacher_id]
+          );
+          const hrIds = (hrRes.rows || []).map((r) => r.class_id).filter(Boolean);
+          if (hrIds.length > 0) {
+            scopeConds.push(`class_id = ANY(${pushParam(hrIds)})`);
+          }
+        } catch (_) {}
+      }
+      if (scopeConds.length > 0) {
+        where.push(`(${scopeConds.join(' OR ')})`);
+      } else {
+        where.push('1 = 0');
+      }
+    }
+
+    const searchRaw = String(params.search || '').trim();
+    if (searchRaw) {
+      const p = pushParam(`%${searchRaw}%`);
+      where.push(`(
+        student_name ILIKE ${p}
+        OR COALESCE(student_nis, '') ILIKE ${p}
+        OR subject_name ILIKE ${p}
+        OR COALESCE(actor_name, '') ILIKE ${p}
+        OR change_reason ILIKE ${p}
+        OR change_category ILIKE ${p}
+      )`);
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const limit = Math.min(500, Math.max(1, parseInt(params.limit, 10) || 150));
+    const offset = Math.max(0, parseInt(params.offset, 10) || 0);
+
+    const summaryRes = await db.query(
+      `SELECT COUNT(*)::int AS total_changes,
+              COUNT(*) FILTER (WHERE is_post_publish = TRUE)::int AS post_publish_count,
+              COUNT(DISTINCT student_id)::int AS unique_students,
+              COUNT(DISTINCT actor_user_id)::int AS unique_actors
+       FROM grade_audit_logs
+       ${whereSql}`,
+      values
+    );
+
+    const listParams = [...values, limit, offset];
+    const rowsRes = await db.query(
+      `SELECT audit_id, batch_id, academic_year_id, assessment_type,
+              class_id, class_name, subject_code, subject_name,
+              student_id, student_name, student_nis,
+              action_type, old_score, new_score, old_remarks, new_remarks,
+              change_category, change_reason, source, is_post_publish,
+              actor_user_id, actor_username, actor_name, actor_role,
+              created_at
+       FROM grade_audit_logs
+       ${whereSql}
+       ORDER BY created_at DESC, audit_id DESC
+       LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+      listParams
+    );
+
+    const sRow = summaryRes.rows[0] || {};
+    const periodLabelMap = {};
+    ASSESSMENT_PERIODS.forEach((p) => { periodLabelMap[p.code] = p.short_label; });
+
+    const logs = (rowsRes.rows || []).map((r) => ({
+      ...r,
+      old_score: r.old_score !== null && r.old_score !== undefined ? Number(r.old_score) : null,
+      new_score: r.new_score !== null && r.new_score !== undefined ? Number(r.new_score) : null,
+      period_label: periodLabelMap[r.assessment_type] || r.assessment_type,
+      is_post_publish: Boolean(r.is_post_publish)
+    }));
+
+    return {
+      academic_year_id: yearId || 'ALL',
+      total: Number(sRow.total_changes || 0),
+      summary: {
+        total_changes: Number(sRow.total_changes || 0),
+        post_publish_count: Number(sRow.post_publish_count || 0),
+        unique_students: Number(sRow.unique_students || 0),
+        unique_actors: Number(sRow.unique_actors || 0)
+      },
+      logs
     };
   }
 

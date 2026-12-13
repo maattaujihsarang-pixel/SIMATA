@@ -860,6 +860,141 @@ class NotificationsService {
       }
     }
 
+    // 8b. Notifikasi Perubahan Nilai Dua Arah (SMT-NILAI-009: Guru <-> Admin + Peringatan Pasca-Publikasi)
+    if (rules.enable_finance_grades && (isAdmin || viewerTeacherId)) {
+      try {
+        const auditBatchesRes = await db.query(
+          `SELECT batch_id,
+                  academic_year_id,
+                  assessment_type,
+                  class_id,
+                  MAX(class_name) AS class_name,
+                  subject_code,
+                  MAX(subject_name) AS subject_name,
+                  actor_user_id,
+                  MAX(actor_name) AS actor_name,
+                  MAX(actor_role) AS actor_role,
+                  MAX(change_category) AS change_category,
+                  MAX(change_reason) AS change_reason,
+                  BOOL_OR(is_post_publish) AS is_post_publish,
+                  COUNT(*)::int AS changed_count,
+                  MAX(created_at) AS latest_at,
+                  (ARRAY_AGG(student_name ORDER BY audit_id ASC))[1] AS sample_student,
+                  (ARRAY_AGG(old_score ORDER BY audit_id ASC))[1] AS sample_old,
+                  (ARRAY_AGG(new_score ORDER BY audit_id ASC))[1] AS sample_new
+           FROM grade_audit_logs
+           WHERE created_at >= NOW() - INTERVAL '14 days'
+           GROUP BY batch_id, academic_year_id, assessment_type, class_id, subject_code, actor_user_id
+           ORDER BY latest_at DESC
+           LIMIT 25`
+        );
+        const batches = auditBatchesRes.rows || [];
+
+        if (batches.length > 0) {
+          let teacherPairs = null;
+          let teacherLooseCodes = null;
+          if (!isAdmin && viewerTeacherId) {
+            teacherPairs = new Set();
+            teacherLooseCodes = new Set();
+            try {
+              const gradesService = require('./grades.service');
+              const activeYear = batches[0].academic_year_id || '2026/2027';
+              const g1 = await gradesService.getTeacherScheduleAssignments(activeYear, 'GANJIL', viewerTeacherId);
+              const g2 = await gradesService.getTeacherScheduleAssignments(activeYear, 'GENAP', viewerTeacherId);
+              for (const a of [...g1, ...g2]) {
+                if (a.class_id && a.subject_code) {
+                  teacherPairs.add(`${a.class_id}|${a.subject_code}`);
+                } else if (a.subject_code) {
+                  teacherLooseCodes.add(a.subject_code);
+                }
+              }
+            } catch (_) {}
+          }
+
+          const fmtWibStamp = (iso) => {
+            try {
+              const dt = new Date(iso);
+              if (Number.isNaN(dt.getTime())) return wib.timeWib + ' WIB';
+              const dStr = new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+              }).format(dt);
+              return `${dStr} WIB`;
+            } catch (_) {
+              return `${wib.timeWib} WIB`;
+            }
+          };
+
+          for (const b of batches) {
+            const actorRoleUpper = String(b.actor_role || '').toUpperCase();
+            const isSelf = Boolean(user?.user_id && b.actor_user_id && String(user.user_id) === String(b.actor_user_id));
+            const isPostPub = Boolean(b.is_post_publish);
+
+            let shouldShow = false;
+            if (isAdmin) {
+              // Admin notified whenever a Guru edits existing grades, OR on any post-publish edit
+              shouldShow = (actorRoleUpper === 'GURU') || isPostPub;
+            } else if (viewerTeacherId && !isSelf && actorRoleUpper === 'ADMIN') {
+              // Teacher notified when Admin edits existing grades on their scheduled subject
+              const pairKey = `${b.class_id}|${b.subject_code}`;
+              shouldShow = Boolean(
+                (teacherPairs && teacherPairs.has(pairKey)) ||
+                (teacherLooseCodes && teacherLooseCodes.has(b.subject_code))
+              );
+            }
+
+            if (!shouldShow) continue;
+
+            const oldTxt = b.sample_old !== null && b.sample_old !== undefined ? Number(b.sample_old) : '-';
+            const newTxt = b.sample_new !== null && b.sample_new !== undefined ? Number(b.sample_new) : 'Dihapus';
+            const sampleDesc = b.changed_count > 1
+              ? `${b.sample_student || 'Siswa'} (${oldTxt} \u2192 ${newTxt}) & ${b.changed_count - 1} lainnya`
+              : `${b.sample_student || 'Siswa'} (${oldTxt} \u2192 ${newTxt})`;
+            const actorLabel = `${b.actor_name || 'Pengguna'} (${actorRoleUpper === 'ADMIN' ? 'Admin' : 'Guru'})`;
+            const title = isPostPub
+              ? `Perubahan Nilai Pasca-Publikasi: ${b.subject_name} (${b.class_name || b.class_id})`
+              : (actorRoleUpper === 'ADMIN'
+                  ? `Admin Mengubah Nilai ${b.subject_name} (${b.class_name || b.class_id})`
+                  : `Perubahan Nilai: ${b.subject_name} (${b.class_name || b.class_id})`);
+            const reasonClean = String(b.change_reason || '').trim();
+            const msg = `${actorLabel} mengubah ${b.changed_count} nilai: ${sampleDesc}. Alasan: ${reasonClean}`;
+
+            feed.push({
+              id: `grade-audit-${b.batch_id}`,
+              category: 'peringatan',
+              priority: isPostPub ? 'urgent' : 'warning',
+              title,
+              message: msg,
+              timestamp: `${fmtWibStamp(b.latest_at)} \u2022 Audit Nilai`,
+              created_at: b.latest_at instanceof Date ? b.latest_at.toISOString() : String(b.latest_at || new Date().toISOString()),
+              resolved: false,
+              action_label: 'Lihat Riwayat \u2192',
+              action_menu: 'menu-grades',
+              action_payload: {
+                tab: 'audit',
+                class_id: b.class_id,
+                subject_code: b.subject_code,
+                assessment_type: b.assessment_type
+              },
+              snoozable: true,
+              meta: {
+                batch_id: b.batch_id,
+                is_post_publish: isPostPub,
+                changed_count: Number(b.changed_count || 1),
+                actor_role: actorRoleUpper
+              }
+            });
+          }
+        }
+      } catch (_) {
+        // Ignore gracefully if grade_audit_logs table is not yet migrated
+      }
+    }
+
     // 9. Daily Closing Digest (Ringkasan Penutup Hari)
     const digestMin = parseMinutesFromHHMM(rules.daily_digest_time) ?? 870;
     if (!isHoliday && rules.enable_daily_digest && isAdmin && wib.minutes >= digestMin) {

@@ -75,6 +75,7 @@ class TestDbEngine {
     this.grade_period_publications = [];
     this.grade_student_notes = [];
     this.grade_year_archives = [];
+    this.grade_audit_logs = [];
   }
 
   get tables() {
@@ -1305,6 +1306,10 @@ class TestDbEngine {
       this.grade_subject_configs.push(created);
       return { rows: [{ ...created }], rowCount: 1 };
     }
+    if (q.includes('FROM grade_period_publications') && q.includes('academic_year_id = $1') && q.includes('assessment_type = $2')) {
+      const rows = (this.grade_period_publications || []).filter(p => p.academic_year_id === params[0] && p.assessment_type === params[1]);
+      return { rows: rows.map(r => ({ ...r })), rowCount: rows.length };
+    }
     if (q.includes('FROM grade_period_publications') && q.includes('academic_year_id = $1')) {
       const rows = (this.grade_period_publications || []).filter(p => p.academic_year_id === params[0]);
       return { rows: rows.map(r => ({ ...r })), rowCount: rows.length };
@@ -1339,6 +1344,102 @@ class TestDbEngine {
       const created = { academic_year_id: yearId, assessment_type: aType, student_id: stId, homeroom_note: note, updated_by_user_id: uid, updated_at: new Date().toISOString() };
       this.grade_student_notes.push(created);
       return { rows: [{ ...created }], rowCount: 1 };
+    }
+    if (q.includes('CREATE TABLE IF NOT EXISTS grade_audit_logs')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (q.includes('SELECT student_id, score, remarks') && q.includes('FROM grades') && q.includes('subject_code = $3') && q.includes('student_id = ANY($4)')) {
+      const [yearId, aType, subjCode, stIds] = params;
+      const idSet = new Set(Array.isArray(stIds) ? stIds : []);
+      const rows = (this.grades || []).filter(g => g.academic_year_id === yearId && g.assessment_type === aType && g.subject_code === subjCode && idSet.has(g.student_id));
+      return { rows: rows.map(r => ({ student_id: r.student_id, score: r.score, remarks: r.remarks })), rowCount: rows.length };
+    }
+    if (q.includes('SELECT student_id, name, nis FROM students WHERE student_id = ANY($1)')) {
+      const idSet = new Set(Array.isArray(params[0]) ? params[0] : []);
+      const rows = (this.students || []).filter(s => idSet.has(s.student_id)).map(s => ({ student_id: s.student_id, name: s.name, nis: s.nis }));
+      return { rows, rowCount: rows.length };
+    }
+    if (q.startsWith('INSERT INTO grade_audit_logs')) {
+      const [
+        audit_id, batch_id, academic_year_id, assessment_type,
+        class_id, class_name, subject_code, subject_name,
+        student_id, student_name, student_nis,
+        action_type, old_score, new_score, old_remarks, new_remarks,
+        change_category, change_reason, source, is_post_publish,
+        actor_user_id, actor_username, actor_name, actor_role, ip_address
+      ] = params;
+      const rec = {
+        audit_id, batch_id, academic_year_id, assessment_type,
+        class_id, class_name, subject_code, subject_name,
+        student_id, student_name, student_nis,
+        action_type, old_score, new_score, old_remarks, new_remarks,
+        change_category, change_reason, source, is_post_publish: Boolean(is_post_publish),
+        actor_user_id, actor_username, actor_name, actor_role, ip_address,
+        created_at: new Date().toISOString()
+      };
+      this.grade_audit_logs.push(rec);
+      return { rows: [{ ...rec }], rowCount: 1 };
+    }
+    if (q.includes('FROM grade_audit_logs') && q.includes('GROUP BY batch_id')) {
+      const byBatch = new Map();
+      for (const row of this.grade_audit_logs || []) {
+        if (!byBatch.has(row.batch_id)) {
+          byBatch.set(row.batch_id, {
+            batch_id: row.batch_id,
+            academic_year_id: row.academic_year_id,
+            assessment_type: row.assessment_type,
+            class_id: row.class_id,
+            class_name: row.class_name,
+            subject_code: row.subject_code,
+            subject_name: row.subject_name,
+            actor_user_id: row.actor_user_id,
+            actor_name: row.actor_name,
+            actor_role: row.actor_role,
+            change_category: row.change_category,
+            change_reason: row.change_reason,
+            is_post_publish: Boolean(row.is_post_publish),
+            changed_count: 0,
+            latest_at: row.created_at,
+            sample_student: row.student_name,
+            sample_old: row.old_score,
+            sample_new: row.new_score
+          });
+        }
+        const b = byBatch.get(row.batch_id);
+        b.changed_count++;
+        if (row.is_post_publish) b.is_post_publish = true;
+        if (String(row.created_at) > String(b.latest_at)) b.latest_at = row.created_at;
+      }
+      const rows = Array.from(byBatch.values()).sort((a, b) => String(b.latest_at).localeCompare(String(a.latest_at))).slice(0, 25);
+      return { rows, rowCount: rows.length };
+    }
+    if (q.includes('FROM grade_audit_logs')) {
+      const matchAuditRow = (r) => {
+        const whereIdx = q.indexOf('WHERE ');
+        if (whereIdx === -1) return true;
+        const eqMatches = [...q.matchAll(/\b(academic_year_id|assessment_type|class_id|subject_code|student_id|actor_role)\s*=\s*\$(\d+)/g)];
+        for (const m of eqMatches) {
+          const col = m[1];
+          const val = params[Number(m[2]) - 1];
+          if (String(r[col] || '') !== String(val || '')) return false;
+        }
+        if (q.includes('is_post_publish = TRUE') && !r.is_post_publish) return false;
+        return true;
+      };
+      const filtered = (this.grade_audit_logs || []).filter(matchAuditRow);
+      if (q.includes('COUNT(*)::int AS total_changes')) {
+        return {
+          rows: [{
+            total_changes: filtered.length,
+            post_publish_count: filtered.filter(r => r.is_post_publish).length,
+            unique_students: new Set(filtered.map(r => r.student_id)).size,
+            unique_actors: new Set(filtered.map(r => r.actor_user_id)).size
+          }],
+          rowCount: 1
+        };
+      }
+      const sorted = filtered.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || String(b.audit_id).localeCompare(String(a.audit_id)));
+      return { rows: sorted.map(r => ({ ...r })), rowCount: sorted.length };
     }
     if (q.includes('FROM grades') && q.includes('GROUP BY academic_year_id')) {
       const map = new Map();

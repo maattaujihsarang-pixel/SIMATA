@@ -67,9 +67,33 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-009` — Skema Keamanan Perubahan Nilai, Riwayat Audit Permanen & Notifikasi Dua Arah
+- **Tanggal**: 2026-12-13
+- **Tag Cache Aset**: `?v=smt015`
+- **Ringkasan**:
+  - **Skema A (Peringatan & Alasan Wajib saat Mengubah/Menghapus Nilai Eksisting)**: Input nilai perdana (kosong → angka) tetap tersimpan cepat tanpa pop-up; mengubah/menghapus nilai yang sudah tersimpan (via Input Manual Desktop, Salin Excel, maupun Mobile) menampilkan Modal Konfirmasi `#grdEditReasonModal` (standar `student-modal-*` + `showModalProcessing` + `window.showToast`) berisi rincian diff nilai, pilihan cepat kategori alasan (*Remedial*, *Salah Ketik*, *Ujian Susulan*, *Rapat Dewan Guru*, *Lainnya*), dan keterangan alasan wajib (validasi frontend + backend HTTP `400`).
+  - **Skema B (Riwayat Audit Permanen — Append-Only)**: Menambahkan migrasi `backend/migrations/016_grade_audit_logs.sql` (tabel `grade_audit_logs` tanpa endpoint `PUT`/`DELETE` dan tanpa tombol hapus/edit di UI) + endpoint read-only `GET /api/v1/grades/audit-logs` (`ADMIN` melihat semua, `GURU` sesuai mapel/wali kelas/aksi sendiri, `ORANG_TUA` `403`). Menambahkan tab **Riwayat Perubahan** (`#grdPanelAudit`) di Desktop & Mobile lengkap dengan filter kelas/mapel/periode/peran/pencarian, serta Ekspor Excel (`.xlsx`) & Cetak Riwayat (Kop MA At-Taujih + QR TTE; tombol cetak disembunyikan di mobile `≤ 768px`).
+  - **Skema C (Notifikasi Otomatis Dua Arah)**: Integrasi ke Pusat Notifikasi SIMATA (`backend/src/services/notifications.service.js`) — Guru mengubah nilai eksisting → Admin menerima notifikasi; Admin mengubah nilai eksisting pada mapel guru → Guru pengampu mapel ikut menerima notifikasi; perubahan pasca-publikasi (`Bagikan ke Wali` aktif) otomatis berprioritas `urgent` dan klik notifikasi langsung membuka tab **Riwayat Perubahan**.
+- **File Terkait**:
+  - `backend/migrations/016_grade_audit_logs.sql`
+  - `backend/src/services/grades.service.js`
+  - `backend/src/controllers/grades.controller.js`
+  - `backend/src/routes/grades.routes.js`
+  - `backend/src/services/notifications.service.js`
+  - `public/js/simata-client.js`
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_db_engine.js`
+  - `backend/tests/test_smt_nilai_009_audit.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESTASI-006` — Ikon Aksi Ringkas Berwarna agar Tabel Prestasi Muat Tanpa Scroll Horizontal
 - **Tanggal**: 2026-12-13
 - **Tag Cache Aset**: `?v=smt014`
+- **Commit**: `dc03565`
 - **Ringkasan**:
   - Mengganti 4 tombol teks di kolom Aksi tabel Daftar Prestasi menjadi ikon aksi ringkas berukuran `32×32px` (`.ach-action-ico`: Sertifikat, Cetak, Edit, Hapus) dengan tooltip jelas, serta menyetel proporsi minimum kolom Siswa (`195px`) & Prestasi (`210px`) pada [achievements.css](file:///d:/PROJECT/SIMATA/public/css/achievements.css) dan [achievements-module.js](file:///d:/PROJECT/SIMATA/public/js/achievements-module.js) sehingga seluruh 7 kolom tampil utuh di layar laptop tanpa terpotong scrollbar horizontal.
 - **File Terkait**:

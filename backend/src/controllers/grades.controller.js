@@ -21,12 +21,27 @@ class GradesController {
 
   async saveBatchGrades(req, res, next) {
     try {
-      const data = await gradesService.saveBatchGrades(req.body || {}, req.user);
+      const ipAddress = (req.headers['x-forwarded-for'] && String(req.headers['x-forwarded-for']).split(',')[0].trim())
+        || req.ip
+        || null;
+      const data = await gradesService.saveBatchGrades(req.body || {}, req.user, { ip_address: ipAddress });
+      const auditSuffix = data.audit_logged_count > 0
+        ? ` (${data.audit_logged_count} perubahan tercatat di Riwayat Audit).`
+        : '.';
       res.status(200).json({
         status: 'success',
-        message: `Berhasil menyimpan ${data.saved_count} nilai mata pelajaran ${data.subject_name}.`,
+        message: `Berhasil menyimpan ${data.saved_count} nilai mata pelajaran ${data.subject_name}${auditSuffix}`,
         data
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getGradeAuditLogs(req, res, next) {
+    try {
+      const data = await gradesService.getGradeAuditLogs(req.query || {}, req.user);
+      res.status(200).json({ status: 'success', data });
     } catch (err) {
       next(err);
     }

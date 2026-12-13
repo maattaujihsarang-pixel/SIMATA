@@ -15,6 +15,11 @@ router.get('/student/:studentId/khs', requireRole('ADMIN', 'GURU', 'ORANG_TUA'),
   gradesController.getStudentKhs(req, res, next)
 );
 
+// Read-only immutable grade audit logs (Admin & Guru only — NO PUT/DELETE endpoints!)
+router.get('/audit-logs', requireGuruOrAdmin, (req, res, next) =>
+  gradesController.getGradeAuditLogs(req, res, next)
+);
+
 // Teacher & Admin grade entry, KKM per mapel, homeroom notes, and period publication
 router.post('/batch', requireGuruOrAdmin, (req, res, next) =>
   gradesController.saveBatchGrades(req, res, next)

@@ -38,6 +38,13 @@
     selectedStudentId: '',
     draftScores: {}, // student_id -> { scoreStr, remarks }
     dirty: false,
+    lastChangeSource: 'MANUAL',
+    pendingAuditBatch: null,
+    pendingOpenOpts: null,
+    auditLogs: [],
+    auditSummary: { total_changes: 0, post_publish_count: 0, unique_students: 0, unique_actors: 0 },
+    auditFilters: { class_id: 'ALL', subject_code: 'ALL', assessment_type: 'ALL', actor_role: 'ALL', search: '' },
+    auditReqSeq: 0,
     overview: null,
     khsData: null,
     reqSeq: 0
@@ -112,14 +119,15 @@
 
   function setActiveTab(tabKey, opts) {
     const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
-    const valid = isParent ? ['khs'] : ['input', 'leger', 'khs'];
+    const valid = isParent ? ['khs'] : ['input', 'leger', 'khs', 'audit'];
     const next = valid.includes(tabKey) ? tabKey : valid[0];
     state.activeTab = next;
 
     const map = {
       input: 'grdPanelInput',
       leger: 'grdPanelLeger',
-      khs: 'grdPanelKhs'
+      khs: 'grdPanelKhs',
+      audit: 'grdPanelAudit'
     };
 
     document.querySelectorAll('#grdSubTablist [role="tab"], #grdSubTablist button[data-grd-tab]').forEach(function (btn) {
@@ -158,6 +166,8 @@
       loadKhsForSelectedStudent();
     } else if (next === 'leger') {
       renderLegerPanel();
+    } else if (next === 'audit') {
+      loadGradeAuditLogs();
     } else {
       renderInputPanel();
     }
@@ -226,6 +236,17 @@
 
         if (ov.viewer && ov.viewer.is_parent) {
           setScreen('workspace');
+          return;
+        }
+        if (state.pendingOpenOpts && state.pendingOpenOpts.tab === 'audit') {
+          const pOpts = state.pendingOpenOpts;
+          state.pendingOpenOpts = null;
+          if (pOpts.class_id) state.auditFilters.class_id = pOpts.class_id;
+          if (pOpts.subject_code) state.auditFilters.subject_code = pOpts.subject_code;
+          if (pOpts.assessment_type) state.auditFilters.assessment_type = pOpts.assessment_type;
+          setScreen('workspace');
+          setActiveTab('audit');
+          syncMobileShellState();
           return;
         }
         if (opts.stayOnScreen) {
@@ -359,18 +380,27 @@
   function syncMobileShellState() {
     const ws = document.getElementById('gradesWorkspaceView');
     if (!ws) return;
+    const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
     const isInput = state.activeTab === 'input';
     const isLeger = state.activeTab === 'leger';
     const isKhs = state.activeTab === 'khs';
+    const isAudit = state.activeTab === 'audit';
     const isSubjOpen = Boolean(isInput && mobState.subjectOpen);
     ws.classList.toggle('is-tab-input', isInput);
     ws.classList.toggle('is-tab-leger', isLeger);
     ws.classList.toggle('is-tab-khs', isKhs);
+    ws.classList.toggle('is-tab-audit', isAudit);
     ws.classList.toggle('is-mob-subject-open', isSubjOpen);
 
     const mobTabBtns = document.querySelectorAll('#grdMobTabs [data-mob-tab]');
     mobTabBtns.forEach(function (btn) {
-      const act = btn.getAttribute('data-mob-tab') === state.activeTab;
+      const k = btn.getAttribute('data-mob-tab');
+      if (isParent && k !== 'khs') {
+        btn.style.display = 'none';
+      } else {
+        btn.style.display = '';
+      }
+      const act = k === state.activeTab;
       btn.classList.toggle('is-active', act);
       btn.setAttribute('aria-selected', act ? 'true' : 'false');
     });
@@ -2367,6 +2397,7 @@
 
     if (state.activeTab === 'leger') renderLegerPanel();
     else if (state.activeTab === 'khs') loadKhsForSelectedStudent();
+    else if (state.activeTab === 'audit') loadGradeAuditLogs();
     else renderInputPanel();
   }
 
@@ -2685,69 +2716,539 @@
     updateSaveButtonLabels();
   }
 
+  function notifyGradeFeedback(type, title, message) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(type, title, message);
+    } else {
+      alert(message || title);
+    }
+  }
+
+  function executeSaveBatchGrades(payload, opts) {
+    const o = opts || {};
+    const btn = document.getElementById('grdSaveBatchBtn');
+    const mobBtn = document.getElementById('grdMobSaveBtn');
+    if (btn) btn.disabled = true;
+    if (mobBtn) mobBtn.disabled = true;
+    if (o.fromReasonModal && typeof window.showModalProcessing === 'function') {
+      window.showModalProcessing('grdEditReasonModal', 'Menyimpan Perubahan Nilai...', 'Mencatat ke Riwayat Audit Permanen');
+    }
+
+    simataClient
+      .withSuccessHandler(function (res) {
+        if (btn) btn.disabled = false;
+        if (mobBtn) mobBtn.disabled = false;
+        if (o.fromReasonModal) {
+          if (typeof window.hideModalProcessing === 'function') window.hideModalProcessing('grdEditReasonModal');
+          window.closeGradeEditReasonModal();
+        }
+        state.dirty = false;
+        state.lastChangeSource = 'MANUAL';
+        const auditCnt = res && res.data ? Number(res.data.audit_logged_count || 0) : 0;
+        const toastTitle = auditCnt > 0 ? 'Nilai & Audit Tersimpan' : 'Nilai Berhasil Disimpan';
+        notifyGradeFeedback('success', toastTitle, (res && res.message) || 'Nilai kelas berhasil disimpan.');
+        loadGradesOverview({ stayOnScreen: true });
+        if (typeof window.refreshSimataNotifications === 'function') {
+          window.refreshSimataNotifications({ silent: true });
+        }
+      })
+      .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        if (mobBtn) mobBtn.disabled = false;
+        if (o.fromReasonModal && typeof window.hideModalProcessing === 'function') {
+          window.hideModalProcessing('grdEditReasonModal');
+        }
+        notifyGradeFeedback('error', 'Gagal Menyimpan Nilai', (err && err.message) ? err.message : String(err));
+      })
+      .saveBatchGrades(payload);
+  }
+
+  function openGradeEditReasonModal(batchCtx) {
+    state.pendingAuditBatch = batchCtx;
+    const modal = document.getElementById('grdEditReasonModal');
+    const alertBox = document.getElementById('grdEditReasonAlertBox');
+    const alertTxt = document.getElementById('grdEditReasonAlertText');
+    const diffHead = document.getElementById('grdEditReasonDiffHeading');
+    const diffList = document.getElementById('grdEditReasonDiffList');
+    const reasonTa = document.getElementById('grdEditReasonText');
+    const errEl = document.getElementById('grdEditReasonError');
+
+    const count = batchCtx.diffs.length;
+    if (alertBox) {
+      alertBox.classList.toggle('is-post-publish', Boolean(batchCtx.isPostPublish));
+    }
+    if (alertTxt) {
+      if (batchCtx.isPostPublish) {
+        alertTxt.innerHTML = '<strong>Perhatian — Nilai Sudah Dibagikan ke Wali Murid!</strong> Anda akan mengubah <strong>' + count + '</strong> nilai yang sudah dipublikasikan pada mapel <strong>' + esc(batchCtx.subjectName) + '</strong> (' + esc(batchCtx.className) + '). Perubahan ini akan mengirim notifikasi prioritas dan dicatat permanen.';
+      } else {
+        alertTxt.innerHTML = 'Anda akan mengubah <strong>' + count + '</strong> nilai yang sudah tersimpan sebelumnya pada mapel <strong>' + esc(batchCtx.subjectName) + '</strong> (' + esc(batchCtx.className) + '). Perubahan ini akan dicatat permanen di Riwayat Audit.';
+      }
+    }
+    if (diffHead) {
+      diffHead.textContent = 'Rincian Nilai yang Diubah (' + count + ' Siswa)';
+    }
+    if (diffList) {
+      diffList.innerHTML = batchCtx.diffs.map(function (d) {
+        const isClear = d.newScore === null;
+        const delta = !isClear ? Math.round((d.newScore - d.oldScore) * 100) / 100 : null;
+        const cls = isClear ? 'is-clear' : (delta > 0 ? 'is-up' : 'is-down');
+        const newLabel = isClear ? 'Dihapus' : fmtScore(d.newScore, 2);
+        const deltaStr = isClear ? '' : (' (' + (delta > 0 ? '+' : '') + fmtScore(delta, 2) + ')');
+        return '<div class="grd-audit-diff-row">' +
+          '<span class="grd-audit-diff-student" title="' + esc(d.studentName) + '">' + esc(d.studentName) + '</span>' +
+          '<span class="grd-audit-diff-pill">' +
+            '<span class="grd-audit-diff-old">' + esc(fmtScore(d.oldScore, 2)) + '</span>' +
+            '<span class="grd-audit-diff-arrow">&rarr;</span>' +
+            '<span class="grd-audit-diff-new ' + cls + '">' + esc(newLabel + deltaStr) + '</span>' +
+          '</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Reset chips to default first option (Remedial)
+    const chips = document.querySelectorAll('#grdEditReasonChips .grd-audit-reason-chip');
+    chips.forEach(function (c, idx) {
+      c.classList.toggle('is-active', idx === 0);
+    });
+    if (reasonTa) {
+      reasonTa.value = 'Perbaikan nilai setelah remedial siswa';
+    }
+    if (errEl) errEl.style.display = 'none';
+    if (modal) modal.style.display = 'flex';
+    if (reasonTa) {
+      setTimeout(function () { reasonTa.focus(); reasonTa.select(); }, 60);
+    }
+  }
+
+  window.closeGradeEditReasonModal = function () {
+    const modal = document.getElementById('grdEditReasonModal');
+    if (modal) modal.style.display = 'none';
+    state.pendingAuditBatch = null;
+  };
+
+  window.confirmGradeEditWithReason = function () {
+    if (!state.pendingAuditBatch) return;
+    const reasonTa = document.getElementById('grdEditReasonText');
+    const errEl = document.getElementById('grdEditReasonError');
+    const reasonVal = String(reasonTa ? reasonTa.value : '').trim();
+    if (reasonVal.length < 3) {
+      if (errEl) errEl.style.display = 'block';
+      if (reasonTa) reasonTa.focus();
+      return;
+    }
+    if (errEl) errEl.style.display = 'none';
+    const activeChip = document.querySelector('#grdEditReasonChips .grd-audit-reason-chip.is-active');
+    const category = activeChip ? (activeChip.getAttribute('data-reason-cat') || 'LAINNYA') : 'LAINNYA';
+
+    const payload = Object.assign({}, state.pendingAuditBatch.payload, {
+      change_category: category,
+      change_reason: reasonVal,
+      source: state.lastChangeSource || (isMobileViewport() ? 'MOBILE_SHEET' : 'MANUAL')
+    });
+    executeSaveBatchGrades(payload, { fromReasonModal: true });
+  };
+
   function saveCurrentSubjectBatch() {
     if (!state.overview || !state.classId || !state.subjectCode) return;
     const isAdmin = Boolean(state.overview.viewer && state.overview.viewer.is_admin);
     const subjCheck = (state.overview.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
     if (state.overview.is_year_archived) {
-      alert('Tahun ajaran ini dalam mode Arsip Terkunci.');
+      notifyGradeFeedback('warning', 'Mode Arsip Terkunci', 'Tahun ajaran ini dalam mode Arsip Terkunci.');
       return;
     }
     if (!isAdmin && !(subjCheck && subjCheck.can_edit)) {
-      alert('Mode Hanya Baca: Anda hanya dapat menyimpan nilai pada mata pelajaran sesuai jadwal mengajar Anda.');
+      notifyGradeFeedback('warning', 'Mode Hanya Baca', 'Anda hanya dapat menyimpan nilai pada mata pelajaran sesuai jadwal mengajar Anda.');
       return;
     }
     const rows = state.overview.matrix || [];
     const kkmVal = parseInputScore(document.getElementById('grdInputKkm') ? document.getElementById('grdInputKkm').value : state.kkmDraft);
     if (kkmVal === null || Number.isNaN(kkmVal)) {
-      alert('Angka KKM harus bernilai antara 0 sampai 100.');
+      notifyGradeFeedback('warning', 'KKM Tidak Valid', 'Angka KKM harus bernilai antara 0 sampai 100.');
       return;
     }
 
     const entries = [];
+    const modifiedDiffs = [];
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       const d = state.draftScores[r.student_id] || { scoreStr: '', remarks: '' };
       const trimmed = String(d.scoreStr || '').trim();
+      const prevCell = r.scores && r.scores[state.subjectCode];
+      const prevScore = prevCell && prevCell.score !== null && prevCell.score !== undefined ? Number(prevCell.score) : null;
+
       if (trimmed !== '') {
         const parsed = parseInputScore(trimmed);
         if (Number.isNaN(parsed)) {
-          alert('Nilai untuk ' + r.name + ' ("' + trimmed + '") tidak valid. Masukkan angka 0 s.d. 100.');
+          notifyGradeFeedback('error', 'Format Nilai Tidak Valid', 'Nilai untuk ' + r.name + ' ("' + trimmed + '") tidak valid. Masukkan angka 0 s.d. 100.');
           const badInput = document.querySelector('#grdInputTbody input[data-score-for="' + r.student_id + '"]');
           if (badInput) badInput.focus();
           return;
         }
         entries.push({ student_id: r.student_id, score: parsed, remarks: d.remarks || '' });
+        if (prevScore !== null && Math.abs(prevScore - parsed) > 0.0001) {
+          modifiedDiffs.push({
+            studentId: r.student_id,
+            studentName: r.name || r.student_id,
+            oldScore: prevScore,
+            newScore: parsed
+          });
+        }
       } else {
         entries.push({ student_id: r.student_id, score: null, remarks: '' });
+        if (prevScore !== null) {
+          modifiedDiffs.push({
+            studentId: r.student_id,
+            studentName: r.name || r.student_id,
+            oldScore: prevScore,
+            newScore: null
+          });
+        }
       }
     }
 
-    const btn = document.getElementById('grdSaveBatchBtn');
-    if (btn) btn.disabled = true;
-
     const subjObj = (state.overview.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
+    const subjName = subjObj ? subjObj.subject_name : state.subjectCode;
+    const clsName = state.overview.selected_class ? state.overview.selected_class.class_name : state.classId;
+    const periodLabel = state.overview.selected_period ? state.overview.selected_period.short_label : state.periodCode;
+    const isPostPublish = Boolean(state.overview.selected_period && state.overview.selected_period.is_published);
 
+    const payload = {
+      academic_year_id: state.academicYearId,
+      class_id: state.classId,
+      assessment_type: state.periodCode,
+      subject_code: state.subjectCode,
+      subject_name: subjName,
+      kkm: kkmVal,
+      source: state.lastChangeSource || (isMobileViewport() ? 'MOBILE_SHEET' : 'MANUAL'),
+      entries: entries
+    };
+
+    // Skema A: First-time input (empty -> number) saves immediately without popup;
+    // modifying or clearing existing saved scores requires confirmation + mandatory reason!
+    if (modifiedDiffs.length > 0) {
+      openGradeEditReasonModal({
+        payload: payload,
+        diffs: modifiedDiffs,
+        subjectName: subjName,
+        className: clsName,
+        periodLabel: periodLabel,
+        isPostPublish: isPostPublish
+      });
+      return;
+    }
+
+    executeSaveBatchGrades(payload, { fromReasonModal: false });
+  }
+
+  function formatAuditWibDateTime(iso) {
+    if (!iso) return { date: '-', time: '' };
+    try {
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return { date: String(iso).slice(0, 10), time: '' };
+      const dateStr = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      }).format(dt);
+      const timeStr = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).format(dt) + ' WIB';
+      return { date: dateStr, time: timeStr };
+    } catch (_) {
+      return { date: String(iso).slice(0, 10), time: '' };
+    }
+  }
+
+  function formatAuditCategoryLabel(cat) {
+    const map = {
+      REMEDIAL: 'Remedial',
+      SALAH_KETIK: 'Salah Ketik',
+      UJIAN_SUSULAN: 'Ujian Susulan',
+      RAPAT_GURU: 'Rapat Dewan Guru',
+      LAINNYA: 'Lainnya'
+    };
+    return map[String(cat || '').toUpperCase()] || cat || 'Lainnya';
+  }
+
+  function syncAuditFilterDropdowns() {
+    const ov = state.overview;
+    if (!ov) return;
+    const clsSel = document.getElementById('grdAuditClassFilter');
+    if (clsSel) {
+      const prev = state.auditFilters.class_id || 'ALL';
+      clsSel.innerHTML = '<option value="ALL">Semua Kelas</option>' + (ov.classes || []).map(function (c) {
+        return '<option value="' + esc(c.class_id) + '"' + (c.class_id === prev ? ' selected' : '') + '>' + esc(c.class_name) + '</option>';
+      }).join('');
+    }
+    const subjSel = document.getElementById('grdAuditSubjectFilter');
+    if (subjSel) {
+      const prev = state.auditFilters.subject_code || 'ALL';
+      subjSel.innerHTML = '<option value="ALL">Semua Mapel</option>' + (ov.subjects || []).map(function (s) {
+        return '<option value="' + esc(s.subject_code) + '"' + (s.subject_code === prev ? ' selected' : '') + '>' + esc(s.subject_name) + '</option>';
+      }).join('');
+    }
+    const perSel = document.getElementById('grdAuditPeriodFilter');
+    if (perSel) perSel.value = state.auditFilters.assessment_type || 'ALL';
+    const roleSel = document.getElementById('grdAuditRoleFilter');
+    if (roleSel) roleSel.value = state.auditFilters.actor_role || 'ALL';
+    const searchEl = document.getElementById('grdAuditSearchInput');
+    if (searchEl && searchEl.value !== (state.auditFilters.search || '')) {
+      searchEl.value = state.auditFilters.search || '';
+    }
+  }
+
+  function renderAuditPanel() {
+    const logs = Array.isArray(state.auditLogs) ? state.auditLogs : [];
+    const sum = state.auditSummary || {};
+
+    const kpiHost = document.getElementById('grdAuditKpiHost');
+    if (kpiHost) {
+      kpiHost.innerHTML =
+        '<div class="grd-kpi-card">' +
+          '<div class="grd-kpi-icon grd-kpi-icon--emerald" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>' +
+          '</div>' +
+          '<div class="grd-kpi-body">' +
+            '<div class="grd-kpi-label">Total Perubahan</div>' +
+            '<div class="grd-kpi-value">' + Number(sum.total_changes || 0) + '</div>' +
+            '<div class="grd-kpi-sub">Tercatat permanen</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grd-kpi-card">' +
+          '<div class="grd-kpi-icon grd-kpi-icon--amber" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+          '</div>' +
+          '<div class="grd-kpi-body">' +
+            '<div class="grd-kpi-label">Pasca-Publikasi</div>' +
+            '<div class="grd-kpi-value">' + Number(sum.post_publish_count || 0) + '</div>' +
+            '<div class="grd-kpi-sub">Setelah dibagikan wali</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grd-kpi-card">' +
+          '<div class="grd-kpi-icon grd-kpi-icon--sky" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>' +
+          '</div>' +
+          '<div class="grd-kpi-body">' +
+            '<div class="grd-kpi-label">Siswa Terdampak</div>' +
+            '<div class="grd-kpi-value">' + Number(sum.unique_students || 0) + ' Siswa</div>' +
+            '<div class="grd-kpi-sub">Sesuai filter aktif</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grd-kpi-card">' +
+          '<div class="grd-kpi-icon grd-kpi-icon--teal" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>' +
+          '</div>' +
+          '<div class="grd-kpi-body">' +
+            '<div class="grd-kpi-label">Akun Pengubah</div>' +
+            '<div class="grd-kpi-value">' + Number(sum.unique_actors || 0) + ' Akun</div>' +
+            '<div class="grd-kpi-sub">Guru &amp; Admin</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    const tbody = document.getElementById('grdAuditTbody');
+    const mobList = document.getElementById('grdAuditMobileList');
+    const countNote = document.getElementById('grdAuditCountNote');
+    if (countNote) {
+      countNote.textContent = 'Menampilkan ' + logs.length + ' dari ' + Number(sum.total_changes || logs.length) + ' catatan perubahan';
+    }
+
+    if (logs.length === 0) {
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:34px 16px;color:#64748b;">Belum ada riwayat perubahan nilai yang sesuai filter.</td></tr>';
+      }
+      if (mobList) {
+        mobList.innerHTML = '<div style="text-align:center;padding:28px 14px;color:#64748b;font-size:13px;">Belum ada riwayat perubahan nilai yang sesuai filter.</div>';
+      }
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = logs.map(function (log) {
+        const dt = formatAuditWibDateTime(log.created_at);
+        const isAdminActor = String(log.actor_role || '').toUpperCase() === 'ADMIN';
+        const isClear = log.action_type === 'CLEAR' || log.new_score === null;
+        const delta = !isClear && log.old_score !== null ? Math.round((Number(log.new_score) - Number(log.old_score)) * 100) / 100 : null;
+        const diffCls = isClear ? 'is-clear' : (delta > 0 ? 'is-up' : 'is-down');
+        const newStr = isClear ? 'Dihapus' : fmtScore(log.new_score, 2);
+        const deltaHtml = isClear
+          ? '<div class="grd-audit-delta-tag is-clear">Nilai dihapus</div>'
+          : (delta !== null ? '<div class="grd-audit-delta-tag ' + diffCls + '">' + (delta > 0 ? '+' : '') + fmtScore(delta, 2) + ' poin</div>' : '');
+        const postPubHtml = log.is_post_publish
+          ? '<div><span class="grd-audit-postpub-badge">Pasca-Publikasi</span></div>'
+          : '';
+
+        return '<tr>' +
+          '<td><div class="grd-audit-time-main">' + esc(dt.date) + '</div><div class="grd-audit-time-sub">' + esc(dt.time) + '</div></td>' +
+          '<td><div class="grd-audit-actor-name">' + esc(log.actor_name || '-') + '</div><span class="grd-audit-role-pill ' + (isAdminActor ? 'is-admin' : 'is-guru') + '">' + (isAdminActor ? 'Admin' : 'Guru') + '</span></td>' +
+          '<td><div style="font-weight:700;color:#0f172a;">' + esc(log.student_name || log.student_id) + '</div><div style="font-size:11.5px;color:#64748b;">' + esc(log.class_name || log.class_id) + (log.student_nis ? ' &bull; NIS ' + esc(log.student_nis) : '') + '</div></td>' +
+          '<td><div style="font-weight:600;color:#0f172a;">' + esc(log.subject_name) + '</div><div style="font-size:11.5px;color:#64748b;">' + esc(log.period_label || log.assessment_type) + '</div>' + postPubHtml + '</td>' +
+          '<td><span class="grd-audit-diff-pill"><span class="grd-audit-diff-old">' + esc(fmtScore(log.old_score, 2)) + '</span><span class="grd-audit-diff-arrow">&rarr;</span><span class="grd-audit-diff-new ' + diffCls + '">' + esc(newStr) + '</span></span>' + deltaHtml + '</td>' +
+          '<td><span class="grd-audit-cat-chip">' + esc(formatAuditCategoryLabel(log.change_category)) + '</span><div class="grd-audit-reason-body">' + esc(log.change_reason || '-') + '</div></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    if (mobList) {
+      mobList.innerHTML = logs.map(function (log) {
+        const dt = formatAuditWibDateTime(log.created_at);
+        const isAdminActor = String(log.actor_role || '').toUpperCase() === 'ADMIN';
+        const isClear = log.action_type === 'CLEAR' || log.new_score === null;
+        const delta = !isClear && log.old_score !== null ? Math.round((Number(log.new_score) - Number(log.old_score)) * 100) / 100 : null;
+        const diffCls = isClear ? 'is-clear' : (delta > 0 ? 'is-up' : 'is-down');
+        const newStr = isClear ? 'Dihapus' : fmtScore(log.new_score, 2);
+        return '<div class="grd-audit-mob-card' + (log.is_post_publish ? ' is-post-publish' : '') + '">' +
+          '<div class="grd-audit-mob-top">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700;color:#0f172a;font-size:13.5px;">' + esc(log.student_name || log.student_id) + '</div>' +
+              '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(log.subject_name) + ' &bull; ' + esc(log.class_name || log.class_id) + ' &bull; ' + esc(log.period_label || log.assessment_type) + '</div>' +
+            '</div>' +
+            '<span class="grd-audit-diff-pill"><span class="grd-audit-diff-old">' + esc(fmtScore(log.old_score, 2)) + '</span><span class="grd-audit-diff-arrow">&rarr;</span><span class="grd-audit-diff-new ' + diffCls + '">' + esc(newStr) + '</span></span>' +
+          '</div>' +
+          '<div class="grd-audit-mob-reason">' +
+            '<span class="grd-audit-cat-chip" style="margin-right:6px;">' + esc(formatAuditCategoryLabel(log.change_category)) + '</span>' +
+            (log.is_post_publish ? '<span class="grd-audit-postpub-badge" style="margin-top:0;margin-right:6px;">Pasca-Publikasi</span>' : '') +
+            '<span>' + esc(log.change_reason || '-') + '</span>' +
+          '</div>' +
+          '<div class="grd-audit-mob-meta">' +
+            '<span>Oleh: <strong>' + esc(log.actor_name || '-') + '</strong> (' + (isAdminActor ? 'Admin' : 'Guru') + ')</span>' +
+            '<span>' + esc(dt.date + ', ' + dt.time) + '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  function loadGradeAuditLogs() {
+    const seq = ++state.auditReqSeq;
+    syncAuditFilterDropdowns();
+    const tbody = document.getElementById('grdAuditTbody');
+    if (tbody && state.auditLogs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">Memuat riwayat perubahan nilai...</td></tr>';
+    }
     simataClient
       .withSuccessHandler(function (res) {
-        if (btn) btn.disabled = false;
-        state.dirty = false;
-        alert((res && res.message) || 'Nilai kelas berhasil disimpan.');
-        loadGradesOverview({ stayOnScreen: true });
+        if (seq !== state.auditReqSeq) return;
+        const d = (res && res.data) || {};
+        state.auditLogs = Array.isArray(d.logs) ? d.logs : [];
+        state.auditSummary = d.summary || { total_changes: 0, post_publish_count: 0, unique_students: 0, unique_actors: 0 };
+        renderAuditPanel();
       })
       .withFailureHandler(function (err) {
-        if (btn) btn.disabled = false;
-        alert('Gagal menyimpan nilai: ' + (err && err.message ? err.message : err));
+        if (seq !== state.auditReqSeq) return;
+        notifyGradeFeedback('error', 'Gagal Memuat Riwayat', (err && err.message) ? err.message : String(err));
       })
-      .saveBatchGrades({
-        academic_year_id: state.academicYearId,
-        class_id: state.classId,
-        assessment_type: state.periodCode,
-        subject_code: state.subjectCode,
-        subject_name: subjObj ? subjObj.subject_name : state.subjectCode,
-        kkm: kkmVal,
-        entries: entries
+      .getGradeAuditLogs({
+        academic_year_id: state.academicYearId || undefined,
+        assessment_type: state.auditFilters.assessment_type,
+        class_id: state.auditFilters.class_id,
+        subject_code: state.auditFilters.subject_code,
+        actor_role: state.auditFilters.actor_role,
+        search: state.auditFilters.search,
+        limit: 200
       });
+  }
+
+  function exportGradeAuditExcel() {
+    const logs = Array.isArray(state.auditLogs) ? state.auditLogs : [];
+    if (logs.length === 0) {
+      notifyGradeFeedback('info', 'Data Kosong', 'Belum ada catatan riwayat perubahan nilai untuk diekspor.');
+      return;
+    }
+    const headers = ['No', 'Waktu (WIB)', 'Pengubah', 'Peran', 'Kelas', 'NIS', 'Nama Siswa', 'Mata Pelajaran', 'Periode', 'Nilai Lama', 'Nilai Baru', 'Kategori', 'Alasan Perubahan', 'Status Publikasi'];
+    const rows = logs.map(function (l, idx) {
+      const dt = formatAuditWibDateTime(l.created_at);
+      return [
+        idx + 1,
+        dt.date + ' ' + dt.time,
+        l.actor_name || '-',
+        String(l.actor_role || '').toUpperCase() === 'ADMIN' ? 'Admin' : 'Guru',
+        l.class_name || l.class_id || '-',
+        l.student_nis || '-',
+        l.student_name || l.student_id,
+        l.subject_name || l.subject_code,
+        l.period_label || l.assessment_type,
+        l.old_score !== null ? Number(l.old_score) : '-',
+        l.new_score !== null ? Number(l.new_score) : 'Dihapus',
+        formatAuditCategoryLabel(l.change_category),
+        l.change_reason || '-',
+        l.is_post_publish ? 'Pasca-Publikasi' : 'Draft Internal'
+      ];
+    });
+    const yr = state.academicYearId || '2026/2027';
+    simataClient.exportFormattedExcel({
+      filename: 'Riwayat_Audit_Nilai_' + yr.replace('/', '-') + '.xlsx',
+      sheet_name: 'Riwayat Audit Nilai',
+      title: 'LAPORAN RIWAYAT AUDIT PERUBAHAN NILAI SISWA',
+      subtitle: 'Tahun Ajaran ' + yr + ' \u2022 Arsip Permanen SIMATA',
+      orientation: 'landscape',
+      headers: headers,
+      rows: rows
+    }).then(function () {
+      notifyGradeFeedback('success', 'Ekspor Berhasil', 'File Excel Riwayat Perubahan Nilai berhasil diunduh.');
+    }).catch(function (err) {
+      notifyGradeFeedback('error', 'Gagal Ekspor Excel', (err && err.message) ? err.message : String(err));
+    });
+  }
+
+  function printGradeAuditReport() {
+    const logs = Array.isArray(state.auditLogs) ? state.auditLogs : [];
+    if (logs.length === 0) {
+      notifyGradeFeedback('info', 'Data Kosong', 'Belum ada catatan riwayat perubahan nilai untuk dicetak.');
+      return;
+    }
+    const yr = state.academicYearId || '2026/2027';
+    const principalName = (state.overview && state.overview.portal_settings && state.overview.portal_settings.principal_name) || 'Moch. Iqnaul Badril Falah, S.Ag';
+    const rowsHtml = logs.map(function (l, idx) {
+      const dt = formatAuditWibDateTime(l.created_at);
+      const newStr = (l.action_type === 'CLEAR' || l.new_score === null) ? 'Dihapus' : fmtScore(l.new_score, 2);
+      return '<tr>' +
+        '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+        '<td>' + esc(dt.date) + '<br><small>' + esc(dt.time) + '</small></td>' +
+        '<td><strong>' + esc(l.actor_name || '-') + '</strong><br><small>' + (String(l.actor_role || '').toUpperCase() === 'ADMIN' ? 'Admin' : 'Guru') + '</small></td>' +
+        '<td><strong>' + esc(l.student_name || l.student_id) + '</strong><br><small>' + esc(l.class_name || l.class_id) + '</small></td>' +
+        '<td>' + esc(l.subject_name) + '<br><small>' + esc(l.period_label || l.assessment_type) + (l.is_post_publish ? ' \u2022 Pasca-Publikasi' : '') + '</small></td>' +
+        '<td style="text-align:center;font-weight:700;">' + esc(fmtScore(l.old_score, 2)) + ' &rarr; ' + esc(newStr) + '</td>' +
+        '<td><strong>' + esc(formatAuditCategoryLabel(l.change_category)) + '</strong>: ' + esc(l.change_reason || '-') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    const bodyHtml =
+      '<div style="text-align:center;margin:10px 0 14px;">' +
+        '<div style="font-size:14px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">LAPORAN RIWAYAT AUDIT PERUBAHAN NILAI SISWA</div>' +
+        '<div style="font-size:11.5px;color:#334155;margin-top:3px;">Tahun Ajaran ' + esc(yr) + ' &bull; Total ' + logs.length + ' Catatan Perubahan Permanen</div>' +
+      '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:10.5px;">' +
+        '<thead><tr style="background:#f1f5f9;">' +
+          '<th style="border:1px solid #334155;padding:6px;width:28px;">No</th>' +
+          '<th style="border:1px solid #334155;padding:6px;width:95px;">Waktu (WIB)</th>' +
+          '<th style="border:1px solid #334155;padding:6px;width:115px;">Pengubah</th>' +
+          '<th style="border:1px solid #334155;padding:6px;width:130px;">Siswa &amp; Kelas</th>' +
+          '<th style="border:1px solid #334155;padding:6px;width:125px;">Mapel &amp; Periode</th>' +
+          '<th style="border:1px solid #334155;padding:6px;width:90px;">Perubahan</th>' +
+          '<th style="border:1px solid #334155;padding:6px;">Alasan Perubahan</th>' +
+        '</tr></thead>' +
+        '<tbody>' + rowsHtml.replace(/<td/g, '<td style="border:1px solid #64748b;padding:5px 6px;vertical-align:top;"') + '</tbody>' +
+      '</table>';
+
+    if (window.SimataPrint && typeof window.SimataPrint.openPrintWindow === 'function') {
+      window.SimataPrint.openPrintWindow({
+        title: 'Riwayat Audit Perubahan Nilai - ' + yr,
+        orientation: 'landscape',
+        bodyHtml: bodyHtml,
+        signature: {
+          rightRole: 'Kepala Madrasah',
+          rightName: principalName,
+          useQrTte: true
+        }
+      });
+    } else {
+      window.print();
+    }
   }
 
   function shortChartSubjectLabel(s) {
@@ -4028,6 +4529,35 @@
         return;
       }
 
+      const reasonChip = e.target.closest('#grdEditReasonChips .grd-audit-reason-chip');
+      if (reasonChip) {
+        document.querySelectorAll('#grdEditReasonChips .grd-audit-reason-chip').forEach(function (c) {
+          c.classList.toggle('is-active', c === reasonChip);
+        });
+        const preset = reasonChip.getAttribute('data-reason-preset') || '';
+        const ta = document.getElementById('grdEditReasonText');
+        const errEl = document.getElementById('grdEditReasonError');
+        if (ta) {
+          ta.value = preset;
+          ta.focus();
+        }
+        if (errEl) errEl.style.display = 'none';
+        return;
+      }
+
+      if (e.target.closest('#grdAuditRefreshBtn')) {
+        loadGradeAuditLogs();
+        return;
+      }
+      if (e.target.closest('#grdAuditExportXlsxBtn')) {
+        exportGradeAuditExcel();
+        return;
+      }
+      if (e.target.closest('#grdAuditPrintBtn')) {
+        printGradeAuditReport();
+        return;
+      }
+
       const saveNoteBtn = e.target.closest('#grdSaveHomeroomNoteBtn');
       if (saveNoteBtn && state.selectedStudentId) {
         const noteEl = document.getElementById('grdHomeroomNoteInput');
@@ -4050,17 +4580,37 @@
     });
 
     // Sync selection follow focus / beforematch for hidden=until-found panels
-    ['grdPanelInput', 'grdPanelLeger', 'grdPanelKhs'].forEach(function (panelId) {
+    ['grdPanelInput', 'grdPanelLeger', 'grdPanelKhs', 'grdPanelAudit'].forEach(function (panelId) {
       const panel = document.getElementById(panelId);
       if (panel) {
         panel.addEventListener('beforematch', function () {
-          const key = panelId === 'grdPanelLeger' ? 'leger' : (panelId === 'grdPanelKhs' ? 'khs' : 'input');
+          const key = panelId === 'grdPanelLeger' ? 'leger' : (panelId === 'grdPanelKhs' ? 'khs' : (panelId === 'grdPanelAudit' ? 'audit' : 'input'));
           setActiveTab(key);
         });
       }
     });
 
     root.addEventListener('change', function (e) {
+      if (e.target.id === 'grdAuditClassFilter') {
+        state.auditFilters.class_id = e.target.value || 'ALL';
+        loadGradeAuditLogs();
+        return;
+      }
+      if (e.target.id === 'grdAuditSubjectFilter') {
+        state.auditFilters.subject_code = e.target.value || 'ALL';
+        loadGradeAuditLogs();
+        return;
+      }
+      if (e.target.id === 'grdAuditPeriodFilter') {
+        state.auditFilters.assessment_type = e.target.value || 'ALL';
+        loadGradeAuditLogs();
+        return;
+      }
+      if (e.target.id === 'grdAuditRoleFilter') {
+        state.auditFilters.actor_role = e.target.value || 'ALL';
+        loadGradeAuditLogs();
+        return;
+      }
       if (e.target.id === 'grdAcademicYearSelect') {
         state.academicYearId = e.target.value;
         state.selectedStudentId = '';
@@ -4117,6 +4667,17 @@
         state.khsSearch = e.target.value;
         state.khsPage = 1;
         renderKhsTableRows();
+      } else if (e.target.id === 'grdAuditSearchInput') {
+        state.auditFilters.search = e.target.value;
+        clearTimeout(state._auditSearchTimer);
+        state._auditSearchTimer = setTimeout(function () {
+          loadGradeAuditLogs();
+        }, 260);
+      } else if (e.target.id === 'grdEditReasonText') {
+        const errEl = document.getElementById('grdEditReasonError');
+        if (errEl && String(e.target.value || '').trim().length >= 3) {
+          errEl.style.display = 'none';
+        }
       }
     });
 
@@ -4424,16 +4985,20 @@
       }
     }
     state.dirty = true;
+    state.lastChangeSource = 'PASTE_EXCEL';
     window.closeGradesPasteModal();
     renderInputMasteryStrip();
     renderInputGridRows();
     renderMobileGradesViews();
-    alert('Berhasil menempelkan ' + applied + ' baris nilai dari Excel. Klik "Simpan Nilai Kelas" untuk menyimpan ke database.');
+    notifyGradeFeedback('info', 'Nilai Excel Diterapkan', 'Berhasil menempelkan ' + applied + ' baris nilai dari Excel. Klik "Simpan Nilai" untuk menyimpan ke database.');
   };
 
-  window.__simataOpenGradesModule = function () {
+  window.__simataOpenGradesModule = function (opts) {
     bindEventsOnce();
     bindMobileEventsOnce();
+    if (opts && typeof opts === 'object' && opts.tab) {
+      state.pendingOpenOpts = opts;
+    }
     loadGradesOverview();
   };
 })(window);

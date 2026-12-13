@@ -816,7 +816,7 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=smt014">
+  <link rel="stylesheet" href="/css/grades.css?v=smt015">
   <link rel="stylesheet" href="/css/achievements.css?v=smt014">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
@@ -828,10 +828,10 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt014"></script>
+  <script src="/js/simata-client.js?v=smt015"></script>
   <script src="/js/print-helper.js?v=bug74w"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt014"></script>
+  <script src="/js/grades-module.js?v=smt015"></script>
   <script src="/js/achievements-module.js?v=smt014"></script>
 </head>
 
@@ -3180,6 +3180,7 @@ html, body {
               <button type="button" class="grd-mob-tab-btn is-active" data-mob-tab="input" role="tab" aria-selected="true">Input Nilai</button>
               <button type="button" class="grd-mob-tab-btn" data-mob-tab="leger" role="tab" aria-selected="false">Rekap</button>
               <button type="button" class="grd-mob-tab-btn" data-mob-tab="khs" role="tab" aria-selected="false">Rapor</button>
+              <button type="button" class="grd-mob-tab-btn" data-mob-tab="audit" role="tab" aria-selected="false">Riwayat</button>
             </div>
 
             <!-- ROW 1: COMPACT SINGLE-ROW PAGE HEADER -->
@@ -3232,6 +3233,9 @@ html, body {
                 </button>
                 <button type="button" role="tab" id="grdTabKhs" class="grd-tab" aria-selected="false" data-grd-tab="khs">
                   <span>Rapor Siswa</span>
+                </button>
+                <button type="button" role="tab" id="grdTabAudit" class="grd-tab" aria-selected="false" data-grd-tab="audit">
+                  <span>Riwayat Perubahan</span>
                 </button>
               </div>
               <div id="grdPeriodStrip" class="grd-period-strip" role="group" aria-label="Pilih periode asesmen sumatif"></div>
@@ -3720,6 +3724,82 @@ html, body {
                   <div id="grdKhsBodyHost"></div>
                 </div>
               </div>
+
+              <!-- PANEL 4: RIWAYAT AUDIT PERUBAHAN NILAI PERMANEN (SMT-NILAI-009) -->
+              <div id="grdPanelAudit" role="tabpanel" aria-labelledby="grdTabAudit" hidden="until-found">
+                <div class="grd-audit-panel-wrap">
+                  <div class="grd-audit-lock-banner" role="status">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <div>
+                      <strong>Catatan Audit Permanen (Tidak Dapat Dihapus):</strong> Setiap perubahan atau penghapusan nilai siswa yang sudah tersimpan dicatat otomatis beserta alasan, waktu (WIB), dan akun pengubahnya.
+                    </div>
+                  </div>
+
+                  <div id="grdAuditKpiHost" class="grd-audit-kpi-grid"></div>
+
+                  <div class="grd-sheet-card grd-audit-card">
+                    <div class="grd-audit-toolbar">
+                      <div class="grd-audit-filters">
+                        <div class="grd-search-wrap grd-audit-search-wrap">
+                          <input id="grdAuditSearchInput" type="search" class="grd-input grd-search-input" placeholder="Cari siswa, mapel, pengubah, alasan..." aria-label="Cari riwayat perubahan nilai" />
+                          <svg class="grd-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </div>
+                        <select id="grdAuditClassFilter" class="grd-select grd-audit-select" aria-label="Filter kelas riwayat">
+                          <option value="ALL">Semua Kelas</option>
+                        </select>
+                        <select id="grdAuditSubjectFilter" class="grd-select grd-audit-select" aria-label="Filter mapel riwayat">
+                          <option value="ALL">Semua Mapel</option>
+                        </select>
+                        <select id="grdAuditPeriodFilter" class="grd-select grd-audit-select" aria-label="Filter periode riwayat">
+                          <option value="ALL">Semua Periode</option>
+                          <option value="ASTS_GANJIL">ASTS Ganjil</option>
+                          <option value="ASAS_GANJIL">ASAS Ganjil</option>
+                          <option value="ASTS_GENAP">ASTS Genap</option>
+                          <option value="ASAS_GENAP">ASAS Genap</option>
+                        </select>
+                        <select id="grdAuditRoleFilter" class="grd-select grd-audit-select" aria-label="Filter peran pengubah">
+                          <option value="ALL">Semua Pengubah</option>
+                          <option value="GURU">Guru</option>
+                          <option value="ADMIN">Admin</option>
+                        </select>
+                      </div>
+                      <div class="grd-audit-actions">
+                        <button type="button" id="grdAuditRefreshBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Segarkan</button>
+                        <button type="button" id="grdAuditExportXlsxBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Ekspor Excel</button>
+                        <button type="button" id="grdAuditPrintBtn" class="grd-btn grd-btn--primary grd-btn--compact grd-audit-print-btn">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                          <span>Cetak Riwayat</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div id="grdAuditDesktopTableWrap" class="grd-table-wrap grd-audit-table-wrap">
+                      <table class="grd-table grd-audit-table">
+                        <thead>
+                          <tr>
+                            <th scope="col" style="width:142px;">Waktu (WIB)</th>
+                            <th scope="col" style="width:165px;">Pengubah</th>
+                            <th scope="col" style="min-width:170px;">Siswa</th>
+                            <th scope="col" style="min-width:155px;">Mapel &amp; Periode</th>
+                            <th scope="col" style="width:145px;">Perubahan Nilai</th>
+                            <th scope="col" style="min-width:210px;">Alasan Perubahan</th>
+                          </tr>
+                        </thead>
+                        <tbody id="grdAuditTbody">
+                          <tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b;">Memuat riwayat perubahan nilai...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div id="grdAuditMobileList" class="grd-audit-mobile-list"></div>
+
+                    <div class="grd-audit-footer-bar">
+                      <span id="grdAuditCountNote">Menampilkan 0 catatan perubahan</span>
+                      <span class="grd-audit-immutable-pill">Arsip Audit Permanen</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3863,6 +3943,54 @@ html, body {
               <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
                 <button type="button" class="grd-btn grd-btn--secondary" onclick="closeGradesPasteModal()">Batal</button>
                 <button type="button" class="grd-btn grd-btn--primary" onclick="applyGradesExcelPaste()">Terapkan ke Tabel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL KONFIRMASI & ALASAN PERUBAHAN NILAI EKSISTING (SMT-NILAI-009) -->
+          <div id="grdEditReasonModal" class="student-modal-backdrop" style="display:none;">
+            <div class="student-modal-card grd-audit-modal-card" role="dialog" aria-modal="true" aria-labelledby="grdEditReasonModalTitle">
+              <div class="student-modal-header">
+                <div>
+                  <h3 id="grdEditReasonModalTitle" class="student-modal-title">Konfirmasi Perubahan Nilai</h3>
+                  <p id="grdEditReasonModalSub" class="grd-audit-modal-sub">Perubahan pada nilai yang sudah tersimpan akan dicatat permanen di Riwayat Audit.</p>
+                </div>
+                <button type="button" class="student-modal-close" onclick="closeGradeEditReasonModal()" aria-label="Tutup">&times;</button>
+              </div>
+              <div class="student-modal-body">
+                <div id="grdEditReasonAlertBox" class="grd-audit-warn-box">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <div id="grdEditReasonAlertText">Anda akan mengubah nilai yang sudah tersimpan sebelumnya.</div>
+                </div>
+
+                <div class="student-form-section" style="margin-bottom:14px;">
+                  <div class="student-section-title">
+                    <span id="grdEditReasonDiffHeading">Rincian Nilai yang Diubah</span>
+                  </div>
+                  <div id="grdEditReasonDiffList" class="grd-audit-diff-list"></div>
+                </div>
+
+                <div class="student-form-section" style="margin-bottom:0;">
+                  <div class="student-section-title">
+                    <span>Alasan Perubahan Nilai <span class="field-required">*</span></span>
+                  </div>
+                  <div id="grdEditReasonChips" class="grd-audit-reason-chips" role="group" aria-label="Pilih kategori alasan cepat">
+                    <button type="button" class="grd-audit-reason-chip is-active" data-reason-cat="REMEDIAL" data-reason-preset="Perbaikan nilai setelah remedial siswa">Remedial</button>
+                    <button type="button" class="grd-audit-reason-chip" data-reason-cat="SALAH_KETIK" data-reason-preset="Koreksi kesalahan input / salah ketik nilai">Salah Ketik</button>
+                    <button type="button" class="grd-audit-reason-chip" data-reason-cat="UJIAN_SUSULAN" data-reason-preset="Pembaruan nilai hasil ujian susulan">Ujian Susulan</button>
+                    <button type="button" class="grd-audit-reason-chip" data-reason-cat="RAPAT_GURU" data-reason-preset="Penyesuaian berdasarkan hasil rapat dewan guru">Rapat Dewan Guru</button>
+                    <button type="button" class="grd-audit-reason-chip" data-reason-cat="LAINNYA" data-reason-preset="">Lainnya</button>
+                  </div>
+                  <div class="student-form-group" style="margin-top:10px;margin-bottom:0;">
+                    <label for="grdEditReasonText" class="student-form-label">Keterangan Alasan <span class="field-required">*</span></label>
+                    <textarea id="grdEditReasonText" class="input-box" rows="3" maxlength="500" placeholder="Jelaskan alasan perubahan nilai ini (minimal 3 karakter)..." style="height:auto;padding:10px 12px;resize:vertical;"></textarea>
+                    <div id="grdEditReasonError" class="grd-audit-reason-err" style="display:none;">Alasan perubahan nilai wajib diisi minimal 3 karakter.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="student-modal-footer">
+                <button type="button" class="login-button student-btn-cancel" onclick="closeGradeEditReasonModal()">Batal</button>
+                <button type="button" id="grdEditReasonConfirmBtn" class="login-button student-btn-save" onclick="confirmGradeEditWithReason()">Konfirmasi &amp; Simpan</button>
               </div>
             </div>
           </div>
@@ -14850,7 +14978,7 @@ function initReportsModule() {
     }
 }
 
-function showGradesView() {
+function showGradesView(opts) {
     hideAllViews();
     const gradesContent = document.getElementById('gradesContent');
     if (gradesContent) gradesContent.style.display = '';
@@ -14858,7 +14986,7 @@ function showGradesView() {
     const menu = document.getElementById('menu-grades'); if (menu) menu.classList.add('active');
     updatePageContext('grades', 'AKADEMIK', 'Pusat Penilaian & Rapor');
     if (typeof window.__simataOpenGradesModule === 'function') {
-        window.__simataOpenGradesModule();
+        window.__simataOpenGradesModule(opts || null);
     }
 }
 
@@ -38706,6 +38834,12 @@ document.addEventListener('DOMContentLoaded', function() {
             window.showKtsView();
             return;
         }
+        if (actionMenu === 'menu-grades') {
+            if (typeof showGradesView === 'function') {
+                showGradesView(payload || null);
+                return;
+            }
+        }
         const menuEl = actionMenu ? document.getElementById(actionMenu) : null;
         if (menuEl && typeof menuEl.click === 'function') {
             menuEl.click();
@@ -38877,6 +39011,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.warn('[NOTIF] Gagal memuat feed notifikasi:', err);
         }
     }
+    window.refreshSimataNotifications = refreshSimataNotifications;
 
     function openNotifCenter() {
         const panel = document.getElementById('notifCenterPanel');
