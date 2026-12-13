@@ -58,7 +58,10 @@ async function runAchievementsTests() {
   assert.ok(html.includes('id="menu-achievements"') && html.includes('id="achievementsContent"'), 'Missing sidebar menu or main section');
   assert.ok(html.includes('id="sheetMenuAchievements"') && html.includes('id="dashAchievementsCard"'), 'Missing mobile sheet item or dashboard highlight card');
   assert.ok(html.includes('id="studentModalAchievementsSection"') && (html.match(/id="studentModalAchievementsSection"/g) || []).length === 1, 'studentModalAchievementsSection must appear exactly once');
-  assert.ok(html.includes('/css/achievements.css?v=smt011') && html.includes('/js/achievements-module.js?v=smt011'), 'Missing smt011 asset tags');
+  assert.ok(html.includes('/css/achievements.css?v=smt012') && html.includes('/js/achievements-module.js?v=smt012'), 'Missing smt012 asset tags');
+  assert.ok(html.includes('data-ach-tab="coaches"') && html.includes('id="achDesktopCoachPanel"') && html.includes('id="achListPagination"'), 'Missing Variasi 1 full-width table pagination or Guru Pembimbing tab');
+  assert.ok(html.includes('id="achFormModal" class="student-modal-backdrop"'), 'Prestasi form modal must use SIMATA Edit Siswa modal classes');
+  assert.ok(!html.includes('Integrasi Aktif SIMATA'), 'Decorative Integrasi Aktif SIMATA box must be removed');
   assert.ok(!html.includes('data-dashboard-shortcut="menu-achievements"'), 'Dashboard Akses Cepat Prestasi shortcut must be removed');
   assert.ok(!html.includes('<span>Rekap Prestasi</span>'), 'Laporan Akademik Rekap Prestasi shortcut button must be removed');
   assert.ok(!/\bKsg\b/.test(achJs) && !/\bPoin\b/i.test(jsNoComments), 'achievements-module.js must not contain Ksg or Poin');

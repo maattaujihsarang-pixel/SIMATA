@@ -355,12 +355,139 @@
   gap: 8px;
 }
 
-/* Main 2-column layout */
-.ach-main-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 16px;
-  align-items: start;
+/* Full-Width Variasi 1 Table & Action Pills (SMT-PRESTASI-004) */
+.ach-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ach-emerald);
+  background: var(--ach-emerald-soft);
+  border: 1px solid var(--ach-emerald-border);
+}
+
+.ach-stu-flex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ach-stu-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ach-emerald-soft);
+  color: var(--ach-emerald);
+  border: 1px solid var(--ach-emerald-border);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ach-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ach-border);
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.ach-pill-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ach-pill-btn.is-cert {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #15803d;
+}
+
+.ach-pill-btn.is-cert:hover {
+  background: #d1fae5;
+}
+
+.ach-pill-btn.is-print:hover {
+  background: #f1f5f9;
+  color: var(--ach-text);
+  border-color: #cbd5e1;
+}
+
+.ach-pill-btn.is-edit {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.ach-pill-btn.is-edit:hover {
+  background: #dcfce7;
+}
+
+.ach-pill-btn.is-delete {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.ach-pill-btn.is-delete:hover {
+  background: #fee2e2;
+}
+
+.ach-table-footer {
+  padding: 12px 18px;
+  border-top: 1px solid #f1f5f9;
+  background: #fcfdfd;
+}
+
+.ach-table--full td {
+  padding: 13px 14px;
+}
+
+.ach-page-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--ach-border);
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ach-page-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.ach-page-btn.is-active {
+  background: var(--ach-emerald);
+  border-color: var(--ach-emerald);
+  color: #ffffff;
+}
+
+.ach-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ach-card {
@@ -1039,7 +1166,7 @@
 
   .ach-mob-tabs {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     background: #e2e8f0;
     border-radius: 999px;
     padding: 4px;
@@ -1050,12 +1177,13 @@
     border: none;
     background: transparent;
     color: #475569;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
-    padding: 8px 10px;
+    padding: 8px 6px;
     border-radius: 999px;
     cursor: pointer;
     transition: all 0.16s ease;
+    white-space: nowrap;
   }
 
   .ach-mob-tab.is-active {

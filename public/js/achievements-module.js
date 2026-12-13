@@ -10,11 +10,14 @@
   const state = {
     initialized: false,
     loading: false,
-    activeTab: 'list', // 'list' | 'leaderboard'
+    activeTab: 'list', // 'list' | 'leaderboard' | 'coaches'
     academicYearId: '',
+    page: 1,
+    pageSize: 10,
     filters: {
       class_id: '',
       student_id: '',
+      coach_teacher_id: '',
       category: '',
       level: '',
       search: ''
@@ -25,6 +28,19 @@
     certPreviewUrl: null,
     pendingOpenOpts: null
   };
+
+  function getInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'S';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function formatShortNis(nis) {
+    const raw = String(nis || '').trim();
+    if (!raw) return '';
+    return raw.length > 8 ? `NIS ...${raw.slice(-5)}` : `NIS ${raw}`;
+  }
 
   function esc(val) {
     if (val === null || val === undefined) return '';
@@ -96,6 +112,7 @@
         academic_year_id: state.academicYearId || '',
         class_id: state.filters.class_id || '',
         student_id: state.filters.student_id || '',
+        coach_teacher_id: state.filters.coach_teacher_id || '',
         category: state.filters.category || '',
         level: state.filters.level || '',
         search: state.filters.search || ''
@@ -119,7 +136,7 @@
 
   function applyOpenOpts(opts) {
     if (!opts || typeof opts !== 'object') return;
-    if (opts.tab === 'leaderboard' || opts.tab === 'list') {
+    if (opts.tab === 'leaderboard' || opts.tab === 'coaches' || opts.tab === 'list') {
       state.activeTab = opts.tab;
       renderAll();
     }
@@ -129,6 +146,7 @@
     }
     if (opts.studentId && state.filters.student_id !== opts.studentId) {
       state.filters.student_id = opts.studentId;
+      state.page = 1;
       loadOverview();
     }
   }
@@ -211,39 +229,51 @@
 
     populateFilters();
 
-    // Active tab sync
-    const isList = state.activeTab !== 'leaderboard';
+    // Active tab sync ('list' | 'leaderboard' | 'coaches')
+    const curTab = (state.activeTab === 'leaderboard' || state.activeTab === 'coaches') ? state.activeTab : 'list';
     document.querySelectorAll('#achievementsContent [data-ach-tab]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.getAttribute('data-ach-tab') === (isList ? 'list' : 'leaderboard'));
+      btn.classList.toggle('is-active', btn.getAttribute('data-ach-tab') === curTab);
     });
 
     const dtListPanel = document.getElementById('achDesktopListPanel');
     const dtLbPanel = document.getElementById('achDesktopLeaderboardPanel');
-    if (dtListPanel) dtListPanel.style.display = isList ? 'block' : 'none';
-    if (dtLbPanel) dtLbPanel.style.display = isList ? 'none' : 'block';
+    const dtCoachPanel = document.getElementById('achDesktopCoachPanel');
+    if (dtListPanel) dtListPanel.style.display = curTab === 'list' ? 'block' : 'none';
+    if (dtLbPanel) dtLbPanel.style.display = curTab === 'leaderboard' ? 'block' : 'none';
+    if (dtCoachPanel) dtCoachPanel.style.display = curTab === 'coaches' ? 'block' : 'none';
 
     const mobListPanel = document.getElementById('achMobListPanel');
     const mobLbPanel = document.getElementById('achMobLeaderboardPanel');
-    if (mobListPanel) mobListPanel.style.display = isList ? 'block' : 'none';
-    if (mobLbPanel) mobLbPanel.style.display = isList ? 'none' : 'block';
+    const mobCoachPanel = document.getElementById('achMobCoachPanel');
+    if (mobListPanel) mobListPanel.style.display = curTab === 'list' ? 'block' : 'none';
+    if (mobLbPanel) mobLbPanel.style.display = curTab === 'leaderboard' ? 'block' : 'none';
+    if (mobCoachPanel) mobCoachPanel.style.display = curTab === 'coaches' ? 'block' : 'none';
 
-    const clearStudentChip = document.getElementById('achStudentFilterBanner');
-    if (clearStudentChip) {
-      if (state.filters.student_id) {
-        const stObj = (ov.students || []).find((s) => s.student_id === state.filters.student_id);
-        const stName = stObj ? stObj.name : state.filters.student_id;
-        clearStudentChip.style.display = 'flex';
-        clearStudentChip.innerHTML =
-          `<span>Menampilkan prestasi khusus: <strong>${esc(stName)}</strong></span>` +
+    const clearBanner = document.getElementById('achStudentFilterBanner');
+    if (clearBanner) {
+      if (state.filters.student_id || state.filters.coach_teacher_id) {
+        const parts = [];
+        if (state.filters.student_id) {
+          const stObj = (ov.students || []).find((s) => s.student_id === state.filters.student_id);
+          parts.push(`Siswa: <strong>${esc(stObj ? stObj.name : state.filters.student_id)}</strong>`);
+        }
+        if (state.filters.coach_teacher_id) {
+          const tObj = (ov.teachers || []).find((t) => t.teacher_id === state.filters.coach_teacher_id);
+          parts.push(`Pembimbing: <strong>${esc(tObj ? tObj.name : state.filters.coach_teacher_id)}</strong>`);
+        }
+        clearBanner.style.display = 'flex';
+        clearBanner.innerHTML =
+          `<span>Filter aktif (${parts.join(' &bull; ')})</span>` +
           `<button type="button" class="ach-btn ach-btn--compact" data-ach-clear-student="1">Tampilkan Semua</button>`;
       } else {
-        clearStudentChip.style.display = 'none';
+        clearBanner.style.display = 'none';
       }
     }
 
     renderKpis();
-    renderDesktopListAndSide();
+    renderDesktopList();
     renderDesktopLeaderboard();
+    renderCoachTab();
     renderMobileViews();
   }
 
@@ -273,47 +303,85 @@
     if (mHigh) mHigh.textContent = String(s.high_level_count || 0);
   }
 
-  function renderDesktopListAndSide() {
+  function renderDesktopList() {
     const ov = state.overview || {};
     const items = ov.items || [];
     const canManage = Boolean(ov.viewer && ov.viewer.can_manage);
     const tbody = document.getElementById('achTableBody');
     const countLbl = document.getElementById('achListCountLabel');
+    const counterEl = document.getElementById('achListCounter');
+    const pagEl = document.getElementById('achListPagination');
 
-    if (countLbl) countLbl.textContent = `${items.length} catatan`;
+    const total = items.length;
+    const pageSize = state.pageSize || 10;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+    const startIdx = (state.page - 1) * pageSize;
+    const pageItems = items.slice(startIdx, startIdx + pageSize);
+
+    if (countLbl) countLbl.textContent = `${total} catatan`;
+    if (counterEl) {
+      counterEl.textContent = total === 0
+        ? 'Menampilkan 0\u20130 dari 0 catatan'
+        : `Menampilkan ${startIdx + 1}\u2013${Math.min(startIdx + pageItems.length, total)} dari ${total} catatan`;
+    }
+
+    if (pagEl) {
+      if (totalPages <= 1) {
+        pagEl.innerHTML = '';
+      } else {
+        let pHtml = `<button type="button" class="ach-page-btn" data-ach-page="${state.page - 1}"${state.page <= 1 ? ' disabled' : ''}>&lsaquo; Sebelumnya</button>`;
+        for (let p = 1; p <= totalPages; p++) {
+          pHtml += `<button type="button" class="ach-page-btn${p === state.page ? ' is-active' : ''}" data-ach-page="${p}">${p}</button>`;
+        }
+        pHtml += `<button type="button" class="ach-page-btn" data-ach-page="${state.page + 1}"${state.page >= totalPages ? ' disabled' : ''}>Berikutnya &rsaquo;</button>`;
+        pagEl.innerHTML = pHtml;
+      }
+    }
 
     if (tbody) {
-      if (items.length === 0) {
+      if (pageItems.length === 0) {
         tbody.innerHTML =
-          `<tr><td colspan="6"><div class="ach-empty-box">` +
+          `<tr><td colspan="7"><div class="ach-empty-box">` +
             `<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/></svg>` +
             `<div><strong>Belum ada catatan prestasi</strong></div>` +
             `<div style="font-size:12px;">${canManage ? 'Klik tombol "+ Catat Prestasi" untuk menambahkan capaian siswa.' : 'Belum ada catatan prestasi pada filter ini.'}</div>` +
           `</div></td></tr>`;
       } else {
-        tbody.innerHTML = items.map((it) => {
+        tbody.innerHTML = pageItems.map((it, i) => {
+          const rowNo = startIdx + i + 1;
+          const shortNis = formatShortNis(it.student_nis);
           const certBtn = it.has_certificate
-            ? `<button type="button" class="ach-icon-btn" title="Lihat Sertifikat / Piagam" data-ach-preview-cert="${esc(it.achievement_id)}">` +
+            ? `<button type="button" class="ach-pill-btn is-cert" title="Lihat Sertifikat / Piagam" data-ach-preview-cert="${esc(it.achievement_id)}">` +
                 `<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>` +
+                `<span>Sertifikat</span>` +
               `</button>`
             : '';
-          const printCertBtn = `<button type="button" class="ach-icon-btn ach-btn-print-cert" title="Cetak Surat Keterangan Prestasi" data-ach-print-single="${esc(it.achievement_id)}">` +
+          const printCertBtn = `<button type="button" class="ach-pill-btn is-print ach-btn-print-cert" title="Cetak Surat Keterangan Prestasi" data-ach-print-single="${esc(it.achievement_id)}">` +
             `<svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>` +
+            `<span>Cetak</span>` +
           `</button>`;
           const editBtns = canManage
-            ? `<button type="button" class="ach-icon-btn" title="Edit Prestasi" data-ach-edit="${esc(it.achievement_id)}">` +
+            ? `<button type="button" class="ach-pill-btn is-edit" title="Edit Prestasi" data-ach-edit="${esc(it.achievement_id)}">` +
                 `<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>` +
+                `<span>Edit</span>` +
               `</button>` +
-              `<button type="button" class="ach-icon-btn is-danger" title="Hapus Prestasi" data-ach-delete="${esc(it.achievement_id)}">` +
+              `<button type="button" class="ach-pill-btn is-delete" title="Hapus Prestasi" data-ach-delete="${esc(it.achievement_id)}">` +
                 `<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>` +
+                `<span>Hapus</span>` +
               `</button>`
             : '';
 
           return `<tr>` +
+            `<td style="text-align:center;font-weight:700;color:#64748b;">${rowNo}</td>` +
             `<td>` +
-              `<div class="ach-stu-cell">` +
-                `<button type="button" class="ach-stu-name-btn" data-ach-filter-student="${esc(it.student_id)}">${esc(it.student_name)}</button>` +
-                `<span class="ach-stu-meta">${esc(it.class_name)}${it.student_nis ? ' &bull; NIS ' + esc(it.student_nis) : ''}</span>` +
+              `<div class="ach-stu-flex">` +
+                `<div class="ach-stu-avatar" aria-hidden="true">${esc(getInitials(it.student_name))}</div>` +
+                `<div class="ach-stu-cell">` +
+                  `<button type="button" class="ach-stu-name-btn" data-ach-filter-student="${esc(it.student_id)}">${esc(it.student_name)}</button>` +
+                  `<span class="ach-stu-meta">${esc(it.class_name)}${shortNis ? ' &bull; ' + esc(shortNis) : ''}</span>` +
+                `</div>` +
               `</div>` +
             `</td>` +
             `<td>` +
@@ -330,45 +398,58 @@
         }).join('');
       }
     }
+  }
 
-    // Side Hall of Fame Top 3
-    const sideTop = document.getElementById('achSideTopHost');
-    if (sideTop) {
-      const top3 = (ov.leaderboard || []).slice(0, 3);
-      if (top3.length === 0) {
-        sideTop.innerHTML = `<div style="font-size:12.5px;color:#64748b;text-align:center;padding:10px 0;">Belum ada data peringkat siswa.</div>`;
+  function renderCoachTab() {
+    const ov = state.overview || {};
+    const coaches = ov.coach_leaderboard || [];
+    const tbody = document.getElementById('achCoachTableBody');
+    const mobHost = document.getElementById('achMobCoachHost');
+
+    if (tbody) {
+      if (coaches.length === 0) {
+        tbody.innerHTML =
+          `<tr><td colspan="5"><div class="ach-empty-box">` +
+            `<div><strong>Belum ada guru pembimbing tercatat</strong></div>` +
+            `<div style="font-size:12px;">Isi kolom Guru Pembimbing saat mencatat prestasi untuk melihat rekap pembimbing di sini.</div>` +
+          `</div></td></tr>`;
       } else {
-        sideTop.innerHTML = top3.map((row) => {
-          const medalCls = row.rank <= 3 ? `rank-${row.rank}` : 'rank-other';
-          return `<div class="ach-top-item" data-ach-filter-student="${esc(row.student_id)}">` +
-            `<div class="ach-top-medal ${medalCls}">#${row.rank}</div>` +
-            `<div class="ach-top-info">` +
-              `<div class="ach-top-name">${esc(row.student_name)}</div>` +
-              `<div class="ach-top-sub">${esc(row.class_name)} &bull; Tertinggi: ${esc(row.highest_level_label)}</div>` +
-            `</div>` +
-            `<div class="ach-top-count">${row.total_achievements} Prestasi</div>` +
-          `</div>`;
-        }).join('');
+        tbody.innerHTML = coaches.map((c, idx) =>
+          `<tr>` +
+            `<td style="text-align:center;font-weight:800;color:#64748b;">#${idx + 1}</td>` +
+            `<td>` +
+              `<div class="ach-stu-flex">` +
+                `<div class="ach-stu-avatar" aria-hidden="true">${esc(getInitials(c.coach_teacher_name))}</div>` +
+                `<div style="font-weight:700;color:#0f172a;">${esc(c.coach_teacher_name)}</div>` +
+              `</div>` +
+            `</td>` +
+            `<td><span class="ach-count-pill">${c.total_guided} Binaan</span></td>` +
+            `<td><span class="ach-badge ach-badge--gold">${esc(c.highest_level_label)}</span></td>` +
+            `<td style="text-align:right;">` +
+              `<button type="button" class="ach-pill-btn is-edit" data-ach-filter-coach="${esc(c.coach_teacher_id)}">Lihat Prestasi &rarr;</button>` +
+            `</td>` +
+          `</tr>`
+        ).join('');
       }
     }
 
-    // Side Coach leaderboard
-    const coachHost = document.getElementById('achSideCoachHost');
-    if (coachHost) {
-      const coaches = (ov.coach_leaderboard || []).slice(0, 4);
+    if (mobHost) {
       if (coaches.length === 0) {
-        coachHost.innerHTML = `<div style="font-size:12px;color:#64748b;">Belum ada guru pembimbing tercatat.</div>`;
+        mobHost.innerHTML = `<div class="ach-card"><div class="ach-empty-box"><div><strong>Belum ada guru pembimbing</strong></div></div></div>`;
       } else {
-        coachHost.innerHTML = coaches.map((c, idx) =>
-          `<div class="ach-top-item" style="cursor:default;">` +
-            `<div class="ach-top-medal rank-other">${idx + 1}</div>` +
-            `<div class="ach-top-info">` +
-              `<div class="ach-top-name">${esc(c.coach_teacher_name)}</div>` +
-              `<div class="ach-top-sub">Tertinggi: ${esc(c.highest_level_label)}</div>` +
-            `</div>` +
-            `<div class="ach-top-count">${c.total_guided} Binaan</div>` +
-          `</div>`
-        ).join('');
+        mobHost.innerHTML =
+          `<div class="ach-card"><div class="ach-top-list">` +
+            coaches.map((c, idx) =>
+              `<div class="ach-top-item" data-ach-filter-coach="${esc(c.coach_teacher_id)}">` +
+                `<div class="ach-top-medal ${idx < 3 ? 'rank-' + (idx + 1) : 'rank-other'}">#${idx + 1}</div>` +
+                `<div class="ach-top-info">` +
+                  `<div class="ach-top-name">${esc(c.coach_teacher_name)}</div>` +
+                  `<div class="ach-top-sub">Tertinggi: ${esc(c.highest_level_label)}</div>` +
+                `</div>` +
+                `<div class="ach-top-count">${c.total_guided} Binaan</div>` +
+              `</div>`
+            ).join('') +
+          `</div></div>`;
       }
     }
   }
@@ -705,7 +786,7 @@
     } finally {
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Simpan Prestasi';
+        saveBtn.textContent = 'Simpan';
       }
     }
   }
@@ -969,14 +1050,26 @@
     root.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-ach-tab]');
       if (tabBtn) {
-        state.activeTab = tabBtn.getAttribute('data-ach-tab') === 'leaderboard' ? 'leaderboard' : 'list';
+        const nextTab = tabBtn.getAttribute('data-ach-tab');
+        state.activeTab = (nextTab === 'leaderboard' || nextTab === 'coaches') ? nextTab : 'list';
         renderAll();
+        return;
+      }
+
+      const pageBtn = e.target.closest('[data-ach-page]');
+      if (pageBtn && !pageBtn.disabled) {
+        const nextP = parseInt(pageBtn.getAttribute('data-ach-page'), 10);
+        if (Number.isFinite(nextP) && nextP >= 1) {
+          state.page = nextP;
+          renderDesktopList();
+        }
         return;
       }
 
       const mobCatBtn = e.target.closest('[data-ach-mob-cat]');
       if (mobCatBtn) {
         state.filters.category = mobCatBtn.getAttribute('data-ach-mob-cat') || '';
+        state.page = 1;
         loadOverview();
         return;
       }
@@ -984,6 +1077,8 @@
       const clearStu = e.target.closest('[data-ach-clear-student]');
       if (clearStu) {
         state.filters.student_id = '';
+        state.filters.coach_teacher_id = '';
+        state.page = 1;
         loadOverview();
         return;
       }
@@ -992,6 +1087,16 @@
       if (stuBtn) {
         state.filters.student_id = stuBtn.getAttribute('data-ach-filter-student') || '';
         state.activeTab = 'list';
+        state.page = 1;
+        loadOverview();
+        return;
+      }
+
+      const coachFilterBtn = e.target.closest('[data-ach-filter-coach]');
+      if (coachFilterBtn) {
+        state.filters.coach_teacher_id = coachFilterBtn.getAttribute('data-ach-filter-coach') || '';
+        state.activeTab = 'list';
+        state.page = 1;
         loadOverview();
         return;
       }
@@ -1000,6 +1105,7 @@
       if (clsBtn) {
         state.filters.class_id = clsBtn.getAttribute('data-ach-filter-class') || '';
         state.activeTab = 'list';
+        state.page = 1;
         loadOverview();
         return;
       }
@@ -1041,6 +1147,7 @@
         } else {
           state.filters[key] = el.value;
         }
+        state.page = 1;
         if (immediate) {
           loadOverview();
         } else {
