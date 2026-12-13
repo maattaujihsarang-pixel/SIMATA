@@ -3375,8 +3375,8 @@
             '<h4 class="grd-card-heading" style="margin-bottom:2px;">Catatan Wali Kelas</h4>' +
             noteCardHtml +
           '</div>' +
-          buildKhsAchievementsCardHtml(khs.achievements || [], !readOnlyParentView, st.student_id) +
         '</div>' +
+        buildKhsAchievementsCardHtml(khs.achievements || [], !readOnlyParentView, st.student_id) +
       '</div>';
 
     renderKhsTableRows();

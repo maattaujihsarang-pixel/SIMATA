@@ -67,9 +67,25 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESTASI-003` — Sejajarkan Kolom Rapor & Longgarkan Card Prestasi Siswa
+- **Tanggal**: 2026-12-13
+- **Tag Cache Aset**: `?v=smt011`
+- **Ringkasan**:
+  - Memindahkan card **Prestasi Siswa** (`.grd-khs-ach-card`) menjadi baris penuh (`grid-column: 1 / -1`) di bawah kedua kolom Rapor desktop sehingga panel kanan kembali berisi 3 card seimbang dan kolom kiri–kanan sejajar penuh (`align-items: stretch` + `.grd-khs-note-card` / `.grd-khs-table-wrap` fleksibel).
+  - Menambah ruang padding dan tata letak grid multi-kolom (`.grd-khs-ach-list`) agar daftar prestasi lebih lega dan proporsional.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/grades.css`
+  - `public/js/grades-module.js`
+  - `backend/tests/test_smt_prestasi_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESTASI-002` — Rapihkan Card Prestasi di Rapor & Hapus Pintasan Dashboard/Laporan
 - **Tanggal**: 2026-12-13
 - **Tag Cache Aset**: `?v=smt010`
+- **Commit**: `6008e46`
 - **Ringkasan**:
   - Merapikan card **Prestasi Siswa** di menu Rapor (Desktop, Mobile, & Cetak A4) via `.grd-khs-ach-card` + pencegahan duplikasi teks peringkat ketika judul lomba sudah diawali peringkat (mis. `Juara 1 ...`).
   - Menghapus tombol pintasan **Prestasi Siswa** dari blok **Akses Cepat** Dashboard utama dan tombol **Rekap Prestasi** dari header menu **Laporan Akademik** (kartu **Sorotan Prestasi Siswa** di Dashboard tetap dipertahankan).

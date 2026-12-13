@@ -2322,8 +2322,12 @@
 .grd-khs-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.92fr) minmax(290px, 1fr);
-  gap: 14px;
-  align-items: start;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.grd-khs-report-card .grd-khs-table-wrap {
+  flex: 1;
 }
 
 .grd-khs-report-card {
@@ -2477,7 +2481,8 @@
 .grd-khs-side-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  height: 100%;
 }
 
 .grd-att-card,
@@ -2489,6 +2494,7 @@
 .grd-khs-note-card {
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 
 .grd-khs-note-subtext {
@@ -2501,6 +2507,7 @@
 .grd-khs-note-textarea {
   width: 100%;
   min-height: 108px;
+  flex: 1;
   padding: 11px 13px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -2531,6 +2538,7 @@
   font-size: 13px;
   color: #14532d;
   line-height: 1.55;
+  flex: 1;
 }
 
 .grd-att-body {
@@ -5059,25 +5067,27 @@ dialog.grd-mob-sheet {
 }
 
 /* ============================================================================
- * KHS / RAPOR: PRESTASI SISWA CARD (SMT-PRESTASI-002)
+ * KHS / RAPOR: PRESTASI SISWA CARD (SMT-PRESTASI-002 / SMT-PRESTASI-003)
  * ============================================================================ */
 .grd-khs-ach-card {
+  grid-column: 1 / -1;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 .grd-khs-ach-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
 .grd-khs-ach-title-wrap {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -5085,27 +5095,27 @@ dialog.grd-mob-sheet {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 7px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: 999px;
   background: #ecfdf5;
   color: #166534;
   border: 1px solid #a7f3d0;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
 }
 
 .grd-khs-ach-add-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 11px;
+  gap: 5px;
+  padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid #166534;
   background: #ffffff;
   color: #166534;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -5117,52 +5127,56 @@ dialog.grd-mob-sheet {
 }
 
 .grd-khs-ach-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 185px;
-  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
 }
 
 .grd-khs-ach-item {
-  padding: 9px 11px;
-  border-radius: 10px;
+  padding: 12px 15px;
+  border-radius: 12px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid #d97706;
+  border-left: 3.5px solid #d97706;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
 }
 
 .grd-khs-ach-item-title {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: #0f172a;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .grd-khs-ach-item-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  gap: 6px;
+  font-size: 11.5px;
   color: #64748b;
 }
 
 .grd-khs-ach-lvl {
   display: inline-block;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #fef3c7;
   color: #92400e;
   font-weight: 700;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .grd-khs-ach-empty {
-  font-size: 12px;
+  font-size: 12.5px;
   color: #64748b;
-  padding: 2px 0;
+  padding: 4px 0;
+}
+
+@media (max-width: 768px) {
+  .grd-khs-ach-list {
+    grid-template-columns: 1fr;
+  }
 }
