@@ -600,7 +600,25 @@
   padding: 3px 9px;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
   align-self: flex-start;
+}
+
+.cal-kbm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }
 
 .cal-detail-actions {
@@ -792,6 +810,11 @@
   vertical-align: middle;
 }
 
+.cal-table td.cal-col-nowrap,
+.cal-table th.cal-col-nowrap {
+  white-space: nowrap;
+}
+
 .cal-cat-badge {
   display: inline-flex;
   align-items: center;
@@ -800,6 +823,9 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cal-cat-badge--LIBUR { background: #fee2e2; color: #b91c1c; }

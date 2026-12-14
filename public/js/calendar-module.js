@@ -598,9 +598,10 @@
         const dateRange = ev.start_date === ev.end_date
           ? formatDateIdShort(ev.start_date)
           : `${formatDateIdShort(ev.start_date)} – ${formatDateIdShort(ev.end_date)}`;
+        const shortCat = (CATEGORY_META[ev.category] || {}).short || ev.category;
         const kbmText = ev.disables_kbm
-          ? `<span class="cal-sync-badge">Non-KBM • Auto-Alpa Nonaktif</span>`
-          : `<span style="font-size:12px;color:#475569;">KBM Berjalan</span>`;
+          ? `<span class="cal-sync-badge" title="KBM &amp; Auto-Alpa Guru otomatis nonaktif">Non-KBM</span>`
+          : `<span class="cal-kbm-badge">KBM Aktif</span>`;
         const actions = state.canManage && !ev.is_overlay
           ? `<div style="display:flex;gap:6px;">
                <button type="button" class="cal-mini-btn" data-cal-edit="${esc(ev.event_id)}">Edit</button>
@@ -610,18 +611,18 @@
 
         return `
           <tr>
-            <td style="white-space:nowrap;font-weight:600;">${esc(dateRange)}</td>
+            <td class="cal-col-nowrap" style="font-weight:600;">${esc(dateRange)}</td>
             <td>
               <div style="font-weight:700;color:#0f172a;">${esc(ev.title)}</div>
               ${ev.description ? `<div style="font-size:12px;color:#64748b;margin-top:2px;">${esc(ev.description)}</div>` : ''}
             </td>
-            <td><span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc(ev.category_label || ev.category)}</span></td>
+            <td class="cal-col-nowrap"><span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}" title="${esc(ev.category_label || ev.category)}">${esc(shortCat)}</span></td>
             <td style="font-size:12px;color:#475569;">
               ${ev.start_time ? `${esc(ev.start_time)}${ev.end_time ? `–${esc(ev.end_time)}` : ''} WIB` : 'Seharian'}
               ${ev.location ? `<br>${esc(ev.location)}` : ''}
             </td>
-            <td>${kbmText}</td>
-            <td>${actions}</td>
+            <td class="cal-col-nowrap">${kbmText}</td>
+            <td class="cal-col-nowrap">${actions}</td>
           </tr>
         `;
       })

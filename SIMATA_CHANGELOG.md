@@ -67,9 +67,24 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-003` — Pill Kategori & Status KBM 1 Baris Rapi di Tabel Daftar Agenda
+- **Tanggal**: 2026-12-14
+- **Tag Cache Aset**: `?v=smt020` (`calendar.css`, `calendar-module.js`)
+- **Ringkasan**:
+  - Menambahkan `white-space: nowrap`, `line-height: 1.25`, `.cal-kbm-badge`, serta `.cal-col-nowrap` pada kolom `Tanggal`, `Kategori`, `Status KBM`, dan `Aksi` tabel *Daftar Agenda* di [calendar.css](file:///d:/PROJECT/SIMATA/public/css/calendar.css) dan [calendar-module.js](file:///d:/PROJECT/SIMATA/public/js/calendar-module.js) sehingga pill/highlight tidak lagi bertumpuk 2 baris.
+- **File Terkait**:
+  - `public/css/calendar.css`
+  - `public/js/calendar-module.js`
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_kalender_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-KALENDER-002` — Polish UI Kalender Akademik, Modal Hapus & Toast SIMATA, Hapus Template Libur, & Reset Default
 - **Tanggal**: 2026-12-14
 - **Tag Cache Aset**: `?v=smt019` (`calendar.css`, `calendar-module.js`)
+- **Commit**: `9d97776`
 - **Ringkasan**:
   - Menghapus tombol `Template Libur` (`#calTemplateBtn`) dan membersihkan teks ikon ganda `+ +` pada tombol `Tambah Agenda` di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html).
   - Mengganti dialog native `window.confirm` / `window.alert` dengan modal konfirmasi hapus khas SIMATA (`#calDeleteConfirmModal`) serta toast loading/hasil khas SIMATA (`showToast('loading'|'success'|'error', ...)`) di [calendar-module.js](file:///d:/PROJECT/SIMATA/public/js/calendar-module.js).
