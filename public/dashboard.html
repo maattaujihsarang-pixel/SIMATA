@@ -817,7 +817,7 @@ html, body {
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt016">
-  <link rel="stylesheet" href="/css/achievements.css?v=smt017">
+  <link rel="stylesheet" href="/css/achievements.css?v=smt014">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -22928,87 +22928,154 @@ function renderPreviewStudentMonthlyPerStudent(data) {
 }
 
 // ==========================================
-// 4. SISWA BULANAN PER KELAS (REKAP PER HARI)
+// 4. SISWA BULANAN PER KELAS (MATRIKS BUKU ABSENSI SISWA — SMT-PRESENSI-002)
 // ==========================================
+function resolveStudentDailyMatrixStatus(periodRecords) {
+    if (!Array.isArray(periodRecords) || periodRecords.length === 0) return '';
+    let h = 0, i = 0, s = 0, a = 0;
+    periodRecords.forEach(function(rec) {
+        const st = String((rec && rec.status) || '').trim();
+        if (st === 'Hadir') h++;
+        else if (st === 'Sakit') s++;
+        else if (st === 'Izin') i++;
+        else if (st === 'Alpa') a++;
+    });
+    if (h > 0) return 'H';
+    if (s > 0 && s >= i && (a === 0 || s >= a)) return 'S';
+    if (i > 0 && (a === 0 || i >= a)) return 'I';
+    if (a > 0) return 'A';
+    return '';
+}
+
 function loadReportStudentMonthlyPerClass(month, year, classId) {
+    const cleanMonth = String(month).padStart(2, '0');
+    const cleanYear = String(year);
+    const prefix = cleanYear + '-' + cleanMonth;
+
     simataClient.withSuccessHandler(function(res) {
         hideReportingLoading();
-        if (!res || !res.success) {
-            showReportingError('Gagal memuat presensi bulanan kelas.');
-            return;
-        }
-        const attendances = (res.attendances || []).filter(function(a) {
-            return a.date && a.date.startsWith(year + '-' + month);
-        });
-
-        const daysInMonth = new Date(parseInt(year, 10), parseInt(month, 10), 0).getDate();
-        const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-        const className = (attendanceClassLookup && attendanceClassLookup[classId]) || classId || 'Kelas Terpilih';
-
-        const dayRows = [];
-        let totalHadir = 0, totalIzin = 0, totalSakit = 0, totalAlpa = 0;
-
-        for (let d = 1; d <= daysInMonth; d++) {
-            const dateStr = year + '-' + month + '-' + String(d).padStart(2, '0');
-            const dayOfWeek = new Date(parseInt(year, 10), parseInt(month, 10) - 1, d).getDay();
-            const dayName = dayNames[dayOfWeek];
-
-            const dayAtts = attendances.filter(function(a) { return a.date === dateStr; });
-            
-            // Count unique students per status on that day
-            const studentStatusMap = {};
-            dayAtts.forEach(function(a) {
-                if (!studentStatusMap[a.studentId]) {
-                    studentStatusMap[a.studentId] = a.status;
-                }
-            });
-
-            let h = 0, i = 0, s = 0, a = 0;
-            Object.keys(studentStatusMap).forEach(function(sId) {
-                const st = studentStatusMap[sId];
-                if (st === 'Hadir') h++;
-                else if (st === 'Izin') i++;
-                else if (st === 'Sakit') s++;
-                else if (st === 'Alpa') a++;
-            });
-
-            const dayTotal = h + i + s + a;
-            totalHadir += h;
-            totalIzin += i;
-            totalSakit += s;
-            totalAlpa += a;
-
-            dayRows.push({
-                dayNum: d,
-                dateStr: dateStr,
-                dayName: dayName,
-                isFriday: dayOfWeek === 5,
-                isSunday: false,
-                hadir: h,
-                izin: i,
-                sakit: s,
-                alpa: a,
-                total: dayTotal
-            });
-        }
-
-        rptState.lastResult = {
-            mode: 'SISWA_BULANAN_KELAS',
-            month: month,
-            year: year,
-            classId: classId,
-            className: className,
-            dayRows: dayRows,
-            grandTotals: {
-                hadir: totalHadir,
-                izin: totalIzin,
-                sakit: totalSakit,
-                alpa: totalAlpa,
-                total: totalHadir + totalIzin + totalSakit + totalAlpa
+        try {
+            if (!res || !res.success) {
+                showReportingError('Gagal memuat presensi bulanan kelas.');
+                return;
             }
-        };
+            const attendances = (res.attendances || []).filter(function(a) {
+                return a.date && String(a.date).substring(0, 7) === prefix;
+            });
 
-        renderPreviewStudentMonthlyPerClass(rptState.lastResult);
+            const daysInMonth = new Date(parseInt(cleanYear, 10), parseInt(cleanMonth, 10), 0).getDate();
+            const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const clsObj = (rptState.classesMaster || []).find(function(c) {
+                return String(c.classId) === String(classId);
+            });
+            const className = (clsObj && clsObj.className) || (attendanceClassLookup && attendanceClassLookup[classId]) || classId || 'Kelas Terpilih';
+            const academicYear = (clsObj && (clsObj.academicYear || clsObj.academic_year_id)) || '2026/2027';
+
+            const daysMeta = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = cleanYear + '-' + cleanMonth + '-' + String(d).padStart(2, '0');
+                const dow = new Date(parseInt(cleanYear, 10), parseInt(cleanMonth, 10) - 1, d).getDay();
+                daysMeta.push({
+                    dayNum: d,
+                    dateStr: dateStr,
+                    dayName: dayNames[dow],
+                    isFriday: dow === 5
+                });
+            }
+
+            // Group attendance records by studentId -> dateStr -> records[]
+            const attByStudentDate = {};
+            attendances.forEach(function(a) {
+                const sid = String(a.studentId || a.student_id || '');
+                const dKey = String(a.date || '').substring(0, 10);
+                if (!sid || !dKey) return;
+                if (!attByStudentDate[sid]) attByStudentDate[sid] = {};
+                if (!attByStudentDate[sid][dKey]) attByStudentDate[sid][dKey] = [];
+                attByStudentDate[sid][dKey].push(a);
+            });
+
+            // Collect all students in this class (from master + any student present in logs)
+            const studentMap = {};
+            (rptState.studentsMaster || []).forEach(function(s) {
+                if (String(s.classId) !== String(classId)) return;
+                const sid = String(s.studentId || s.student_id || '');
+                if (!sid) return;
+                studentMap[sid] = {
+                    studentId: sid,
+                    name: s.name || sid,
+                    nis: s.nis || '-'
+                };
+            });
+            attendances.forEach(function(a) {
+                const sid = String(a.studentId || a.student_id || '');
+                if (!sid || studentMap[sid]) return;
+                const lu = attendanceStudentLookup && attendanceStudentLookup[sid];
+                studentMap[sid] = {
+                    studentId: sid,
+                    name: (lu && lu.name) || a.studentName || a.student_name || sid,
+                    nis: (lu && lu.nis) || '-'
+                };
+            });
+
+            const sortedStudents = Object.values(studentMap).sort(function(a, b) {
+                return String(a.name || '').localeCompare(String(b.name || ''), 'id');
+            });
+
+            let gH = 0, gS = 0, gI = 0, gA = 0;
+            const studentRows = sortedStudents.map(function(st) {
+                const dateMap = attByStudentDate[st.studentId] || {};
+                const days = {};
+                let h = 0, s = 0, i = 0, a = 0;
+                daysMeta.forEach(function(dm) {
+                    const code = resolveStudentDailyMatrixStatus(dateMap[dm.dateStr]);
+                    days[dm.dayNum] = code;
+                    if (code === 'H') h++;
+                    else if (code === 'S') s++;
+                    else if (code === 'I') i++;
+                    else if (code === 'A') a++;
+                });
+                gH += h; gS += s; gI += i; gA += a;
+                return {
+                    studentId: st.studentId,
+                    name: st.name,
+                    nis: st.nis,
+                    days: days,
+                    h: h,
+                    s: s,
+                    i: i,
+                    a: a
+                };
+            });
+
+            rptState.lastResult = {
+                mode: 'SISWA_BULANAN_KELAS',
+                month: cleanMonth,
+                year: cleanYear,
+                classId: classId,
+                className: className,
+                academicYear: academicYear,
+                daysInMonth: daysInMonth,
+                daysMeta: daysMeta,
+                studentRows: studentRows,
+                grandTotals: {
+                    studentCount: studentRows.length,
+                    h: gH,
+                    s: gS,
+                    i: gI,
+                    a: gA,
+                    hadir: gH,
+                    sakit: gS,
+                    izin: gI,
+                    alpa: gA,
+                    total: gH + gS + gI + gA
+                }
+            };
+
+            renderPreviewStudentMonthlyPerClass(rptState.lastResult);
+        } catch (err) {
+            console.error('Error in loadReportStudentMonthlyPerClass:', err);
+            showReportingError('Terjadi kesalahan saat menyusun matriks bulanan kelas: ' + err.message);
+        }
     }).withFailureHandler(function() {
         hideReportingLoading();
         showReportingError('Gagal menghubungi server untuk memuat presensi kelas.');
@@ -23018,64 +23085,180 @@ function loadReportStudentMonthlyPerClass(month, year, classId) {
 function renderPreviewStudentMonthlyPerClass(data) {
     const monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     const monthLabel = monthNames[parseInt(data.month, 10)] + ' ' + data.year;
+    const daysMeta = data.daysMeta || [];
+    const daysInMonth = data.daysInMonth || daysMeta.length || 31;
+    const studentRows = data.studentRows || [];
+    const gt = data.grandTotals || { studentCount: 0, h: 0, s: 0, i: 0, a: 0, total: 0 };
 
-    let rowsHtml = '';
-    data.dayRows.forEach(function(d) {
-        const rowBg = d.isFriday ? 'background:#fef2f2;' : '';
-        rowsHtml += 
-          '<tr style="' + rowBg + 'border-bottom:1px solid #f1f5f9;">' +
-            '<td style="padding:9px 12px;text-align:center;">' + d.dayNum + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;">' + escapeHtml(d.dateStr) + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;' + (d.isFriday ? 'color:#ef4444;font-weight:700;' : '') + '">' + escapeHtml(d.dayName) + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;font-weight:700;color:#15803d;">' + d.hadir + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;font-weight:700;color:#1d4ed8;">' + d.izin + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;font-weight:700;color:#b45309;">' + d.sakit + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;font-weight:700;color:#b91c1c;">' + d.alpa + '</td>' +
-            '<td style="padding:9px 12px;text-align:center;font-weight:700;">' + d.total + '</td>' +
-          '</tr>';
+    let dayHeaderHtml = '';
+    daysMeta.forEach(function(dm) {
+        const friStyle = dm.isFriday
+            ? 'background:#fef2f2;color:#dc2626;font-weight:800;'
+            : 'background:#f8fafc;color:#334155;';
+        dayHeaderHtml += '<th style="padding:6px 2px;text-align:center;min-width:26px;width:26px;font-size:11.5px;border:1px solid #e2e8f0;' + friStyle + '" title="' + escapeAttr(dm.dayName + ', ' + dm.dateStr) + '">' + dm.dayNum + '</th>';
     });
 
-    const gt = data.grandTotals;
-    let html = 
-      '<div class="rpt-table-header-block">' +
+    let rowsHtml = '';
+    if (studentRows.length === 0) {
+        rowsHtml = '<tr><td colspan="' + (2 + daysInMonth + 4) + '" style="text-align:center;padding:24px;color:#64748b;">Belum ada data siswa pada kelas ini.</td></tr>';
+    } else {
+        studentRows.forEach(function(st, idx) {
+            let cellsHtml = '';
+            daysMeta.forEach(function(dm) {
+                const code = (st.days && st.days[dm.dayNum]) || '';
+                let cellStyle = 'padding:6px 2px;text-align:center;font-size:11.5px;border:1px solid #e2e8f0;';
+                let disp = '';
+                if (code === 'H') {
+                    cellStyle += 'color:#15803d;font-weight:700;background:' + (dm.isFriday ? '#fef2f2;' : '#ffffff;');
+                    disp = 'H';
+                } else if (code === 'S') {
+                    cellStyle += 'color:#b45309;font-weight:800;background:#fffbeb;';
+                    disp = 'S';
+                } else if (code === 'I') {
+                    cellStyle += 'color:#1d4ed8;font-weight:800;background:#eff6ff;';
+                    disp = 'I';
+                } else if (code === 'A') {
+                    cellStyle += 'color:#b91c1c;font-weight:800;background:#fef2f2;';
+                    disp = 'A';
+                } else {
+                    cellStyle += 'color:#cbd5e1;background:' + (dm.isFriday ? '#fff5f5;' : '#ffffff;');
+                    disp = '&middot;';
+                }
+                cellsHtml += '<td style="' + cellStyle + '" title="' + escapeAttr(st.name + ' • ' + dm.dateStr + (code ? ' (' + code + ')' : '')) + '">' + disp + '</td>';
+            });
+
+            rowsHtml +=
+              '<tr class="simata-table-row">' +
+                '<td style="padding:7px 6px;text-align:center;border:1px solid #e2e8f0;position:sticky;left:0;background:#ffffff;z-index:2;font-variant-numeric:tabular-nums;">' + (idx + 1) + '</td>' +
+                '<td style="padding:7px 10px;text-align:left;font-weight:600;color:#0f172a;border:1px solid #e2e8f0;position:sticky;left:38px;background:#ffffff;z-index:2;white-space:nowrap;box-shadow:2px 0 4px rgba(15,23,42,0.04);">' + escapeHtml(st.name) + '</td>' +
+                cellsHtml +
+                '<td style="padding:7px 4px;text-align:center;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #e2e8f0;">' + st.h + '</td>' +
+                '<td style="padding:7px 4px;text-align:center;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #e2e8f0;">' + st.s + '</td>' +
+                '<td style="padding:7px 4px;text-align:center;font-weight:700;color:#1d4ed8;background:#eff6ff;border:1px solid #e2e8f0;">' + st.i + '</td>' +
+                '<td style="padding:7px 4px;text-align:center;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #e2e8f0;">' + st.a + '</td>' +
+              '</tr>';
+        });
+    }
+
+    const html =
+      '<div class="rpt-table-header-block" style="flex-wrap:wrap;gap:10px;">' +
         '<div>' +
-          '<div class="rpt-table-title">Rekapitulasi Presensi Bulanan Kelas: ' + escapeHtml(data.className) + '</div>' +
-          '<div style="font-size:12.5px;color:#64748b;margin-top:2px;">Bulan: ' + escapeHtml(monthLabel) + ' &bull; Konsep: Rekapitulasi Kehadiran per Hari</div>' +
+          '<div class="rpt-table-title">Buku Absensi Siswa &mdash; ' + escapeHtml(data.className) + '</div>' +
+          '<div style="font-size:12.5px;color:#64748b;margin-top:2px;">Bulan: <strong>' + escapeHtml(monthLabel) + '</strong> &bull; Tahun Ajaran ' + escapeHtml(data.academicYear || '2026/2027') + ' &bull; ' + studentRows.length + ' Siswa</div>' +
         '</div>' +
-        '<div class="rpt-table-badge">Rekap Harian Kelas</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" onclick="exportStudentMonthlyClassExcel()" class="login-button" style="background:#ffffff;color:#166534;border:1px solid #bbf7d0;padding:6px 12px;height:auto;font-size:12px;font-weight:700;box-shadow:none;">Unduh Excel (.xlsx)</button>' +
+          '<div class="rpt-table-badge">Matriks ' + daysInMonth + ' Hari</div>' +
+        '</div>' +
       '</div>' +
-      '<div class="table-responsive">' +
-        '<table class="simata-table" style="width:100%;border-collapse:collapse;min-width:720px;">' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 14px;">' +
+        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#64748b;font-weight:600;">Jumlah Siswa</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:2px;">' + gt.studentCount + ' Siswa</div>' +
+        '</div>' +
+        '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#166534;font-weight:600;">Total Hadir (Hari)</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#15803d;margin-top:2px;">' + gt.h + '</div>' +
+        '</div>' +
+        '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#1e40af;font-weight:600;">Sakit / Izin (Hari)</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#1d4ed8;margin-top:2px;">' + gt.s + ' S / ' + gt.i + ' I</div>' +
+        '</div>' +
+        '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#991b1b;font-weight:600;">Total Alpa (Hari)</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#b91c1c;margin-top:2px;">' + gt.a + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="table-responsive" style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px;">' +
+        '<table class="simata-table" style="width:100%;border-collapse:collapse;min-width:1120px;">' +
           '<thead>' +
-            '<tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">' +
-              '<th style="padding:10px;text-align:center;width:40px;">No</th>' +
-              '<th style="padding:10px;text-align:center;width:120px;">Tanggal</th>' +
-              '<th style="padding:10px;text-align:center;width:100px;">Hari</th>' +
-              '<th style="padding:10px;text-align:center;color:#15803d;">Hadir</th>' +
-              '<th style="padding:10px;text-align:center;color:#1d4ed8;">Izin</th>' +
-              '<th style="padding:10px;text-align:center;color:#b45309;">Sakit</th>' +
-              '<th style="padding:10px;text-align:center;color:#b91c1c;">Alpa</th>' +
-              '<th style="padding:10px;text-align:center;font-weight:700;">Total</th>' +
+            '<tr style="background:#f1f5f9;">' +
+              '<th rowspan="2" style="padding:8px 6px;text-align:center;width:38px;min-width:38px;border:1px solid #cbd5e1;position:sticky;left:0;background:#f1f5f9;z-index:3;">NO.</th>' +
+              '<th rowspan="2" style="padding:8px 10px;text-align:left;min-width:195px;border:1px solid #cbd5e1;position:sticky;left:38px;background:#f1f5f9;z-index:3;box-shadow:2px 0 4px rgba(15,23,42,0.04);">NAMA</th>' +
+              '<th colspan="' + daysInMonth + '" style="padding:6px;text-align:center;font-weight:800;letter-spacing:0.06em;border:1px solid #cbd5e1;">TANGGAL</th>' +
+              '<th colspan="4" style="padding:6px;text-align:center;font-weight:800;border:1px solid #cbd5e1;background:#ecfdf5;color:#166534;">Jumlah</th>' +
+            '</tr>' +
+            '<tr style="background:#f8fafc;">' +
+              dayHeaderHtml +
+              '<th style="padding:6px 4px;text-align:center;width:34px;min-width:34px;font-size:11.5px;border:1px solid #cbd5e1;color:#15803d;background:#f0fdf4;">H</th>' +
+              '<th style="padding:6px 4px;text-align:center;width:34px;min-width:34px;font-size:11.5px;border:1px solid #cbd5e1;color:#b45309;background:#fffbeb;">S</th>' +
+              '<th style="padding:6px 4px;text-align:center;width:34px;min-width:34px;font-size:11.5px;border:1px solid #cbd5e1;color:#1d4ed8;background:#eff6ff;">I</th>' +
+              '<th style="padding:6px 4px;text-align:center;width:34px;min-width:34px;font-size:11.5px;border:1px solid #cbd5e1;color:#b91c1c;background:#fef2f2;">A</th>' +
             '</tr>' +
           '</thead>' +
           '<tbody>' +
             rowsHtml +
           '</tbody>' +
           '<tfoot>' +
-            '<tr style="background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1;">' +
-              '<td colspan="3" style="padding:12px;text-align:center;">TOTAL BULANAN</td>' +
-              '<td style="padding:12px;text-align:center;color:#15803d;">' + gt.hadir + '</td>' +
-              '<td style="padding:12px;text-align:center;color:#1d4ed8;">' + gt.izin + '</td>' +
-              '<td style="padding:12px;text-align:center;color:#b45309;">' + gt.sakit + '</td>' +
-              '<td style="padding:12px;text-align:center;color:#b91c1c;">' + gt.alpa + '</td>' +
-              '<td style="padding:12px;text-align:center;">' + gt.total + '</td>' +
+            '<tr style="background:#f1f5f9;font-weight:800;">' +
+              '<td colspan="2" style="padding:10px;text-align:center;border:1px solid #cbd5e1;position:sticky;left:0;background:#f1f5f9;z-index:2;">TOTAL BULANAN</td>' +
+              '<td colspan="' + daysInMonth + '" style="padding:10px;text-align:center;color:#64748b;font-size:11.5px;font-weight:600;border:1px solid #cbd5e1;">Akumulasi Kehadiran ' + studentRows.length + ' Siswa &mdash; ' + escapeHtml(monthLabel) + '</td>' +
+              '<td style="padding:10px 4px;text-align:center;color:#15803d;border:1px solid #cbd5e1;">' + gt.h + '</td>' +
+              '<td style="padding:10px 4px;text-align:center;color:#b45309;border:1px solid #cbd5e1;">' + gt.s + '</td>' +
+              '<td style="padding:10px 4px;text-align:center;color:#1d4ed8;border:1px solid #cbd5e1;">' + gt.i + '</td>' +
+              '<td style="padding:10px 4px;text-align:center;color:#b91c1c;border:1px solid #cbd5e1;">' + gt.a + '</td>' +
             '</tr>' +
           '</tfoot>' +
         '</table>' +
+      '</div>' +
+      '<div style="margin-top:10px;font-size:12px;color:#475569;display:flex;flex-wrap:wrap;gap:12px;align-items:center;">' +
+        '<span><strong>Keterangan:</strong></span>' +
+        '<span><strong style="color:#15803d;">H</strong> = Hadir</span>' +
+        '<span><strong style="color:#b45309;">S</strong> = Sakit</span>' +
+        '<span><strong style="color:#1d4ed8;">I</strong> = Izin</span>' +
+        '<span><strong style="color:#b91c1c;">A</strong> = Alpa</span>' +
+        '<span style="color:#dc2626;">&#9632; Kolom Merah = Hari Jumat (Libur)</span>' +
       '</div>';
 
     showReportingPreview(html);
 }
+
+window.exportStudentMonthlyClassExcel = function() {
+    const data = rptState && rptState.lastResult;
+    if (!data || data.mode !== 'SISWA_BULANAN_KELAS') return;
+    const monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const monthLabel = monthNames[parseInt(data.month, 10)] + ' ' + data.year;
+    const daysMeta = data.daysMeta || [];
+    const studentRows = data.studentRows || [];
+    const gt = data.grandTotals || { h: 0, s: 0, i: 0, a: 0 };
+
+    const headers = ['NO.', 'NAMA'].concat(
+        daysMeta.map(function(dm) { return String(dm.dayNum); }),
+        ['H', 'S', 'I', 'A']
+    );
+    const rows = studentRows.map(function(st, idx) {
+        return [idx + 1, st.name].concat(
+            daysMeta.map(function(dm) { return (st.days && st.days[dm.dayNum]) || ''; }),
+            [st.h, st.s, st.i, st.a]
+        );
+    });
+    rows.push(['', 'TOTAL BULANAN'].concat(
+        daysMeta.map(function() { return ''; }),
+        [gt.h, gt.s, gt.i, gt.a]
+    ));
+
+    const safeClass = String(data.className || 'Kelas').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    simataClient.exportFormattedExcel({
+        filename: 'Buku_Absensi_' + safeClass + '_' + data.year + '-' + data.month + '.xlsx',
+        sheet_name: 'Buku Absensi',
+        title: 'BUKU ABSENSI SISWA',
+        subtitle: 'Kelas: ' + (data.className || '-') + ' • Bulan: ' + monthLabel + ' • Tahun Ajaran ' + (data.academicYear || '2026/2027'),
+        orientation: 'landscape',
+        headers: headers,
+        rows: rows
+    }).then(function() {
+        if (typeof window.showToast === 'function') {
+            window.showToast('success', 'Ekspor Excel Berhasil', 'Buku Absensi Siswa berhasil diunduh (.xlsx).');
+        }
+    }).catch(function(err) {
+        const msg = (err && err.message) ? err.message : String(err);
+        if (typeof window.showToast === 'function') {
+            window.showToast('error', 'Gagal Ekspor Excel', msg);
+        } else {
+            alert('Gagal mengekspor Excel: ' + msg);
+        }
+    });
+};
 
 // ==========================================
 // 5. GURU HARIAN SEMUA GURU
@@ -24005,51 +24188,79 @@ function printCurrentReportingDocument() {
 
     } else if (data.mode === 'SISWA_BULANAN_KELAS') {
         const monthLabel = monthNames[parseInt(data.month, 10)] + ' ' + data.year;
-        let rowsHtml = '';
-        data.dayRows.forEach(function(d) {
-            rowsHtml += 
-              '<tr' + (d.isFriday ? ' style="background:#fef2f2;"' : '') + '>' +
-                '<td style="text-align:center;">' + d.dayNum + '</td>' +
-                '<td style="text-align:center;">' + escapeHtml(d.dateStr) + '</td>' +
-                '<td style="text-align:center;' + (d.isFriday ? 'color:#ef4444;font-weight:700;' : '') + '">' + escapeHtml(d.dayName) + '</td>' +
-                '<td style="text-align:center;font-weight:700;">' + d.hadir + '</td>' +
-                '<td style="text-align:center;font-weight:700;">' + d.izin + '</td>' +
-                '<td style="text-align:center;font-weight:700;">' + d.sakit + '</td>' +
-                '<td style="text-align:center;font-weight:700;">' + d.alpa + '</td>' +
-                '<td style="text-align:center;font-weight:700;">' + d.total + '</td>' +
-              '</tr>';
+        const daysMeta = data.daysMeta || [];
+        const daysInMonth = data.daysInMonth || daysMeta.length || 31;
+        const studentRows = data.studentRows || [];
+        const gt = data.grandTotals || { h: 0, s: 0, i: 0, a: 0 };
+
+        let dayThHtml = '';
+        daysMeta.forEach(function(dm) {
+            dayThHtml += '<th class="mtx-day-col' + (dm.isFriday ? ' is-friday' : '') + '">' + dm.dayNum + '</th>';
         });
 
-        const gt = data.grandTotals;
-        rowsHtml += 
-          '<tr style="background:#f1f5f9;font-weight:700;border-top:2px solid #333;">' +
-            '<td colspan="3" style="text-align:center;">TOTAL BULANAN</td>' +
-            '<td style="text-align:center;">' + gt.hadir + '</td>' +
-            '<td style="text-align:center;">' + gt.izin + '</td>' +
-            '<td style="text-align:center;">' + gt.sakit + '</td>' +
-            '<td style="text-align:center;">' + gt.alpa + '</td>' +
-            '<td style="text-align:center;">' + gt.total + '</td>' +
+        let rowsHtml = '';
+        if (studentRows.length === 0) {
+            rowsHtml = '<tr><td colspan="' + (2 + daysInMonth + 4) + '" style="text-align:center;padding:14px;">Belum ada data siswa pada kelas ini.</td></tr>';
+        } else {
+            studentRows.forEach(function(st, idx) {
+                let cellsHtml = '';
+                daysMeta.forEach(function(dm) {
+                    const code = (st.days && st.days[dm.dayNum]) || '';
+                    const cls = dm.isFriday ? 'mtx-day-cell is-friday' : 'mtx-day-cell';
+                    cellsHtml += '<td class="' + cls + '">' + escapeHtml(code) + '</td>';
+                });
+                rowsHtml +=
+                  '<tr>' +
+                    '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+                    '<td class="mtx-name-cell">' + escapeHtml(st.name) + '</td>' +
+                    cellsHtml +
+                    '<td style="text-align:center;font-weight:700;">' + st.h + '</td>' +
+                    '<td style="text-align:center;font-weight:700;">' + st.s + '</td>' +
+                    '<td style="text-align:center;font-weight:700;">' + st.i + '</td>' +
+                    '<td style="text-align:center;font-weight:700;">' + st.a + '</td>' +
+                  '</tr>';
+            });
+        }
+
+        rowsHtml +=
+          '<tr style="background:#f1f5f9;font-weight:700;border-top:2px solid #000;">' +
+            '<td colspan="2" style="text-align:center;">TOTAL BULANAN</td>' +
+            '<td colspan="' + daysInMonth + '" style="text-align:center;font-size:7.5pt;">Akumulasi ' + studentRows.length + ' Siswa &mdash; ' + escapeHtml(monthLabel) + '</td>' +
+            '<td style="text-align:center;">' + gt.h + '</td>' +
+            '<td style="text-align:center;">' + gt.s + '</td>' +
+            '<td style="text-align:center;">' + gt.i + '</td>' +
+            '<td style="text-align:center;">' + gt.a + '</td>' +
           '</tr>';
 
         printHtml = buildStandardReportPrintHtml({
-            title: 'REKAPITULASI PRESENSI BULANAN KELAS',
+            title: 'BUKU ABSENSI SISWA',
+            orientation: 'landscape',
             meta: [
-                { label: 'Kelas', value: data.className },
-                { label: 'Bulan / Tahun', value: monthLabel },
-                { label: 'Bentuk Rekap', value: 'Perhitungan Kehadiran Harian' }
+                { label: 'BULAN', value: monthLabel },
+                { label: 'KELAS', value: data.className || '-' },
+                { label: 'TAHUN AJARAN', value: data.academicYear || '2026/2027' }
             ],
-            tableHeader: 
+            tableHeader:
               '<tr>' +
-                '<th style="width:40px;">NO</th>' +
-                '<th style="width:120px;">TANGGAL</th>' +
-                '<th style="width:100px;">HARI</th>' +
-                '<th>HADIR</th>' +
-                '<th>IZIN</th>' +
-                '<th>SAKIT</th>' +
-                '<th>ALPA</th>' +
-                '<th>TOTAL</th>' +
+                '<th rowspan="2" style="width:24px;">NO.</th>' +
+                '<th rowspan="2" style="width:165px;text-align:left;padding-left:6px;">NAMA</th>' +
+                '<th colspan="' + daysInMonth + '">TANGGAL</th>' +
+                '<th colspan="4">Jumlah</th>' +
+              '</tr>' +
+              '<tr>' +
+                dayThHtml +
+                '<th style="width:24px;">H</th>' +
+                '<th style="width:24px;">S</th>' +
+                '<th style="width:24px;">I</th>' +
+                '<th style="width:24px;">A</th>' +
               '</tr>',
-            tableBody: rowsHtml
+            tableBody: rowsHtml,
+            summaryNote: 'Keterangan: H = Hadir, S = Sakit, I = Izin, A = Alpa. Kolom berarsir merah muda adalah Hari Jumat (Libur).',
+            extraCss:
+              '.report-table th, .report-table td { padding: 3px 2px; font-size: 8pt; }' +
+              '.mtx-name-cell { text-align: left !important; padding: 3px 6px !important; white-space: nowrap; font-weight: 600; }' +
+              '.mtx-day-col, .mtx-day-cell { width: 20px; text-align: center; font-weight: 700; }' +
+              '.is-friday { background: #fef2f2 !important; color: #b91c1c; }'
         });
 
     } else if (data.mode === 'GURU_HARIAN_SEMUA') {
@@ -24271,7 +24482,11 @@ function buildStandardReportPrintHtml(cfg) {
     });
 
     const prt = window.SimataPrint;
-    const printPageCss = (prt && typeof prt.getPageCss === 'function') ? prt.getPageCss('portrait') : '@page { size: A4 portrait; margin: 15mm 12mm; }';
+    const orient = cfg.orientation === 'landscape' ? 'landscape' : 'portrait';
+    const defaultPageCss = orient === 'landscape'
+        ? '@page { size: A4 landscape; margin: 8mm 8mm; }'
+        : '@page { size: A4 portrait; margin: 15mm 12mm; }';
+    const printPageCss = (prt && typeof prt.getPageCss === 'function') ? prt.getPageCss(orient) : defaultPageCss;
     const sharedPrintCss = (prt && typeof prt.getSharedPrintCss === 'function') ? prt.getSharedPrintCss() : '';
     const kopHtml = (prt && typeof prt.renderKopHtml === 'function')
         ? prt.renderKopHtml({ title: cfg.title })
@@ -24280,13 +24495,14 @@ function buildStandardReportPrintHtml(cfg) {
         ? prt.renderPrincipalSigHtml({ docTitle: cfg.title, showMengetahui: true })
         : '<div class="sig-block"><div>Mengetahui,</div><div>Kepala Madrasah</div><div class="sig-space"></div><div class="sig-name">( ........................................ )</div><div>NIP. ....................................</div></div>';
     const footHtml = (prt && typeof prt.renderPrintFooterHtml === 'function') ? prt.renderPrintFooterHtml() : '';
+    const containerMaxW = orient === 'landscape' ? '281mm' : '190mm';
 
     return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + escapeHtml(cfg.title) + '</title><style>' +
       printPageCss +
       '* { box-sizing: border-box; margin: 0; padding: 0; }' +
       'body { font-family: "Times New Roman", Times, serif; font-size: 10pt; color: #000; background: #fff; line-height: 1.3; }' +
       sharedPrintCss +
-      '.print-container { width: 100%; max-width: 190mm; margin: 0 auto; }' +
+      '.print-container { width: 100%; max-width: ' + containerMaxW + '; margin: 0 auto; }' +
       '.report-header { text-align: center; border-bottom: 2.5px double #000; padding-bottom: 8px; margin-bottom: 12px; }' +
       '.report-school { font-size: 13pt; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }' +
       '.report-title { font-size: 12pt; font-weight: 700; margin-top: 4px; text-transform: uppercase; }' +
@@ -24300,6 +24516,7 @@ function buildStandardReportPrintHtml(cfg) {
       '.sig-block { text-align: center; width: 220px; }' +
       '.sig-space { height: 50px; }' +
       '.sig-name { font-weight: 700; text-decoration: underline; }' +
+      (cfg.extraCss || '') +
       '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }' +
       '</style></head><body>' +
       '<div class="print-container">' +

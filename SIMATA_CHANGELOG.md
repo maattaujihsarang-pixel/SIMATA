@@ -67,9 +67,23 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESENSI-002` — Redesign Rekap Presensi Bulanan Siswa Per Kelas menjadi Matriks Buku Absensi Siswa
+- **Tanggal**: 2026-12-14
+- **Tag Cache Aset**: `?v=smt017` *(perubahan inline di `dashboard.html`)*
+- **Ringkasan**:
+  - Merombak tampilan **Rekapitulasi Presensi Bulanan Siswa Per Kelas** (`SISWA_BULANAN_KELAS` di `public/dashboard.html`) dari tabel ringkasan per tanggal menjadi **Matriks Buku Absensi Siswa** sesuai template Excel Kepala MA At-Taujih: header 2 baris tergabung (`NO.`, `NAMA`, `TANGGAL` `1..31`, dan `Jumlah` `H | S | I | A`), baris per nama siswa urut A–Z dengan kolom sticky `NO.` & `NAMA`, penanda warna merah untuk Hari Jumat (libur), 4 kartu ringkasan KPI, baris `TOTAL BULANAN`, dan tombol **`Unduh Excel (.xlsx)`** (`exportStudentMonthlyClassExcel`).
+  - Menambahkan helper `resolveStudentDailyMatrixStatus()` sesuai aturan status harian SIMATA dan memperbarui `buildStandardReportPrintHtml()` agar mendukung orientasi **A4 Landscape** (`281mm`) sehingga cetakan **BUKU ABSENSI SISWA** (Kop MA At-Taujih + QR TTE Kepala Madrasah) muat utuh 1 halaman.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_presensi_002_student_monthly_matrix.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESTASI-007` — Perbaikan Urutan & Layout Mobile Card Sorotan Prestasi Dashboard
 - **Tanggal**: 2026-12-14
 - **Tag Cache Aset**: `?v=smt017`
+- **Commit**: `d5537d3`
 - **Ringkasan**:
   - Menambahkan aturan `order: 6; width: 100%;` pada `#dashboardContent > #dashAchievementsCard` inside `@media (max-width: 768px)` di [achievements.css](file:///d:/PROJECT/SIMATA/public/css/achievements.css) sehingga kartu *Sorotan Prestasi Siswa* tidak lagi melompat ke atas *Welcome Hero Banner* di tampilan mobile (`<= 768px`), melainkan tampil rapi di bawah blok *Akses Cepat / Pusat Keuangan*.
   - Merapikan padding & alignment header `.dash-ach-head` pada viewport sempit (`360px`) serta menaikkan tag cache `/css/achievements.css?v=smt017` di `public/dashboard.html`.
