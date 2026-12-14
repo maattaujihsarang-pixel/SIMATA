@@ -5,6 +5,7 @@ const academicYearRepository = require('../repositories/academic-year.repository
 const attendanceEvidenceRepository = require('../repositories/attendance-evidence.repository');
 const evidenceService = require('./evidence.service');
 const schedulesService = require('./schedules.service');
+const calendarService = require('./calendar.service');
 const { withTransaction } = require('../config/database');
 const { generateUUID } = require('../utils/id-generator.util');
 const { getTodayISODate, getCurrentISOTime } = require('../utils/date.util');
@@ -513,6 +514,12 @@ class TeacherAttendanceService {
           holidayDates = new Set(list.map((h) => String(h?.date || '').trim()).filter(Boolean));
         } catch (_) {}
       }
+
+      // Sinkron otomatis hari libur & non-KBM dari Kalender Akademik (SMT-KALENDER-001)
+      try {
+        const calHolidayDates = await calendarService.getAllActiveHolidayDates();
+        calHolidayDates.forEach((d) => holidayDates.add(d));
+      } catch (_) {}
 
       const normalizedCutoff = normalizeHHMMStrict(parsedAuto.cutoff_time) || DEFAULT_AUTO_ALPHA_CUTOFF;
       const cutoffMode = ['same_day_2330', 'next_day_0015', 'custom'].includes(parsedAuto.cutoff_mode)

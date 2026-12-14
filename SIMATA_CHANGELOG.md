@@ -67,9 +67,44 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-001` — Menu Kalender Akademik, Hijriah, Kalkulator HEB, & Integrasi Lintas Menu
+- **Tanggal**: 2026-12-14
+- **Tag Cache Aset**: `?v=smt018` (`style.css`, `calendar.css`, `calendar-module.js`, `simata-client.js`, `grades-module.js`)
+- **Migrasi Database**: `backend/migrations/017_academic_calendar.sql` (`academic_calendar_events`)
+- **Ringkasan**:
+  - **Backend Kalender Akademik (`calendar.service.js`, `calendar.controller.js`, `calendar.routes.js`, `routes/index.js`)**: CRUD agenda akademik (Admin-only write, Guru read-only semua agenda, `ORANG_TUA` hanya melihat `audience='ALL'`), kalkulator **Hari Efektif Belajar (HEB)** bulanan & peta 1 tahun ajaran (otomatis menghitung hari Jumat dan tanggal `disables_kbm=TRUE` tanpa double-counting), overlay opsional prestasi siswa, dan tombol **`Template Libur`** 1-klik yang idempoten.
+  - **UI Desktop & Mobile (`calendar.css`, `calendar-module.js`, `dashboard.html`)**: Mengikuti 100% mockup disetujui — sidebar `#menu-calendar` & mobile sheet `#sheetMenuCalendar`, 3 mode desktop (`Kalender Bulanan`, `Daftar Agenda`, `Peta 1 Tahun`), 4 kartu KPI, grid bulanan dengan toggle **Tanggal Hijriah**, kolom Jumat bertinta merah lembut, panel detail tanggal kanan + filter 6 kategori + agenda terdekat, form modal standar SIMATA (`#calEventFormModal` + `showModalProcessing`), Ekspor Excel (`.xlsx`), serta Cetak Kalender A4 Landscape dengan Kop MA At-Taujih + QR TTE (disembunyikan otomatis pada mobile `≤ 768px`).
+  - **Integrasi Lintas Menu Penuh**:
+    - **Auto-Alpa Presensi Guru (`teacher-attendance.service.js`)**: Tanggal dengan `disables_kbm = TRUE` otomatis dimasukkan ke `cfg.holidayDates`.
+    - **Pusat Notifikasi (`notifications.service.js`)**: Hari `disables_kbm = TRUE` menjeda pengingat presensi palsu + mengirim pengingat otomatis H-3 s.d. Hari H (`menu-calendar`).
+    - **Dashboard Utama (`#dashCalendarCard`)**: Widget *Agenda Akademik Terdekat* dengan `order: 7` di mobile `≤ 768px`.
+    - **Buku Absensi Siswa (`dashboard.html`)**: Tanggal libur dari Kalender Akademik ikut ditandai merah di pratinjau & cetakan matriks bulanan kelas.
+    - **Menu Nilai (`grades-module.js`), Jadwal Pelajaran, & Responder**: Banner jadwal ujian/rapor & status hari libur/non-KBM otomatis.
+- **Verifikasi Lokal**: Lulus 100% `node --check`, `vm.Script` inline script check, `test_smt_kalender_001.js`, `test_smt_presensi_002_student_monthly_matrix.js`, `test_smt_presensi_001_teacher_monthly.js`, `test_smt_nilai_009_audit.js`, `test_smt_prestasi_001.js`, `test_bug74_grades_asts_rdm.js`, & `test_frontend_migration.js`.
+- **File Terkait**:
+  - `backend/migrations/017_academic_calendar.sql`
+  - `backend/src/services/calendar.service.js`
+  - `backend/src/controllers/calendar.controller.js`
+  - `backend/src/routes/calendar.routes.js`
+  - `backend/src/routes/index.js`
+  - `backend/src/services/teacher-attendance.service.js`
+  - `backend/src/services/notifications.service.js`
+  - `public/css/calendar.css`
+  - `public/css/style.css`
+  - `public/js/calendar-module.js`
+  - `public/js/simata-client.js`
+  - `public/js/grades-module.js`
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_kalender_001.js`
+  - `backend/tests/test_smt_nilai_009_audit.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESENSI-002` — Redesign Rekap Presensi Bulanan Siswa Per Kelas menjadi Matriks Buku Absensi Siswa
 - **Tanggal**: 2026-12-14
 - **Tag Cache Aset**: `?v=smt017` *(perubahan inline di `dashboard.html`)*
+- **Commit**: `93ec6b4`
 - **Ringkasan**:
   - Merombak tampilan **Rekapitulasi Presensi Bulanan Siswa Per Kelas** (`SISWA_BULANAN_KELAS` di `public/dashboard.html`) dari tabel ringkasan per tanggal menjadi **Matriks Buku Absensi Siswa** sesuai template Excel Kepala MA At-Taujih: header 2 baris tergabung (`NO.`, `NAMA`, `TANGGAL` `1..31`, dan `Jumlah` `H | S | I | A`), baris per nama siswa urut A–Z dengan kolom sticky `NO.` & `NAMA`, penanda warna merah untuk Hari Jumat (libur), 4 kartu ringkasan KPI, baris `TOTAL BULANAN`, dan tombol **`Unduh Excel (.xlsx)`** (`exportStudentMonthlyClassExcel`).
   - Menambahkan helper `resolveStudentDailyMatrixStatus()` sesuai aturan status harian SIMATA dan memperbarui `buildStandardReportPrintHtml()` agar mendukung orientasi **A4 Landscape** (`281mm`) sehingga cetakan **BUKU ABSENSI SISWA** (Kop MA At-Taujih + QR TTE Kepala Madrasah) muat utuh 1 halaman.

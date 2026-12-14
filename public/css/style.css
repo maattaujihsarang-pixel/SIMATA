@@ -8074,6 +8074,8 @@ select.attendance-filter-control {
   #ktsPrintSingleBtn,
   #ktsBatchPrintRunBtn,
   #achPrintRekapBtn,
+  #calPrintBtn,
+  .cal-print-btn,
   .ach-btn-print,
   .ach-btn-print-cert,
   .btn-print,

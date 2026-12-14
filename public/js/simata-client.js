@@ -2158,6 +2158,54 @@
       const contentType = res.headers.get('content-type') || 'application/octet-stream';
       const blob = await res.blob();
       return { blob, contentType, filename };
+    },
+
+    // 46. Academic Calendar (SMT-KALENDER-001)
+    getCalendarOverview: async function (filters = {}) {
+      const f = filters && typeof filters === 'object' ? filters : {};
+      const params = new URLSearchParams();
+      if (f.academic_year_id) params.append('academic_year_id', f.academic_year_id);
+      if (f.year) params.append('year', String(f.year));
+      if (f.month) params.append('month', String(f.month));
+      if (f.category) params.append('category', f.category);
+      if (f.search) params.append('search', f.search);
+      if (f.include_achievements !== undefined) {
+        params.append('include_achievements', String(f.include_achievements));
+      }
+      const qs = params.toString();
+      const res = await apiFetch(`/calendar/overview${qs ? '?' + qs : ''}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    createCalendarEvent: async function (payload = {}) {
+      const res = await apiFetch('/calendar', {
+        method: 'POST',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    updateCalendarEvent: async function (eventId, payload = {}) {
+      const res = await apiFetch(`/calendar/${encodeURIComponent(eventId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    deleteCalendarEvent: async function (eventId) {
+      const res = await apiFetch(`/calendar/${encodeURIComponent(eventId)}`, {
+        method: 'DELETE'
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    seedCalendarTemplate: async function (payload = {}) {
+      const res = await apiFetch('/calendar/seed-template', {
+        method: 'POST',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
     }
   };
 

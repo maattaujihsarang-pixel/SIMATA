@@ -4,6 +4,7 @@ const classRepository = require('../repositories/class.repository');
 const studentRepository = require('../repositories/student.repository');
 const teacherRepository = require('../repositories/teacher.repository');
 const schedulesService = require('./schedules.service');
+const calendarService = require('./calendar.service');
 const { getTodayISODate } = require('../utils/date.util');
 const { BadRequestError, NotFoundError } = require('../errors');
 const { generateUUID } = require('../utils/id-generator.util');
@@ -297,13 +298,30 @@ class NotificationsService {
 
     const { rules, broadcasts, events } = await this.getRawSettingsState();
 
+    let calHolidayMap = new Map();
+    let calUpcomingReminders = [];
+    try {
+      [calHolidayMap, calUpcomingReminders] = await Promise.all([
+        calendarService.getHolidayMapForRange(targetDate, tomorrowDate),
+        calendarService.getUpcomingRemindersForDate(targetDate, 3)
+      ]);
+    } catch (_) {
+      calHolidayMap = new Map();
+      calUpcomingReminders = [];
+    }
+
     const customHolidayToday = rules.custom_holidays.find((h) => h.date === targetDate) || null;
+    const calHolidayToday = calHolidayMap.get(targetDate) || null;
     const customHolidayTomorrow = rules.custom_holidays.find((h) => h.date === tomorrowDate) || null;
+    const calHolidayTomorrow = calHolidayMap.get(tomorrowDate) || null;
     const isWeeklyHoliday = wib.dayOfWeek === 5; // Jumat libur KBM rutin MA At-Taujih
-    const isHoliday = Boolean(customHolidayToday || isWeeklyHoliday);
+    const isHoliday = Boolean(customHolidayToday || calHolidayToday || isWeeklyHoliday);
     const holidayTitle = customHolidayToday
       ? customHolidayToday.title
-      : (isWeeklyHoliday ? 'Libur Mingguan (Hari Jumat)' : null);
+      : (calHolidayToday
+          ? calHolidayToday.title
+          : (isWeeklyHoliday ? 'Libur Mingguan (Hari Jumat)' : null));
+    const holidayTomorrowObj = customHolidayTomorrow || calHolidayTomorrow;
 
     // Fetch core domain entities cleanly in parallel
     const [
@@ -386,7 +404,7 @@ class NotificationsService {
 
     const feed = [];
 
-    // 1. Smart Holiday & H-1 Reminder
+    // 1. Smart Holiday & H-1 / H-3 Calendar Reminder
     if (isHoliday) {
       feed.push({
         id: `holiday-${targetDate}`,
@@ -397,23 +415,51 @@ class NotificationsService {
         timestamp: `${wib.dayLabel}, ${targetDate} • Otomatis`,
         created_at: new Date().toISOString(),
         resolved: false,
-        action_label: 'Lihat Jadwal Pelajaran \u2192',
-        action_menu: 'menu-schedules',
+        action_label: calHolidayToday ? 'Buka Kalender Akademik \u2192' : 'Lihat Jadwal Pelajaran \u2192',
+        action_menu: calHolidayToday ? 'menu-calendar' : 'menu-schedules',
+        action_payload: calHolidayToday ? { date: targetDate } : undefined,
         snoozable: false
       });
-    } else if (customHolidayTomorrow) {
+    } else if (holidayTomorrowObj) {
       feed.push({
         id: `holiday-h1-${tomorrowDate}`,
         category: 'info',
         priority: 'info',
-        title: `Besok Libur / Eksepsi: ${customHolidayTomorrow.title}`,
+        title: `Besok Libur / Eksepsi: ${holidayTomorrowObj.title}`,
         message: `Tercatat jadwal khusus pada ${tomorrowDate}. Pengingat presensi otomatis akan dijeda besok.`,
         timestamp: 'Pengingat H-1 • Otomatis',
         created_at: new Date().toISOString(),
         resolved: false,
-        action_label: 'Atur Kalender Libur \u2192',
-        action_menu: 'notif-settings',
+        action_label: calHolidayTomorrow ? 'Buka Kalender Akademik \u2192' : 'Atur Kalender Libur \u2192',
+        action_menu: calHolidayTomorrow ? 'menu-calendar' : 'notif-settings',
+        action_payload: calHolidayTomorrow ? { date: tomorrowDate } : undefined,
         snoozable: false
+      });
+    }
+
+    // 1b. Agenda Kalender Akademik Terdekat (H-3 s.d. Hari H)
+    if (Array.isArray(calUpcomingReminders) && calUpcomingReminders.length > 0) {
+      const roleUpper = String(user?.role || '').toUpperCase();
+      calUpcomingReminders.slice(0, 4).forEach((ev) => {
+        if (!ev || (roleUpper === 'ORANG_TUA' && ev.audience === 'STAFF_ONLY')) return;
+        if (ev.disables_kbm && ev.start_date === targetDate && isHoliday) return;
+        if (ev.disables_kbm && ev.start_date === tomorrowDate && holidayTomorrowObj) return;
+        const dUntil = Number(ev.days_until || 0);
+        const prefix = dUntil === 0 ? 'Hari Ini' : `H-${dUntil}`;
+        feed.push({
+          id: `cal-rem-${ev.event_id}-${targetDate}`,
+          category: 'info',
+          priority: ev.category === 'UJIAN' || dUntil <= 1 ? 'warning' : 'info',
+          title: `${prefix} Kalender Akademik: ${ev.title}`,
+          message: `${ev.category_label || ev.category} pada ${ev.start_date}${ev.location ? ` • ${ev.location}` : ''}.`,
+          timestamp: `Pengingat ${prefix} • Kalender`,
+          created_at: new Date().toISOString(),
+          resolved: false,
+          action_label: 'Lihat di Kalender \u2192',
+          action_menu: 'menu-calendar',
+          action_payload: { date: ev.start_date },
+          snoozable: true
+        });
       });
     }
 

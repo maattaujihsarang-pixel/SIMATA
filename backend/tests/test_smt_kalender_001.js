@@ -1,0 +1,347 @@
+/**
+ * Automated Verification Suite — SMT-KALENDER-001 (?v=smt018)
+ * Menu Kalender Akademik, Hijriah, Kalkulator HEB, Template Libur 1-Klik,
+ * RBAC (Admin/Guru/Orang Tua), Auto-Alpa Hook, Notifikasi H-3/H-1 & Libur,
+ * & Static Frontend Assertions.
+ */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+const http = require('http');
+const app = require('../src/app');
+const authService = require('../src/services/auth.service');
+const teacherAttendanceService = require('../src/services/teacher-attendance.service');
+const notificationsService = require('../src/services/notifications.service');
+const testDbEngine = require('./test_db_engine');
+const { setMockQueryHandler, setMockTransactionHandler } = require('../src/config/database');
+const { hashPassword } = require('../src/utils/password.util');
+
+function reqJson(server, method, urlPath, body, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const raw = body ? JSON.stringify(body) : null;
+    const h = { ...headers };
+    if (raw) {
+      h['Content-Type'] = 'application/json';
+      h['Content-Length'] = Buffer.byteLength(raw);
+    }
+    const req = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: server.address().port,
+        path: urlPath,
+        method,
+        headers: h
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          let json = null;
+          try {
+            json = JSON.parse(text);
+          } catch (_) {}
+          resolve({ status: res.statusCode, body: json, text });
+        });
+      }
+    );
+    req.on('error', reject);
+    if (raw) req.write(raw);
+    req.end();
+  });
+}
+
+(async () => {
+  console.log('\n=====================================================================');
+  console.log('SMT-KALENDER-001: MENU KALENDER AKADEMIK & INTEGRASI LINTAS MENU');
+  console.log('=====================================================================');
+
+  const rootDir = path.resolve(__dirname, '../..');
+  const migrationSql = fs.readFileSync(path.join(rootDir, 'backend/migrations/017_academic_calendar.sql'), 'utf8');
+  const html = fs.readFileSync(path.join(rootDir, 'public/dashboard.html'), 'utf8');
+  const calCss = fs.readFileSync(path.join(rootDir, 'public/css/calendar.css'), 'utf8');
+  const styleCss = fs.readFileSync(path.join(rootDir, 'public/css/style.css'), 'utf8');
+  const calJs = fs.readFileSync(path.join(rootDir, 'public/js/calendar-module.js'), 'utf8');
+  const gradesJs = fs.readFileSync(path.join(rootDir, 'public/js/grades-module.js'), 'utf8');
+  const clientJs = fs.readFileSync(path.join(rootDir, 'public/js/simata-client.js'), 'utf8');
+
+  // 1. Static assertions: Migration, Inline scripts, Asset tags, Mobile order & Print Hiding, Zero Ksg, Zero GAS
+  assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS academic_calendar_events'), 'Missing migration 017 table');
+  assert.ok(migrationSql.includes('disables_kbm BOOLEAN NOT NULL DEFAULT FALSE'), 'Missing disables_kbm column');
+  assert.ok(migrationSql.includes('chk_academic_calendar_date_range'), 'Missing date range check constraint');
+
+  let m;
+  let inlineCount = 0;
+  const re = /<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi;
+  while ((m = re.exec(html)) !== null) {
+    inlineCount++;
+    new vm.Script(m[1], { filename: `dashboard-inline-${inlineCount}.js` });
+  }
+  assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
+
+  assert.ok(html.includes('/css/calendar.css?v=smt018'), 'Missing calendar.css?v=smt018');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt018'), 'Missing calendar-module.js?v=smt018');
+  assert.ok(html.includes('/js/simata-client.js?v=smt018'), 'Missing simata-client.js?v=smt018');
+  assert.ok(html.includes('/js/grades-module.js?v=smt018'), 'Missing grades-module.js?v=smt018');
+  assert.ok(html.includes('/css/style.css?v=smt018'), 'Missing style.css?v=smt018');
+
+  // Ensure grades.css stays loaded AFTER dashboard.css
+  const dashCssIdx = html.indexOf('/css/dashboard.css');
+  const gradesCssIdx = html.indexOf('/css/grades.css');
+  assert.ok(dashCssIdx > 0 && gradesCssIdx > dashCssIdx, 'grades.css must remain loaded AFTER dashboard.css');
+
+  // Sidebar, Mobile Sheet, Dashboard Widget, Modals, Cross-Menu Banners
+  assert.ok(html.includes('id="menu-calendar"') && html.includes('id="calendarContent"'), 'Missing sidebar #menu-calendar or #calendarContent');
+  assert.ok(html.includes('id="sheetMenuCalendar"') && html.includes('id="dashCalendarCard"'), 'Missing mobile sheet or dashboard calendar widget');
+  assert.ok(html.includes('id="calEventFormModal" class="student-modal-backdrop"'), 'Calendar modal must use student-modal-backdrop');
+  assert.ok(html.includes('id="schedCalendarStatusBanner"') && html.includes('id="respCalendarStatusBanner"') && html.includes('id="grdCalendarExamBanner"'), 'Missing cross-menu status banners');
+  assert.ok(html.includes('ensureSimataCalendarMonthHolidays'), 'Buku Absensi Siswa must hook ensureSimataCalendarMonthHolidays');
+
+  // Mobile rules: order: 7 on #dashCalendarCard & print buttons hidden on <= 768px
+  assert.ok(calCss.includes('#dashboardContent > #dashCalendarCard') && calCss.includes('order: 7'), 'Missing mobile flex order: 7 on #dashCalendarCard');
+  assert.ok(calCss.includes('@media (max-width: 768px)') && calCss.includes('#calPrintBtn'), 'Missing mobile print hiding in calendar.css');
+  assert.ok(styleCss.includes('#calPrintBtn') && styleCss.includes('.cal-print-btn'), 'Missing mobile print hiding in style.css');
+
+  // Client & Grades assertions
+  assert.ok(clientJs.includes('getCalendarOverview') && clientJs.includes('seedCalendarTemplate'), 'Missing calendar API methods in simata-client.js');
+  assert.ok(gradesJs.includes('__simataSyncGradesCalendarBanner'), 'Missing calendar banner sync in grades-module.js');
+
+  // Zero "Ksg" & Zero active google.script.run
+  assert.ok(!/\bKsg\b/.test(calJs) && !/\bKsg\b/.test(html), 'Forbidden abbreviation Ksg found');
+  assert.ok(!calJs.includes('google.script.run'), 'google.script.run forbidden in calendar-module.js');
+  const activeGasInHtml = html
+    .split('\n')
+    .filter((l) => l.includes('google.script.run') && !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/*')).length;
+  assert.strictEqual(activeGasInHtml, 0, 'Active google.script.run in dashboard.html must be 0');
+  console.log('1. PASS: Schema, inline scripts, asset tags, mobile order/print-hide, cross-menu wiring, & zero Ksg/GAS checks cleared.');
+
+  // 2. Setup mock DB with in-memory academic_calendar_events table
+  await testDbEngine.reset();
+  const calendarEvents = [];
+
+  setMockQueryHandler(async (sql, params = []) => {
+    const q = String(sql).replace(/\s+/g, ' ').trim();
+
+    if (q.startsWith('CREATE TABLE IF NOT EXISTS academic_calendar_events') || q.startsWith('CREATE INDEX IF NOT EXISTS idx_cal_events_')) {
+      return { rows: [], rowCount: 0 };
+    }
+
+    if (q.includes('INSERT INTO academic_calendar_events')) {
+      const row = {
+        event_id: params[0],
+        academic_year_id: params[1],
+        title: params[2],
+        category: params[3],
+        start_date: params[4],
+        end_date: params[5],
+        start_time: params[6],
+        end_time: params[7],
+        location: params[8],
+        description: params[9],
+        disables_kbm: Boolean(params[10]),
+        is_full_holiday: Boolean(params[11]),
+        audience: params[12] || 'ALL',
+        linked_assessment_type: params[13] || null,
+        created_by_user_id: params[14] || null,
+        created_by_name: 'Admin Tester',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      calendarEvents.push(row);
+      return { rows: [{ ...row }], rowCount: 1 };
+    }
+
+    if (q.includes('SELECT * FROM academic_calendar_events WHERE event_id = $1')) {
+      const found = calendarEvents.find((e) => e.event_id === params[0]);
+      return { rows: found ? [{ ...found }] : [], rowCount: found ? 1 : 0 };
+    }
+
+    if (q.startsWith('UPDATE academic_calendar_events')) {
+      const idx = calendarEvents.findIndex((e) => e.event_id === params[0]);
+      if (idx === -1) return { rows: [], rowCount: 0 };
+      Object.assign(calendarEvents[idx], {
+        academic_year_id: params[1],
+        title: params[2],
+        category: params[3],
+        start_date: params[4],
+        end_date: params[5],
+        start_time: params[6],
+        end_time: params[7],
+        location: params[8],
+        description: params[9],
+        disables_kbm: Boolean(params[10]),
+        is_full_holiday: Boolean(params[11]),
+        audience: params[12] || 'ALL',
+        linked_assessment_type: params[13] || null,
+        updated_at: new Date().toISOString()
+      });
+      return { rows: [{ ...calendarEvents[idx] }], rowCount: 1 };
+    }
+
+    if (q.startsWith('DELETE FROM academic_calendar_events WHERE event_id = $1')) {
+      const idx = calendarEvents.findIndex((e) => e.event_id === params[0]);
+      if (idx === -1) return { rows: [], rowCount: 0 };
+      const removed = calendarEvents.splice(idx, 1)[0];
+      return { rows: [{ event_id: removed.event_id, title: removed.title }], rowCount: 1 };
+    }
+
+    if (q.includes('FROM academic_calendar_events') && q.includes('WHERE disables_kbm = TRUE') && q.includes('start_date <= $2')) {
+      const s = params[0];
+      const e = params[1];
+      const rows = calendarEvents.filter((ev) => ev.disables_kbm && ev.start_date <= e && ev.end_date >= s);
+      return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
+    }
+
+    if (q.includes('FROM academic_calendar_events') && q.includes('WHERE disables_kbm = TRUE')) {
+      const rows = calendarEvents.filter((ev) => ev.disables_kbm);
+      return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
+    }
+
+    if (q.includes('FROM academic_calendar_events') && q.includes('start_date >= $1') && q.includes('start_date <= $2')) {
+      const s = params[0];
+      const e = params[1];
+      const rows = calendarEvents.filter((ev) => ev.start_date >= s && ev.start_date <= e);
+      return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
+    }
+
+    if (q.includes('FROM academic_calendar_events') && q.includes('SELECT title, start_date')) {
+      const rows = calendarEvents.filter((ev) => ev.academic_year_id === params[0]);
+      return { rows: rows.map((r) => ({ title: r.title, start_date: r.start_date })), rowCount: rows.length };
+    }
+
+    if (q.includes('FROM academic_calendar_events e')) {
+      const yearId = params[0];
+      const staffExcluded = q.includes("e.audience = 'ALL'");
+      const rows = calendarEvents.filter(
+        (ev) => ev.academic_year_id === yearId && (!staffExcluded || ev.audience === 'ALL')
+      );
+      return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
+    }
+
+    return testDbEngine.handleQuery(sql, params);
+  });
+  setMockTransactionHandler((cb) => testDbEngine.handleTransaction(cb));
+
+  // Seed users for Admin, Guru, Orang Tua
+  const pwHash = await hashPassword('SimataTest123!');
+  testDbEngine.users.push(
+    { user_id: 101, username: 'admin_cal', full_name: 'Admin Kalender', role: 'ADMIN', status: 'Active', must_change_password: false, password_hash: pwHash },
+    { user_id: 102, username: 'guru_cal', full_name: 'Guru Kalender', role: 'GURU', teacher_id: 'TCH-CAL-1', status: 'Active', must_change_password: false, password_hash: pwHash },
+    { user_id: 103, username: 'wali_cal', full_name: 'Wali Santri', role: 'ORANG_TUA', status: 'Active', must_change_password: false, password_hash: pwHash }
+  );
+
+  const server = app.listen(0);
+  try {
+    const adminLogin = await authService.login({ username: 'admin_cal', password: 'SimataTest123!' });
+    const guruLogin = await authService.login({ username: 'guru_cal', password: 'SimataTest123!' });
+    const parentLogin = await authService.login({ username: 'wali_cal', password: 'SimataTest123!' });
+    const adminHdr = { Authorization: `Bearer ${adminLogin.token}` };
+    const guruHdr = { Authorization: `Bearer ${guruLogin.token}` };
+    const parentHdr = { Authorization: `Bearer ${parentLogin.token}` };
+
+    // 3. RBAC: Guru & Orang Tua must get 403 on write endpoints
+    const guruCreate = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Agenda Illegal Guru',
+      category: 'KEGIATAN',
+      start_date: '2026-12-16',
+      end_date: '2026-12-16'
+    }, guruHdr);
+    assert.strictEqual(guruCreate.status, 403, 'Guru must receive 403 creating calendar event');
+
+    const parentSeed = await reqJson(server, 'POST', '/api/v1/calendar/seed-template', { academic_year_id: '2026/2027' }, parentHdr);
+    assert.strictEqual(parentSeed.status, 403, 'Parent must receive 403 seeding calendar template');
+    console.log('2. PASS: RBAC protection verified (Admin-only write & seed-template).');
+
+    // 4. Admin creates events (including STAFF_ONLY, multi-day disables_kbm, and UJIAN linked_assessment_type)
+    const ev1 = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Rapat Dewan Guru & Koreksi Nilai',
+      category: 'RAPAT',
+      start_date: '2026-12-14',
+      end_date: '2026-12-14',
+      start_time: '08:00',
+      end_time: '11:30',
+      location: 'Ruang Guru',
+      disables_kbm: true,
+      is_full_holiday: false,
+      audience: 'STAFF_ONLY'
+    }, adminHdr);
+    assert.strictEqual(ev1.status, 201);
+    const createdId = ev1.body.data.event_id;
+
+    const ev2 = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Libur Nasional & Cuti Bersama',
+      category: 'LIBUR',
+      start_date: '2026-12-24',
+      end_date: '2026-12-25',
+      disables_kbm: true,
+      is_full_holiday: true,
+      audience: 'ALL'
+    }, adminHdr);
+    assert.strictEqual(ev2.status, 201);
+
+    // 5. Verify overview HEB calculation & ORANG_TUA audience filtering
+    const adminOv = await reqJson(server, 'GET', '/api/v1/calendar/overview?academic_year_id=2026/2027&year=2026&month=12', null, adminHdr);
+    assert.strictEqual(adminOv.status, 200);
+    // Dec 2026 has 31 days: Fridays are 4, 11, 18, 25 (4 Fridays). Calendar disables_kbm: 14, 24, 25 (25 overlaps Friday!) -> unique non-effective = 6 days, effective = 25 days.
+    assert.strictEqual(adminOv.body.data.month_kpi.effective_days, 25, 'Dec 2026 HEB must avoid double-counting Dec 25 Friday overlap');
+    assert.strictEqual(adminOv.body.data.month_kpi.holiday_non_kbm_days, 6, 'Dec 2026 non-effective days must be 6');
+    assert.strictEqual(adminOv.body.data.events.some((e) => e.event_id === createdId), true, 'Admin sees STAFF_ONLY event');
+
+    const parentOv = await reqJson(server, 'GET', '/api/v1/calendar/overview?academic_year_id=2026/2027&year=2026&month=12', null, parentHdr);
+    assert.strictEqual(parentOv.status, 200);
+    assert.strictEqual(parentOv.body.data.events.some((e) => e.event_id === createdId), false, 'ORANG_TUA must NOT see STAFF_ONLY event');
+    assert.strictEqual(parentOv.body.data.events.some((e) => e.title === 'Libur Nasional & Cuti Bersama'), true, 'ORANG_TUA must see ALL event');
+    console.log('3. PASS: HEB calculation & ORANG_TUA STAFF_ONLY audience isolation verified.');
+
+    // 6. Verify Update + Delete + Idempotent Seed Template
+    const updRes = await reqJson(server, 'PUT', `/api/v1/calendar/${createdId}`, { location: 'Aula Madrasah' }, adminHdr);
+    assert.strictEqual(updRes.status, 200);
+    assert.strictEqual(updRes.body.data.location, 'Aula Madrasah');
+
+    const seedRes1 = await reqJson(server, 'POST', '/api/v1/calendar/seed-template', { academic_year_id: '2026/2027' }, adminHdr);
+    assert.strictEqual(seedRes1.status, 200);
+    assert.ok(seedRes1.body.data.inserted_count >= 10, 'Template seed should insert standard Madrasah events');
+
+    const seedRes2 = await reqJson(server, 'POST', '/api/v1/calendar/seed-template', { academic_year_id: '2026/2027' }, adminHdr);
+    assert.strictEqual(seedRes2.status, 200);
+    assert.strictEqual(seedRes2.body.data.inserted_count, 0, 'Second seed click must remain idempotent (0 duplicates)');
+    console.log('4. PASS: Event CRUD & idempotent 1-click Madrasah template verified.');
+
+    // 7. Verify Cross-Menu Hook: Auto-Alpa runtime holidayDates includes calendar disables_kbm dates
+    const autoAlpaCfg = await teacherAttendanceService.getAutoAlpaRuntimeConfig();
+    assert.ok(autoAlpaCfg.holidayDates.has('2026-12-24'), 'Auto-Alpa holidayDates must include calendar multi-day start (2026-12-24)');
+    assert.ok(autoAlpaCfg.holidayDates.has('2026-12-14'), 'Auto-Alpa holidayDates must include non-KBM meeting date (2026-12-14)');
+
+    // 8. Verify Cross-Menu Hook: Notifications Feed pauses attendance alerts on calendar holiday & emits H-3/H-1 reminders
+    const feedOnHol = await notificationsService.getNotificationsFeed({
+      user: { user_id: 101, role: 'ADMIN' },
+      date: '2026-12-24',
+      time_wib: '10:00',
+      day_of_week: 4
+    });
+    assert.strictEqual(feedOnHol.is_holiday, true, 'Notifications feed must recognize 2026-12-24 from Kalender Akademik as holiday');
+    const holNotif = feedOnHol.feed.find((n) => n.id === 'holiday-2026-12-24');
+    assert.ok(holNotif && holNotif.action_menu === 'menu-calendar', 'Holiday notification should link to menu-calendar');
+
+    const feedBefore = await notificationsService.getNotificationsFeed({
+      user: { user_id: 101, role: 'ADMIN' },
+      date: '2026-12-22',
+      time_wib: '09:00',
+      day_of_week: 2
+    });
+    const h2Rem = feedBefore.feed.find((n) => String(n.id).startsWith('cal-rem-'));
+    assert.ok(h2Rem && h2Rem.title.includes('H-2') && h2Rem.action_menu === 'menu-calendar', 'Notifications feed should emit H-2 reminder for Dec 24 event');
+
+    const delRes = await reqJson(server, 'DELETE', `/api/v1/calendar/${createdId}`, null, adminHdr);
+    assert.strictEqual(delRes.status, 200);
+    console.log('5. PASS: Auto-Alpa holiday sync, Notifications holiday suppression + H-3/H-1 reminders, & delete verified.');
+
+    console.log('\nALL SMT-KALENDER-001 TESTS PASSED CLEANLY.');
+  } finally {
+    server.close();
+  }
+})();

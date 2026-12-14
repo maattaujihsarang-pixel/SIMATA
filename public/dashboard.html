@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=smt014">
+  <link rel="stylesheet" href="/css/style.css?v=smt018">
   <link rel="stylesheet" href="/css/notifications.css?v=bug66_notif3">
   <link rel="stylesheet" href="/css/finance.css">
   <style>
@@ -817,7 +817,8 @@ html, body {
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt016">
-  <link rel="stylesheet" href="/css/achievements.css?v=smt014">
+  <link rel="stylesheet" href="/css/achievements.css?v=smt017">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt018">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -828,11 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt015"></script>
+  <script src="/js/simata-client.js?v=smt018"></script>
   <script src="/js/print-helper.js?v=bug74w"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt016"></script>
+  <script src="/js/grades-module.js?v=smt018"></script>
   <script src="/js/achievements-module.js?v=smt014"></script>
+  <script src="/js/calendar-module.js?v=smt018"></script>
 </head>
 
 
@@ -1033,6 +1035,18 @@ html, body {
               </svg>
             </span>
             <span class="menu-text">Prestasi</span>
+          </li>
+
+          <li id="menu-calendar">
+            <span class="menu-icon">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </span>
+            <span class="menu-text">Kalender Akademik</span>
           </li>
 
           <li id="menu-kts">
@@ -1589,6 +1603,29 @@ html, body {
         </div>
       </section>
 
+      <!-- AGENDA KALENDER AKADEMIK TERDEKAT (SMT-KALENDER-001) -->
+      <section id="dashCalendarCard" class="dash-cal-card" aria-label="Agenda Akademik Terdekat">
+        <div class="dash-cal-head">
+          <div class="dash-cal-title-wrap">
+            <div class="dash-cal-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#116944;">KALENDER AKADEMIK</div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Agenda Akademik Terdekat <span id="dashCalendarStatusBadge" class="cal-cat-badge cal-cat-badge--KEGIATAN" style="margin-left:6px;">Memuat...</span></h3>
+            </div>
+          </div>
+          <button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView==='function')showCalendarView();">
+            <span>Buka Kalender &rarr;</span>
+          </button>
+        </div>
+        <div id="dashCalendarListHost" class="dash-cal-list">
+          <div style="grid-column:1/-1;font-size:12.5px;color:#64748b;padding:4px 0;">Memuat agenda kalender akademik...</div>
+        </div>
+      </section>
+
       <!-- PUSAT KEUANGAN QUICK ACCESS BANNER (FEATURE 005-C.1) -->
       <div id="financeQuickAccessBanner" class="finance-banner" style="display:none;">
         <div class="finance-banner-left">
@@ -1632,6 +1669,8 @@ html, body {
               </button>
             </div>
           </div>
+
+          <div id="respCalendarStatusBanner" class="cal-cross-banner" style="display:none;"></div>
 
           <!-- OPERATOR INFO STRIP -->
           <div class="responder-session-strip">
@@ -3217,6 +3256,7 @@ html, body {
             </div>
 
             <!-- Archive Read-Only Banner (shown automatically when viewing an archived academic year) -->
+            <div id="grdCalendarExamBanner" class="cal-cross-banner cal-cross-banner--exam" style="display:none;margin:0 0 12px;"></div>
             <div id="grdArchiveLockBanner" class="grd-archive-banner" style="display:none;" role="status">
               <div style="display:flex;align-items:center;gap:9px;">
                 <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -4435,6 +4475,323 @@ html, body {
           </div>
         </section>
 
+        <!-- CALENDAR CONTENT (Kalender Akademik - SMT-KALENDER-001) -->
+        <section id="calendarContent" class="content" style="display:none;">
+          <!-- DESKTOP SHELL -->
+          <div class="cal-desk-shell">
+            <div class="cal-header-row">
+              <div class="cal-title-cluster">
+                <h2 class="cal-page-title">Kalender Akademik</h2>
+                <select id="calYearSelect" class="cal-year-select" aria-label="Pilih Tahun Ajaran Kalender"></select>
+              </div>
+              <div class="cal-header-actions">
+                <button type="button" id="calTemplateBtn" class="cal-btn" style="display:none;">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span>Template Libur</span>
+                </button>
+                <button type="button" id="calExportExcelBtn" class="cal-btn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                  <span>Ekspor Excel</span>
+                </button>
+                <button type="button" id="calPrintBtn" class="cal-btn cal-print-btn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  <span>Cetak Kalender</span>
+                </button>
+                <button type="button" id="calAddBtn" class="cal-btn cal-btn--primary" style="display:none;">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>+ Tambah Agenda</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="cal-mode-tabs" role="tablist" aria-label="Mode Tampilan Kalender Akademik">
+              <button type="button" class="cal-mode-tab active" data-cal-mode="month" role="tab">Kalender Bulanan</button>
+              <button type="button" class="cal-mode-tab" data-cal-mode="list" role="tab">Daftar Agenda</button>
+              <button type="button" class="cal-mode-tab" data-cal-mode="year" role="tab">Peta 1 Tahun</button>
+            </div>
+
+            <div class="cal-kpi-grid">
+              <div class="cal-kpi-card">
+                <div class="cal-kpi-icon cal-kpi-icon--green">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 15 11 17 15 13"/></svg>
+                </div>
+                <div>
+                  <div id="calKpiEffectiveLabel" class="cal-kpi-label">Hari Efektif (Des)</div>
+                  <div id="calKpiEffectiveVal" class="cal-kpi-value">0 Hari</div>
+                </div>
+              </div>
+              <div class="cal-kpi-card">
+                <div class="cal-kpi-icon cal-kpi-icon--red">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="14" y2="18"/><line x1="14" y1="14" x2="10" y2="18"/></svg>
+                </div>
+                <div>
+                  <div class="cal-kpi-label">Hari Libur &amp; Non-KBM</div>
+                  <div id="calKpiHolidayVal" class="cal-kpi-value">0 Hari</div>
+                  <div class="cal-kpi-sub">Auto-Alpa nonaktif otomatis</div>
+                </div>
+              </div>
+              <div class="cal-kpi-card">
+                <div class="cal-kpi-icon cal-kpi-icon--blue">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="15" x2="16" y2="15"/></svg>
+                </div>
+                <div>
+                  <div class="cal-kpi-label">Agenda Bulan Ini</div>
+                  <div id="calKpiAgendaVal" class="cal-kpi-value">0 Kegiatan</div>
+                </div>
+              </div>
+              <div class="cal-kpi-card">
+                <div class="cal-kpi-icon cal-kpi-icon--purple">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div>
+                  <div class="cal-kpi-label">Hitung Mundur Terdekat</div>
+                  <div id="calKpiCountdownVal" class="cal-kpi-value">Belum Ada</div>
+                  <div id="calKpiCountdownSub" class="cal-kpi-sub">-</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODE 1: KALENDER BULANAN (70/30 Split) -->
+            <div id="calMonthModePane" class="cal-main-split">
+              <div class="cal-card">
+                <div class="cal-month-toolbar">
+                  <div class="cal-month-nav">
+                    <button type="button" id="calPrevMonthBtn" class="cal-nav-arrow" aria-label="Bulan Sebelumnya">&lsaquo;</button>
+                    <h3 id="calMonthHeading" class="cal-month-heading">Desember 2026</h3>
+                    <button type="button" id="calNextMonthBtn" class="cal-nav-arrow" aria-label="Bulan Berikutnya">&rsaquo;</button>
+                  </div>
+                  <div class="cal-month-tools">
+                    <button type="button" id="calTodayBtn" class="cal-btn cal-btn--compact">Hari Ini</button>
+                    <label class="cal-hijri-toggle">
+                      <span>Tanggal Hijriah</span>
+                      <span class="cal-switch">
+                        <input type="checkbox" id="calHijriToggleInput" checked />
+                        <span class="cal-switch-slider"></span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="cal-grid-wrap">
+                  <div class="cal-grid-dow">
+                    <div class="cal-dow-cell">Sen</div>
+                    <div class="cal-dow-cell">Sel</div>
+                    <div class="cal-dow-cell">Rab</div>
+                    <div class="cal-dow-cell">Kam</div>
+                    <div class="cal-dow-cell is-friday">Jum (Libur)</div>
+                    <div class="cal-dow-cell">Sab</div>
+                    <div class="cal-dow-cell">Ahd</div>
+                  </div>
+                  <div id="calWeeksHost" class="cal-grid-weeks"></div>
+                </div>
+              </div>
+
+              <aside class="cal-card cal-side-card">
+                <div>
+                  <h4 id="calSelectedDateTitle" class="cal-side-section-title">Detail Tanggal</h4>
+                  <div id="calSelectedDateDetail" class="cal-detail-box"></div>
+                </div>
+
+                <div>
+                  <h4 class="cal-side-section-title">Filter Kategori</h4>
+                  <div class="cal-filter-grid">
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="LIBUR" checked /><span class="cal-dot cal-dot--LIBUR"></span><span class="cal-filter-label">Libur/Non-KBM</span></label>
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="RAPAT" checked /><span class="cal-dot cal-dot--RAPAT"></span><span class="cal-filter-label">Rapat Guru</span></label>
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="UJIAN" checked /><span class="cal-dot cal-dot--UJIAN"></span><span class="cal-filter-label">Ujian ASTS/ASAS</span></label>
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="PONDOK" checked /><span class="cal-dot cal-dot--PONDOK"></span><span class="cal-filter-label">Pondok/Non-KBM</span></label>
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="KEGIATAN" checked /><span class="cal-dot cal-dot--KEGIATAN"></span><span class="cal-filter-label">Kegiatan Madrasah</span></label>
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="PRESTASI" checked /><span class="cal-dot cal-dot--PRESTASI"></span><span class="cal-filter-label">Prestasi</span></label>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 class="cal-side-section-title">Agenda Terdekat</h4>
+                  <div id="calUpcomingListHost" class="cal-upcoming-list"></div>
+                </div>
+              </aside>
+            </div>
+
+            <!-- MODE 2: DAFTAR AGENDA -->
+            <div id="calListModePane" class="cal-card" style="display:none;">
+              <div class="cal-list-toolbar">
+                <input id="calListSearchInput" type="search" class="cal-search-input" placeholder="Cari judul kegiatan, lokasi, atau catatan..." />
+                <select id="calListCategorySelect" class="cal-year-select" aria-label="Filter Kategori Daftar Agenda">
+                  <option value="ALL">Semua Kategori</option>
+                  <option value="LIBUR">Libur / Non-KBM</option>
+                  <option value="UJIAN">Ujian ASTS/ASAS</option>
+                  <option value="KEGIATAN">Kegiatan Madrasah</option>
+                  <option value="RAPAT">Rapat Guru</option>
+                  <option value="PONDOK">Pondok / Non-KBM</option>
+                  <option value="PRESTASI">Prestasi Siswa</option>
+                </select>
+              </div>
+              <div class="cal-table-wrap">
+                <table class="cal-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Agenda &amp; Keterangan</th>
+                      <th>Kategori</th>
+                      <th>Waktu &amp; Lokasi</th>
+                      <th>Status KBM</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="calListTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- MODE 3: PETA 1 TAHUN (KALKULATOR HEB) -->
+            <div id="calYearModePane" class="cal-card" style="display:none;">
+              <div id="calYearlySummaryHost" class="cal-heb-summary-strip"></div>
+              <div id="calYearlyGridHost" class="cal-heb-grid"></div>
+            </div>
+          </div>
+
+          <!-- MOBILE SHELL (<= 768px) -->
+          <div class="cal-mob-shell">
+            <div class="cal-mob-topbar">
+              <div class="cal-mob-top-left">
+                <button type="button" id="calMobBackBtn" class="cal-mob-back" aria-label="Kembali ke Dashboard">&larr;</button>
+                <h2 class="cal-mob-title">Kalender Akademik</h2>
+                <select id="calMobYearSelect" class="cal-mob-year-select" aria-label="Tahun Ajaran Mobile"></select>
+              </div>
+              <button type="button" id="calMobAddBtn" class="cal-mob-add-btn" style="display:none;">+ Agenda</button>
+            </div>
+
+            <div class="cal-mob-tabs" role="tablist" aria-label="Tab Kalender Mobile">
+              <button type="button" class="cal-mob-tab active" data-cal-mob-tab="calendar">Kalender</button>
+              <button type="button" class="cal-mob-tab" data-cal-mob-tab="list">Daftar</button>
+              <button type="button" class="cal-mob-tab" data-cal-mob-tab="heb">Hari Efektif</button>
+            </div>
+
+            <div id="calMobCalendarPane" class="cal-mob-card">
+              <div class="cal-mob-month-head">
+                <button type="button" id="calMobPrevMonthBtn" class="cal-nav-arrow" aria-label="Bulan Sebelumnya Mobile">&lsaquo;</button>
+                <div class="cal-mob-month-title">
+                  <div id="calMobMonthMain" class="cal-mob-month-main">Desember 2026</div>
+                  <div id="calMobMonthHijri" class="cal-mob-month-hijri">Jumadil Akhir 1448 H</div>
+                </div>
+                <button type="button" id="calMobNextMonthBtn" class="cal-nav-arrow" aria-label="Bulan Berikutnya Mobile">&rsaquo;</button>
+              </div>
+              <div class="cal-mob-dow-row">
+                <span>Sn</span><span>Sl</span><span>Rb</span><span>Km</span><span class="is-friday">Jm</span><span>Sb</span><span>Mg</span>
+              </div>
+              <div id="calMobDaysGrid" class="cal-mob-days-grid"></div>
+            </div>
+
+            <div class="cal-mob-chips">
+              <button type="button" class="cal-mob-chip active" data-cal-mob-cat="ALL">Semua</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="LIBUR">Libur</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="UJIAN">Ujian</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="KEGIATAN">Kegiatan</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="RAPAT">Rapat</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="PONDOK">Pondok</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="PRESTASI">Prestasi</button>
+            </div>
+
+            <div id="calMobAgendaTitle" class="cal-mob-agenda-head"></div>
+            <div id="calMobAgendaList" class="cal-mob-agenda-list"></div>
+            <div id="calMobHebPane" style="display:none;"></div>
+          </div>
+
+          <!-- MODAL INPUT / EDIT AGENDA KALENDER (STANDAR SIMATA) -->
+          <div id="calEventFormModal" class="student-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);align-items:center;justify-content:center;z-index:10050;" role="dialog" aria-modal="true" aria-labelledby="calFormModalTitle">
+            <div class="student-modal-card">
+              <div class="student-modal-header">
+                <h3 id="calFormModalTitle">Tambah Agenda Kalender Akademik</h3>
+                <button type="button" id="calFormCloseBtn" class="student-modal-close-btn" aria-label="Tutup">&times;</button>
+              </div>
+              <form id="calEventFormElement" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+                <div class="student-modal-body">
+                  <div class="student-form-section">
+                    <div class="student-section-title"><span>Informasi Utama Agenda</span></div>
+                    <div class="student-form-grid">
+                      <div class="student-form-group student-col-span-2">
+                        <label for="calFormTitleInput" class="student-form-label">Judul Agenda <span class="field-required">*</span></label>
+                        <input id="calFormTitleInput" type="text" class="input-box" maxlength="160" placeholder="Contoh: Rapat Dewan Guru / Libur Nasional / ASAS Ganjil" required />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormCategorySelect" class="student-form-label">Kategori <span class="field-required">*</span></label>
+                        <select id="calFormCategorySelect" class="input-box" required>
+                          <option value="KEGIATAN">Kegiatan Madrasah</option>
+                          <option value="LIBUR">Libur / Non-KBM</option>
+                          <option value="UJIAN">Ujian ASTS / ASAS</option>
+                          <option value="RAPAT">Rapat Guru</option>
+                          <option value="PONDOK">Pondok / Non-KBM</option>
+                        </select>
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormAudienceSelect" class="student-form-label">Target Audiens</label>
+                        <select id="calFormAudienceSelect" class="input-box">
+                          <option value="ALL">Semua (Admin, Guru, Wali Murid)</option>
+                          <option value="STAFF_ONLY">Internal Staf (Admin &amp; Guru saja)</option>
+                        </select>
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormStartDateInput" class="student-form-label">Tanggal Mulai <span class="field-required">*</span></label>
+                        <input id="calFormStartDateInput" type="date" class="input-box" required />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormEndDateInput" class="student-form-label">Tanggal Selesai</label>
+                        <input id="calFormEndDateInput" type="date" class="input-box" />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormStartTimeInput" class="student-form-label">Jam Mulai (Opsional)</label>
+                        <input id="calFormStartTimeInput" type="time" class="input-box" />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormEndTimeInput" class="student-form-label">Jam Selesai (Opsional)</label>
+                        <input id="calFormEndTimeInput" type="time" class="input-box" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="student-form-section">
+                    <div class="student-section-title"><span>Integrasi &amp; Lokasi</span></div>
+                    <div class="student-form-grid">
+                      <div class="student-form-group">
+                        <label for="calFormLocationInput" class="student-form-label">Lokasi / Cakupan</label>
+                        <input id="calFormLocationInput" type="text" class="input-box" maxlength="120" placeholder="Contoh: Ruang Guru / Seluruh Kelas" />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="calFormAssessmentSelect" class="student-form-label">Terkait Periode Nilai (Opsional)</label>
+                        <select id="calFormAssessmentSelect" class="input-box">
+                          <option value="">Tidak Terkait Periode Nilai</option>
+                          <option value="ASTS_GANJIL">ASTS Ganjil</option>
+                          <option value="ASAS_GANJIL">ASAS Ganjil</option>
+                          <option value="ASTS_GENAP">ASTS Genap</option>
+                          <option value="ASAS_GENAP">ASAS Genap</option>
+                          <option value="RAPOR">Pembagian Rapor</option>
+                        </select>
+                      </div>
+                      <div class="student-form-group student-col-span-2" style="gap:8px;">
+                        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;">
+                          <input type="checkbox" id="calFormDisablesKbmCheck" style="width:16px;height:16px;accent-color:#116944;" />
+                          <span>Nonaktifkan KBM &amp; Auto-Alpa Guru otomatis pada tanggal ini (Sinkron Buku Absensi &amp; Notifikasi)</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;cursor:pointer;">
+                          <input type="checkbox" id="calFormFullHolidayCheck" style="width:16px;height:16px;accent-color:#dc2626;" />
+                          <span>Tandai sebagai Hari Libur Penuh Madrasah</span>
+                        </label>
+                      </div>
+                      <div class="student-form-group student-col-span-2">
+                        <label for="calFormDescInput" class="student-form-label">Keterangan Tambahan</label>
+                        <textarea id="calFormDescInput" class="input-box" rows="2" placeholder="Catatan singkat agenda..."></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="student-modal-footer">
+                  <button type="button" id="calFormCancelBtn" class="login-button student-btn-cancel">Batal</button>
+                  <button type="submit" id="calFormSubmitBtn" class="login-button student-btn-save">Simpan Agenda</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
         <!-- REPORTS CONTENT (Laporan Akademik - BUG 56) -->
         <section id="reportsContent" class="content" style="display:none;">
           <div class="section-heading rpt-acad-header">
@@ -4751,6 +5108,8 @@ html, body {
               </button>
             </div>
           </div>
+
+          <div id="schedCalendarStatusBanner" class="cal-cross-banner" style="display:none;"></div>
 
           <div id="schedFilterCard" class="sched-filter-card is-mobile-collapsed" role="region" aria-label="Filter Jadwal Pelajaran">
             <div class="sched-mobile-accordion">
@@ -10091,6 +10450,7 @@ function guardDashboard() {
             try { initSchedulesModule(); } catch (e) {}
             try { initGradesModule(); } catch (e) {}
             try { initAchievementsModule(); } catch (e) {}
+            try { initCalendarModule(); } catch (e) {}
             try { initReportsModule(); } catch (e) {}
             try { initAttendanceModule(); } catch (e) {}
             // Teacher Attendance module will be initialized after dashboard data loads (role-based)
@@ -14967,6 +15327,28 @@ function showAchievementsView(opts) {
     updatePageContext('achievements', 'KESISWAAN', 'Pusat Prestasi Siswa');
     if (typeof window.__simataOpenAchievementsModule === 'function') {
         window.__simataOpenAchievementsModule(opts || null);
+    }
+}
+
+function initCalendarModule() {
+    const menuCal = document.getElementById('menu-calendar');
+    if (menuCal) {
+        menuCal.addEventListener('click', function() {
+            showCalendarView();
+        });
+    }
+}
+
+function showCalendarView(opts) {
+    hideAllViews();
+    const calContent = document.getElementById('calendarContent');
+    if (calContent) calContent.style.display = '';
+    document.querySelectorAll('.sidebar-menu li').forEach(function(li){ li.classList.remove('active'); });
+    const menu = document.getElementById('menu-calendar');
+    if (menu) menu.classList.add('active');
+    updatePageContext('calendar', 'AKADEMIK', 'Kalender Akademik');
+    if (typeof window.__simataOpenCalendarModule === 'function') {
+        window.__simataOpenCalendarModule(opts || null);
     }
 }
 
@@ -22952,12 +23334,18 @@ function loadReportStudentMonthlyPerClass(month, year, classId) {
     const cleanYear = String(year);
     const prefix = cleanYear + '-' + cleanMonth;
 
-    simataClient.withSuccessHandler(function(res) {
+    simataClient.withSuccessHandler(async function(res) {
         hideReportingLoading();
         try {
             if (!res || !res.success) {
                 showReportingError('Gagal memuat presensi bulanan kelas.');
                 return;
+            }
+            let calHolidayMap = {};
+            if (typeof window.ensureSimataCalendarMonthHolidays === 'function') {
+                try {
+                    calHolidayMap = (await window.ensureSimataCalendarMonthHolidays(cleanYear, cleanMonth)) || {};
+                } catch (_) { calHolidayMap = {}; }
             }
             const attendances = (res.attendances || []).filter(function(a) {
                 return a.date && String(a.date).substring(0, 7) === prefix;
@@ -22975,11 +23363,15 @@ function loadReportStudentMonthlyPerClass(month, year, classId) {
             for (let d = 1; d <= daysInMonth; d++) {
                 const dateStr = cleanYear + '-' + cleanMonth + '-' + String(d).padStart(2, '0');
                 const dow = new Date(parseInt(cleanYear, 10), parseInt(cleanMonth, 10) - 1, d).getDay();
+                const calHol = calHolidayMap[dateStr] || null;
                 daysMeta.push({
                     dayNum: d,
                     dateStr: dateStr,
                     dayName: dayNames[dow],
-                    isFriday: dow === 5
+                    isFriday: dow === 5,
+                    isCalendarHoliday: Boolean(calHol),
+                    holidayTitle: calHol ? (calHol.title || 'Libur Kalender Akademik') : null,
+                    isOffDay: (dow === 5) || Boolean(calHol)
                 });
             }
 
@@ -23092,10 +23484,12 @@ function renderPreviewStudentMonthlyPerClass(data) {
 
     let dayHeaderHtml = '';
     daysMeta.forEach(function(dm) {
-        const friStyle = dm.isFriday
+        const isOff = Boolean(dm.isOffDay || dm.isFriday || dm.isCalendarHoliday);
+        const friStyle = isOff
             ? 'background:#fef2f2;color:#dc2626;font-weight:800;'
             : 'background:#f8fafc;color:#334155;';
-        dayHeaderHtml += '<th style="padding:6px 2px;text-align:center;min-width:26px;width:26px;font-size:11.5px;border:1px solid #e2e8f0;' + friStyle + '" title="' + escapeAttr(dm.dayName + ', ' + dm.dateStr) + '">' + dm.dayNum + '</th>';
+        const titleHint = dm.holidayTitle ? (dm.dayName + ', ' + dm.dateStr + ' (' + dm.holidayTitle + ')') : (dm.dayName + ', ' + dm.dateStr);
+        dayHeaderHtml += '<th style="padding:6px 2px;text-align:center;min-width:26px;width:26px;font-size:11.5px;border:1px solid #e2e8f0;' + friStyle + '" title="' + escapeAttr(titleHint) + '">' + dm.dayNum + '</th>';
     });
 
     let rowsHtml = '';
@@ -23105,11 +23499,12 @@ function renderPreviewStudentMonthlyPerClass(data) {
         studentRows.forEach(function(st, idx) {
             let cellsHtml = '';
             daysMeta.forEach(function(dm) {
+                const isOff = Boolean(dm.isOffDay || dm.isFriday || dm.isCalendarHoliday);
                 const code = (st.days && st.days[dm.dayNum]) || '';
                 let cellStyle = 'padding:6px 2px;text-align:center;font-size:11.5px;border:1px solid #e2e8f0;';
                 let disp = '';
                 if (code === 'H') {
-                    cellStyle += 'color:#15803d;font-weight:700;background:' + (dm.isFriday ? '#fef2f2;' : '#ffffff;');
+                    cellStyle += 'color:#15803d;font-weight:700;background:' + (isOff ? '#fef2f2;' : '#ffffff;');
                     disp = 'H';
                 } else if (code === 'S') {
                     cellStyle += 'color:#b45309;font-weight:800;background:#fffbeb;';
@@ -23121,10 +23516,10 @@ function renderPreviewStudentMonthlyPerClass(data) {
                     cellStyle += 'color:#b91c1c;font-weight:800;background:#fef2f2;';
                     disp = 'A';
                 } else {
-                    cellStyle += 'color:#cbd5e1;background:' + (dm.isFriday ? '#fff5f5;' : '#ffffff;');
+                    cellStyle += 'color:#cbd5e1;background:' + (isOff ? '#fff5f5;' : '#ffffff;');
                     disp = '&middot;';
                 }
-                cellsHtml += '<td style="' + cellStyle + '" title="' + escapeAttr(st.name + ' • ' + dm.dateStr + (code ? ' (' + code + ')' : '')) + '">' + disp + '</td>';
+                cellsHtml += '<td style="' + cellStyle + '" title="' + escapeAttr(st.name + ' • ' + dm.dateStr + (dm.holidayTitle ? ' [' + dm.holidayTitle + ']' : '') + (code ? ' (' + code + ')' : '')) + '">' + disp + '</td>';
             });
 
             rowsHtml +=
@@ -24195,7 +24590,8 @@ function printCurrentReportingDocument() {
 
         let dayThHtml = '';
         daysMeta.forEach(function(dm) {
-            dayThHtml += '<th class="mtx-day-col' + (dm.isFriday ? ' is-friday' : '') + '">' + dm.dayNum + '</th>';
+            const isOff = Boolean(dm.isOffDay || dm.isFriday || dm.isCalendarHoliday);
+            dayThHtml += '<th class="mtx-day-col' + (isOff ? ' is-friday' : '') + '">' + dm.dayNum + '</th>';
         });
 
         let rowsHtml = '';
@@ -24205,8 +24601,9 @@ function printCurrentReportingDocument() {
             studentRows.forEach(function(st, idx) {
                 let cellsHtml = '';
                 daysMeta.forEach(function(dm) {
+                    const isOff = Boolean(dm.isOffDay || dm.isFriday || dm.isCalendarHoliday);
                     const code = (st.days && st.days[dm.dayNum]) || '';
-                    const cls = dm.isFriday ? 'mtx-day-cell is-friday' : 'mtx-day-cell';
+                    const cls = isOff ? 'mtx-day-cell is-friday' : 'mtx-day-cell';
                     cellsHtml += '<td class="' + cls + '">' + escapeHtml(code) + '</td>';
                 });
                 rowsHtml +=
@@ -32796,9 +33193,10 @@ function hideAllViews() {
     stopQrScannerStream();
     if (typeof window.stopKtsQuickCameraStream === 'function') window.stopKtsQuickCameraStream();
     if (typeof window.__simataSyncAchievementsLeave === 'function') window.__simataSyncAchievementsLeave();
+    if (typeof window.__simataSyncCalendarLeave === 'function') window.__simataSyncCalendarLeave();
     const views = [
         'dashboardContent', 'studentsContent', 'ktsContent', 'teachersContent',
-        'classesContent', 'schedulesContent', 'gradesContent', 'achievementsContent', 'attendanceContent',
+        'classesContent', 'schedulesContent', 'gradesContent', 'achievementsContent', 'calendarContent', 'attendanceContent',
         'teacherAttendanceContent', 'journalContent', 'reportsContent', 'responderContent',
         'settingsContent', 'financeInvoicesContent', 'financePaymentsContent'
     ];
@@ -32967,6 +33365,9 @@ function onDashboardLoaded(data) {
     if (typeof window.__simataRefreshDashboardAchievements === 'function') {
         window.__simataRefreshDashboardAchievements();
     }
+    if (typeof window.__simataRefreshDashboardCalendar === 'function') {
+        window.__simataRefreshDashboardCalendar();
+    }
 
 
     updateAvatar(data.user.name);
@@ -33133,6 +33534,15 @@ function onDashboardLoaded(data) {
         if (sheetSchedules) sheetSchedules.style.display = (isAdmin || isGuru) ? '' : 'none';
 
         // BUG 65: KTS (Kartu Tanda Siswa) RBAC sync (Guru can view/print, Admin can edit/import/template)
+        const sheetAchievements = document.getElementById('sheetMenuAchievements');
+        if (sheetAchievements) sheetAchievements.style.display = (isAdmin || isGuru || isOrangTua) ? '' : 'none';
+
+        const menuCalendar = document.getElementById('menu-calendar');
+        if (menuCalendar) menuCalendar.style.display = (isAdmin || isGuru || isOrangTua) ? '' : 'none';
+
+        const sheetCalendar = document.getElementById('sheetMenuCalendar');
+        if (sheetCalendar) sheetCalendar.style.display = (isAdmin || isGuru || isOrangTua) ? '' : 'none';
+
         const menuKts = document.getElementById('menu-kts');
         if (menuKts) menuKts.style.display = (isAdmin || isGuru) ? '' : 'none';
 
@@ -37543,6 +37953,15 @@ window.addEventListener('beforeunload', function() {
           <span class="more-item-name">Prestasi</span>
         </button>
 
+        <button type="button" class="more-grid-item" id="sheetMenuCalendar">
+          <div class="more-item-icon icon-grades" style="background:#ecfdf5;color:#116944;">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+          <span class="more-item-name">Kalender</span>
+        </button>
+
         <button type="button" class="more-grid-item" id="sheetMenuKts">
           <div class="more-item-icon icon-students">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -37767,6 +38186,9 @@ window.addEventListener('beforeunload', function() {
 
   const smAchievements = document.getElementById('sheetMenuAchievements');
   if (smAchievements) smAchievements.addEventListener('click', function() { showAchievementsView(); });
+
+  const smCalendar = document.getElementById('sheetMenuCalendar');
+  if (smCalendar) smCalendar.addEventListener('click', function() { showCalendarView(); });
 
   const smKts = document.getElementById('sheetMenuKts');
   if (smKts) smKts.addEventListener('click', function() { showKtsView(); });
@@ -39409,6 +39831,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (actionMenu === 'menu-grades') {
             if (typeof showGradesView === 'function') {
                 showGradesView(payload || null);
+                return;
+            }
+        }
+        if (actionMenu === 'menu-calendar') {
+            if (typeof showCalendarView === 'function') {
+                showCalendarView(payload || null);
                 return;
             }
         }

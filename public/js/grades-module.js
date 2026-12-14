@@ -2493,6 +2493,9 @@
     if (roBanner) {
       roBanner.style.display = (!isArchived && !isParent && !canEditActiveSubj) ? 'flex' : 'none';
     }
+    if (typeof window.__simataSyncGradesCalendarBanner === 'function') {
+      window.__simataSyncGradesCalendarBanner();
+    }
 
     if (kkmInput) {
       kkmInput.value = state.kkmDraft;
@@ -5020,6 +5023,25 @@
     renderInputGridRows();
     renderMobileGradesViews();
     notifyGradeFeedback('info', 'Nilai Excel Diterapkan', 'Berhasil menempelkan ' + applied + ' baris nilai dari Excel. Klik "Simpan Nilai" untuk menyimpan ke database.');
+  };
+
+  window.__simataSyncGradesCalendarBanner = function (banners) {
+    const el = document.getElementById('grdCalendarExamBanner');
+    if (!el) return;
+    const list = Array.isArray(banners) ? banners : (Array.isArray(window.__simataCalendarExamBanners) ? window.__simataCalendarExamBanners : []);
+    const active = list.find(function (b) { return b.assessment_type === state.periodCode; }) || list[0] || null;
+    if (!active) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    const dUntil = Number(active.days_until || 0);
+    const cd = dUntil <= 0 ? 'Sedang / Hari Ini' : ('H-' + dUntil);
+    const rangeTxt = active.start_date === active.end_date ? active.start_date : (active.start_date + ' s.d. ' + active.end_date);
+    el.style.display = 'flex';
+    el.innerHTML =
+      '<div><strong>Kalender Akademik (' + esc(cd) + '):</strong> ' + esc(active.title) + ' &bull; ' + esc(rangeTxt) + '</div>' +
+      '<button type="button" class="grd-btn grd-btn--secondary grd-btn--compact" onclick="if(typeof showCalendarView===\'function\')showCalendarView({date:\'' + esc(active.start_date) + '\'});">Lihat di Kalender &rarr;</button>';
   };
 
   window.__simataOpenGradesModule = function (opts) {
