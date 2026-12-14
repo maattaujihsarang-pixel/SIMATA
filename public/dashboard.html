@@ -22183,16 +22183,11 @@ function setReportingCategory(category) {
             wireReportingScopeGroupEvents();
         }
         rptState.scope = 'SEMUA_GURU';
-        rptState.period = 'HARIAN';
         if (periodGroup) {
             periodGroup.querySelectorAll('.rpt-sub-btn').forEach(function(b) {
-                if (b.getAttribute('data-period') === 'HARIAN') {
-                    b.classList.add('active');
-                    b.disabled = false;
-                } else {
-                    b.classList.remove('active');
-                    b.disabled = true;
-                }
+                b.disabled = false;
+                if (b.getAttribute('data-period') === rptState.period) b.classList.add('active');
+                else b.classList.remove('active');
             });
         }
     } else if (category === 'GABUNGAN') {
@@ -22455,18 +22450,34 @@ function applyReportingFilter() {
             }
         }
     } else if (category === 'GURU') {
-        if (scope === 'PER_KELAS') {
-            if (!classVal) {
-                alert('Silakan pilih Kelas terlebih dahulu.');
-                return;
+        if (period === 'HARIAN') {
+            if (scope === 'PER_KELAS') {
+                if (!classVal) {
+                    alert('Silakan pilih Kelas terlebih dahulu.');
+                    return;
+                }
+                executeReportingLoad(function() {
+                    loadReportTeacherDailyPerClass(dateVal, classVal);
+                });
+            } else {
+                executeReportingLoad(function() {
+                    loadReportTeacherDailyAll(dateVal);
+                });
             }
-            executeReportingLoad(function() {
-                loadReportTeacherDailyPerClass(dateVal, classVal);
-            });
-        } else {
-            executeReportingLoad(function() {
-                loadReportTeacherDailyAll(dateVal);
-            });
+        } else { // BULANAN
+            if (scope === 'PER_KELAS') {
+                if (!classVal) {
+                    alert('Silakan pilih Kelas terlebih dahulu.');
+                    return;
+                }
+                executeReportingLoad(function() {
+                    loadReportTeacherMonthlyPerClass(monthVal, yearVal, classVal);
+                });
+            } else {
+                executeReportingLoad(function() {
+                    loadReportTeacherMonthlyAll(monthVal, yearVal);
+                });
+            }
         }
     } else if (category === 'GABUNGAN') {
         if (period === 'HARIAN') {
@@ -23231,6 +23242,283 @@ function renderPreviewTeacherDailyPerClass(data) {
 }
 
 // ==========================================
+// 6b. GURU BULANAN (SEMUA GURU & PER KELAS)
+// ==========================================
+function buildTeacherMonthlySummaryRows(attendances, opts) {
+    const includeAllMasterTeachers = Boolean(opts && opts.includeAllMasterTeachers);
+    const map = {};
+
+    if (includeAllMasterTeachers && Array.isArray(rptState.teachersMaster)) {
+        rptState.teachersMaster.forEach(function(t) {
+            const tid = t.teacherId || t.teacher_id;
+            if (!tid) return;
+            map[tid] = {
+                teacherId: tid,
+                name: t.name || tid,
+                defaultSubject: String(t.subject || '').trim(),
+                subjectsSet: new Set(),
+                daysSet: new Set(),
+                hadir: 0,
+                izin: 0,
+                sakit: 0,
+                alpa: 0,
+                tugasLuar: 0
+            };
+        });
+    }
+
+    (attendances || []).forEach(function(a) {
+        const tid = a.teacherId || a.teacher_id;
+        if (!tid) return;
+        if (!map[tid]) {
+            map[tid] = {
+                teacherId: tid,
+                name: attendanceTeacherLookup[tid] || a.teacherName || tid,
+                defaultSubject: '',
+                subjectsSet: new Set(),
+                daysSet: new Set(),
+                hadir: 0,
+                izin: 0,
+                sakit: 0,
+                alpa: 0,
+                tugasLuar: 0
+            };
+        }
+        const row = map[tid];
+        const dKey = String(a.date || '').substring(0, 10);
+        if (dKey) row.daysSet.add(dKey);
+        const subj = String(a.subject || '').trim();
+        if (subj) row.subjectsSet.add(subj);
+
+        const st = String(a.status || '').trim();
+        if (st === 'Hadir' || st === 'TugasLuar') {
+            row.hadir++;
+            if (st === 'TugasLuar') row.tugasLuar++;
+        } else if (st === 'Izin') {
+            row.izin++;
+        } else if (st === 'Sakit') {
+            row.sakit++;
+        } else if (st === 'Alpa') {
+            row.alpa++;
+        }
+    });
+
+    const teacherRows = Object.values(map).map(function(item) {
+        const total = item.hadir + item.izin + item.sakit + item.alpa;
+        const activeDays = item.daysSet.size;
+        const subjList = Array.from(item.subjectsSet);
+        const subjectLabel = subjList.length > 0 ? subjList.join(', ') : (item.defaultSubject || '-');
+        const pct = total > 0 ? Math.round((item.hadir / total) * 1000) / 10 : null;
+        return {
+            teacherId: item.teacherId,
+            name: item.name,
+            subjectLabel: subjectLabel,
+            activeDays: activeDays,
+            hadir: item.hadir,
+            izin: item.izin,
+            sakit: item.sakit,
+            alpa: item.alpa,
+            tugasLuar: item.tugasLuar,
+            total: total,
+            pct: pct
+        };
+    }).sort(function(a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''), 'id');
+    });
+
+    let gHadir = 0, gIzin = 0, gSakit = 0, gAlpa = 0, gTugasLuar = 0, gActiveDaysSum = 0, gRecordedTeachers = 0;
+    teacherRows.forEach(function(r) {
+        gHadir += r.hadir;
+        gIzin += r.izin;
+        gSakit += r.sakit;
+        gAlpa += r.alpa;
+        gTugasLuar += r.tugasLuar;
+        gActiveDaysSum += r.activeDays;
+        if (r.total > 0) gRecordedTeachers++;
+    });
+    const gTotal = gHadir + gIzin + gSakit + gAlpa;
+    const gPct = gTotal > 0 ? Math.round((gHadir / gTotal) * 1000) / 10 : null;
+
+    return {
+        teacherRows: teacherRows,
+        grandTotals: {
+            teacherCount: teacherRows.length,
+            recordedTeacherCount: gRecordedTeachers,
+            activeDaysSum: gActiveDaysSum,
+            hadir: gHadir,
+            izin: gIzin,
+            sakit: gSakit,
+            alpa: gAlpa,
+            tugasLuar: gTugasLuar,
+            total: gTotal,
+            pct: gPct
+        }
+    };
+}
+
+function loadReportTeacherMonthlyAll(month, year) {
+    const prefix = String(year) + '-' + String(month).padStart(2, '0');
+    simataClient.withSuccessHandler(function(res) {
+        hideReportingLoading();
+        try {
+            if (!res || !res.success) {
+                showReportingError((res && res.message) || 'Gagal memuat presensi bulanan semua guru.');
+                return;
+            }
+            const attendances = (res.attendances || []).filter(function(a) {
+                return a.date && String(a.date).substring(0, 7) === prefix;
+            });
+            const summary = buildTeacherMonthlySummaryRows(attendances, { includeAllMasterTeachers: true });
+            rptState.lastResult = {
+                mode: 'GURU_BULANAN_SEMUA',
+                month: String(month).padStart(2, '0'),
+                year: String(year),
+                teacherRows: summary.teacherRows,
+                grandTotals: summary.grandTotals,
+                totalLogs: attendances.length
+            };
+            renderPreviewTeacherMonthly(rptState.lastResult);
+        } catch (err) {
+            console.error('Error in loadReportTeacherMonthlyAll:', err);
+            showReportingError('Terjadi kesalahan saat menyusun rekap bulanan guru: ' + err.message);
+        }
+    }).withFailureHandler(function(err) {
+        hideReportingLoading();
+        showReportingError('Gagal menghubungi server untuk memuat presensi bulanan guru: ' + (err && err.message ? err.message : 'Koneksi terputus'));
+    }).getTeacherAttendance({});
+}
+
+function loadReportTeacherMonthlyPerClass(month, year, classId) {
+    const prefix = String(year) + '-' + String(month).padStart(2, '0');
+    simataClient.withSuccessHandler(function(res) {
+        hideReportingLoading();
+        try {
+            if (!res || !res.success) {
+                showReportingError((res && res.message) || 'Gagal memuat presensi bulanan guru per kelas.');
+                return;
+            }
+            const attendances = (res.attendances || []).filter(function(a) {
+                return a.date && String(a.date).substring(0, 7) === prefix && String(a.classId || '').trim() === classId;
+            });
+            const summary = buildTeacherMonthlySummaryRows(attendances, { includeAllMasterTeachers: false });
+            const className = (attendanceClassLookup && attendanceClassLookup[classId]) || classId || '-';
+            rptState.lastResult = {
+                mode: 'GURU_BULANAN_KELAS',
+                month: String(month).padStart(2, '0'),
+                year: String(year),
+                classId: classId,
+                className: className,
+                teacherRows: summary.teacherRows,
+                grandTotals: summary.grandTotals,
+                totalLogs: attendances.length
+            };
+            renderPreviewTeacherMonthly(rptState.lastResult);
+        } catch (err) {
+            console.error('Error in loadReportTeacherMonthlyPerClass:', err);
+            showReportingError('Terjadi kesalahan saat menyusun rekap bulanan guru per kelas: ' + err.message);
+        }
+    }).withFailureHandler(function(err) {
+        hideReportingLoading();
+        showReportingError('Gagal menghubungi server untuk memuat presensi bulanan guru per kelas: ' + (err && err.message ? err.message : 'Koneksi terputus'));
+    }).getTeacherAttendance({ classId: classId });
+}
+
+function renderPreviewTeacherMonthly(data) {
+    const monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const monthLabel = monthNames[parseInt(data.month, 10)] + ' ' + data.year;
+    const isPerClass = data.mode === 'GURU_BULANAN_KELAS';
+    const titleText = isPerClass
+      ? ('Rekapitulasi Presensi Bulanan Guru &mdash; ' + escapeHtml(data.className || '-'))
+      : 'Rekapitulasi Presensi Bulanan Semua Guru';
+    const badgeText = isPerClass ? 'Bulanan Guru Per Kelas' : 'Bulanan Semua Guru';
+    const rows = data.teacherRows || [];
+    const gt = data.grandTotals || { teacherCount: 0, recordedTeacherCount: 0, activeDaysSum: 0, hadir: 0, izin: 0, sakit: 0, alpa: 0, tugasLuar: 0, total: 0, pct: null };
+
+    let rowsHtml = '';
+    if (rows.length === 0) {
+        rowsHtml = '<tr><td colspan="10" style="text-align:center;padding:24px;color:#64748b;">Tidak ada data presensi mengajar guru' + (isPerClass ? ' pada kelas ini' : '') + ' untuk bulan ' + escapeHtml(monthLabel) + '.</td></tr>';
+    } else {
+        rows.forEach(function(r, idx) {
+            const pctTxt = r.pct !== null ? (r.pct.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%') : '-';
+            const pctColor = r.pct === null ? '#64748b' : (r.pct >= 85 ? '#15803d' : (r.pct >= 70 ? '#b45309' : '#b91c1c'));
+            rowsHtml +=
+              '<tr class="simata-table-row" style="border-bottom:1px solid #f1f5f9;">' +
+                '<td style="padding:9px 10px;text-align:center;">' + (idx + 1) + '</td>' +
+                '<td style="padding:9px 10px;text-align:left;font-weight:600;color:#0f172a;">' + escapeHtml(r.name) + '</td>' +
+                '<td style="padding:9px 10px;text-align:left;color:#475569;">' + escapeHtml(r.subjectLabel || '-') + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:600;">' + r.activeDays + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:700;color:#15803d;">' + r.hadir + (r.tugasLuar > 0 ? ' <small style="color:#0369a1;">(' + r.tugasLuar + ' TL)</small>' : '') + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:700;color:#1d4ed8;">' + r.izin + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:700;color:#b45309;">' + r.sakit + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:700;color:#b91c1c;">' + r.alpa + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:700;">' + r.total + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;font-weight:700;color:' + pctColor + ';">' + escapeHtml(pctTxt) + '</td>' +
+              '</tr>';
+        });
+    }
+
+    const gPctTxt = gt.pct !== null ? (gt.pct.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%') : '-';
+    const html =
+      '<div class="rpt-table-header-block">' +
+        '<div>' +
+          '<div class="rpt-table-title">' + titleText + '</div>' +
+          '<div style="font-size:12.5px;color:#64748b;margin-top:2px;">Bulan: <strong>' + escapeHtml(monthLabel) + '</strong>' + (isPerClass ? (' &bull; Kelas: <strong>' + escapeHtml(data.className || '-') + '</strong>') : '') + ' &bull; Total Tercatat: ' + Number(data.totalLogs || 0) + ' jam pelajaran</div>' +
+        '</div>' +
+        '<div class="rpt-table-badge">' + badgeText + '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0;">' +
+        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#64748b;font-weight:600;">Guru Tercatat / Total</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:2px;">' + gt.recordedTeacherCount + ' / ' + gt.teacherCount + ' Guru</div>' +
+        '</div>' +
+        '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#166534;font-weight:600;">Hadir (JP) &amp; Persentase</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#15803d;margin-top:2px;">' + gt.hadir + ' JP (' + escapeHtml(gPctTxt) + ')</div>' +
+        '</div>' +
+        '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#1e40af;font-weight:600;">Izin / Sakit (JP)</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#1d4ed8;margin-top:2px;">' + gt.izin + ' Izin / ' + gt.sakit + ' Sakit</div>' +
+        '</div>' +
+        '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 14px;">' +
+          '<div style="font-size:11.5px;color:#991b1b;font-weight:600;">Alpa (JP)</div>' +
+          '<div style="font-size:18px;font-weight:800;color:#b91c1c;margin-top:2px;">' + gt.alpa + ' JP</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="table-responsive">' +
+        '<table class="simata-table" style="width:100%;border-collapse:collapse;min-width:860px;">' +
+          '<thead>' +
+            '<tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">' +
+              '<th style="padding:10px;text-align:center;width:40px;">No</th>' +
+              '<th style="padding:10px;text-align:left;min-width:185px;">Nama Guru</th>' +
+              '<th style="padding:10px;text-align:left;min-width:155px;">Mata Pelajaran</th>' +
+              '<th style="padding:10px;text-align:center;width:85px;">Hari Aktif</th>' +
+              '<th style="padding:10px;text-align:center;color:#15803d;width:85px;">Hadir (JP)</th>' +
+              '<th style="padding:10px;text-align:center;color:#1d4ed8;width:65px;">Izin</th>' +
+              '<th style="padding:10px;text-align:center;color:#b45309;width:65px;">Sakit</th>' +
+              '<th style="padding:10px;text-align:center;color:#b91c1c;width:65px;">Alpa</th>' +
+              '<th style="padding:10px;text-align:center;width:75px;">Total JP</th>' +
+              '<th style="padding:10px;text-align:center;width:80px;">% Hadir</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+          '<tfoot>' +
+            '<tr style="background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1;">' +
+              '<td colspan="4" style="padding:11px 10px;text-align:center;">TOTAL BULANAN</td>' +
+              '<td style="padding:11px 10px;text-align:center;color:#15803d;">' + gt.hadir + '</td>' +
+              '<td style="padding:11px 10px;text-align:center;color:#1d4ed8;">' + gt.izin + '</td>' +
+              '<td style="padding:11px 10px;text-align:center;color:#b45309;">' + gt.sakit + '</td>' +
+              '<td style="padding:11px 10px;text-align:center;color:#b91c1c;">' + gt.alpa + '</td>' +
+              '<td style="padding:11px 10px;text-align:center;">' + gt.total + '</td>' +
+              '<td style="padding:11px 10px;text-align:center;">' + escapeHtml(gPctTxt) + '</td>' +
+            '</tr>' +
+          '</tfoot>' +
+        '</table>' +
+      '</div>';
+
+    showReportingPreview(html);
+}
+
+// ==========================================
 // 7. GABUNGAN HARIAN (DUA TABEL)
 // ==========================================
 function loadReportCombinedDaily(date) {
@@ -23784,6 +24072,69 @@ function printCurrentReportingDocument() {
             teacherLookup: attendanceTeacherLookup
         };
         printHtml = generateTeacherAttendancePrintHtml(data.attendances, meta);
+
+    } else if (data.mode === 'GURU_BULANAN_SEMUA' || data.mode === 'GURU_BULANAN_KELAS') {
+        const monthLabel = monthNames[parseInt(data.month, 10)] + ' ' + data.year;
+        const isPerClass = data.mode === 'GURU_BULANAN_KELAS';
+        const rows = data.teacherRows || [];
+        const gt = data.grandTotals || { hadir: 0, izin: 0, sakit: 0, alpa: 0, tugasLuar: 0, total: 0, pct: null };
+        let rowsHtml = '';
+        if (rows.length === 0) {
+            rowsHtml = '<tr><td colspan="10" style="text-align:center;padding:16px;">Tidak ada data presensi mengajar guru pada bulan ' + escapeHtml(monthLabel) + '.</td></tr>';
+        } else {
+            rows.forEach(function(r, idx) {
+                const pctTxt = r.pct !== null ? (r.pct.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%') : '-';
+                rowsHtml +=
+                  '<tr>' +
+                    '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+                    '<td style="font-weight:600;">' + escapeHtml(r.name) + '</td>' +
+                    '<td>' + escapeHtml(r.subjectLabel || '-') + '</td>' +
+                    '<td style="text-align:center;">' + r.activeDays + '</td>' +
+                    '<td style="text-align:center;font-weight:700;">' + r.hadir + (r.tugasLuar > 0 ? ' (' + r.tugasLuar + ' TL)' : '') + '</td>' +
+                    '<td style="text-align:center;">' + r.izin + '</td>' +
+                    '<td style="text-align:center;">' + r.sakit + '</td>' +
+                    '<td style="text-align:center;">' + r.alpa + '</td>' +
+                    '<td style="text-align:center;font-weight:700;">' + r.total + '</td>' +
+                    '<td style="text-align:center;font-weight:700;">' + escapeHtml(pctTxt) + '</td>' +
+                  '</tr>';
+            });
+        }
+        const gPctTxt = gt.pct !== null ? (gt.pct.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%') : '-';
+        rowsHtml +=
+          '<tr style="background:#f1f5f9;font-weight:700;border-top:2px solid #333;">' +
+            '<td colspan="4" style="text-align:center;">TOTAL BULANAN</td>' +
+            '<td style="text-align:center;">' + gt.hadir + '</td>' +
+            '<td style="text-align:center;">' + gt.izin + '</td>' +
+            '<td style="text-align:center;">' + gt.sakit + '</td>' +
+            '<td style="text-align:center;">' + gt.alpa + '</td>' +
+            '<td style="text-align:center;">' + gt.total + '</td>' +
+            '<td style="text-align:center;">' + escapeHtml(gPctTxt) + '</td>' +
+          '</tr>';
+
+        printHtml = buildStandardReportPrintHtml({
+            title: isPerClass ? 'REKAPITULASI PRESENSI BULANAN GURU PER KELAS' : 'REKAPITULASI PRESENSI BULANAN GURU',
+            meta: [
+                { label: 'Bulan / Tahun', value: monthLabel },
+                { label: 'Cakupan', value: isPerClass ? ('Kelas ' + (data.className || '-')) : 'Semua Guru' },
+                { label: 'Total Sesi Tercatat', value: String(data.totalLogs || 0) + ' Jam Pelajaran' }
+            ],
+            tableHeader:
+              '<tr>' +
+                '<th style="width:32px;">NO</th>' +
+                '<th>NAMA GURU</th>' +
+                '<th>MATA PELAJARAN</th>' +
+                '<th style="width:55px;">HARI</th>' +
+                '<th style="width:55px;">HADIR</th>' +
+                '<th style="width:48px;">IZIN</th>' +
+                '<th style="width:48px;">SAKIT</th>' +
+                '<th style="width:48px;">ALPA</th>' +
+                '<th style="width:55px;">TOTAL</th>' +
+                '<th style="width:55px;">% HADIR</th>' +
+              '</tr>',
+            tableBody: rowsHtml,
+            summaryNote: 'Akumulasi Bulanan: Hadir ' + gt.hadir + ' JP (' + gPctTxt + '), Izin ' + gt.izin + ' JP, Sakit ' + gt.sakit + ' JP, Alpa ' + gt.alpa + ' JP' +
+                (gt.tugasLuar > 0 ? ' (termasuk ' + gt.tugasLuar + ' JP Tugas Luar / TL)' : '') + '.'
+        });
 
     } else if (data.mode === 'GABUNGAN_HARIAN') {
         const formattedDate = formatAttendanceIndonesianDate(data.date);

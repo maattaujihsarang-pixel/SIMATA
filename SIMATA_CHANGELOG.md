@@ -67,9 +67,24 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESENSI-001` — Perbaikan Rekap & Cetak Presensi Guru Bulanan (Semua Guru & Per Kelas)
+- **Tanggal**: 2026-12-14
+- **Tag Cache Aset**: `?v=smt016` *(perubahan inline di `dashboard.html`)*
+- **Ringkasan**:
+  - Mengaktifkan tombol periode **Bulanan** pada kategori **Presensi Guru** di menu *Rekap & Cetak Presensi* (`#journalContent` di `public/dashboard.html`) yang sebelumnya dikunci paksa ke `HARIAN` dan dinonaktifkan (`disabled`) di `setReportingCategory('GURU')`.
+  - Menambahkan logika routing bulanan di `applyReportingFilter()`, helper agregasi `buildTeacherMonthlySummaryRows()`, loader `loadReportTeacherMonthlyAll()` & `loadReportTeacherMonthlyPerClass()`, serta renderer tabel `renderPreviewTeacherMonthly()` (selalu tampil rapi dengan KPI bulanan + kolom `Hari Aktif / Hadir / Izin / Sakit / Alpa / Total JP / % Hadir` dan baris total bulanan, tidak pernah blank).
+  - Menambahkan mode cetak `GURU_BULANAN_SEMUA` dan `GURU_BULANAN_KELAS` di `printCurrentReportingDocument()` dengan Kop Surat MA At-Taujih & QR TTE otomatis melalui `SimataPrint`.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_presensi_001_teacher_monthly.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-NILAI-010` — Pindah Riwayat Perubahan Nilai ke Tombol Emblem Header + Modal Audit Lebar
 - **Tanggal**: 2026-12-13
 - **Tag Cache Aset**: `?v=smt016`
+- **Commit**: `5e99ea7`
 - **Ringkasan**:
   - Mengembalikan baris navigasi Menu Nilai Siswa agar bersih kembali menjadi **3 tab inti** (`Input Nilai`, `Rekap Kelas & Grafik`, `Rapor Siswa`) baik di Desktop maupun Mobile.
   - Memindahkan akses **Riwayat Perubahan Nilai** ke tombol emblem ikon ringkas `#grdOpenAuditLogBtn` (34×34px, tanpa teks panjang) sejajar `Arsip Tahun` di header atas Desktop, serta ke menu titik tiga (`⋮` → `#grdMobOpenAuditItem`) pada header Mobile.
