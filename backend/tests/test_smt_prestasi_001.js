@@ -58,7 +58,8 @@ async function runAchievementsTests() {
   assert.ok(html.includes('id="menu-achievements"') && html.includes('id="achievementsContent"'), 'Missing sidebar menu or main section');
   assert.ok(html.includes('id="sheetMenuAchievements"') && html.includes('id="dashAchievementsCard"'), 'Missing mobile sheet item or dashboard highlight card');
   assert.ok(html.includes('id="studentModalAchievementsSection"') && (html.match(/id="studentModalAchievementsSection"/g) || []).length === 1, 'studentModalAchievementsSection must appear exactly once');
-  assert.ok(html.includes('/css/achievements.css?v=smt014') && html.includes('/js/achievements-module.js?v=smt014'), 'Missing smt014 asset tags');
+  assert.ok(html.includes('/css/achievements.css?v=smt017') && html.includes('/js/achievements-module.js?v=smt014'), 'Missing smt017/smt014 asset tags');
+  assert.ok(achCss.includes('#dashboardContent > #dashAchievementsCard') && achCss.includes('order: 6'), 'Missing mobile flex order: 6 on #dashAchievementsCard');
   assert.ok(html.includes('data-ach-tab="coaches"') && html.includes('id="achDesktopCoachPanel"') && html.includes('id="achListPagination"'), 'Missing Variasi 1 full-width table pagination or Guru Pembimbing tab');
   assert.ok(html.includes('id="achFormModal" class="student-modal-backdrop"'), 'Prestasi form modal must use SIMATA Edit Siswa modal classes');
   assert.ok(!html.includes('Integrasi Aktif SIMATA'), 'Decorative Integrasi Aktif SIMATA box must be removed');

@@ -1458,6 +1458,31 @@
     grid-template-columns: 1fr;
   }
 
+  #dashboardContent > #dashAchievementsCard,
+  #dashboardContent > .dash-ach-card {
+    order: 6;
+    width: 100%;
+    margin: 6px 0 14px;
+    padding: 14px 15px;
+    border-radius: 16px;
+  }
+
+  .dash-ach-head {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .dash-ach-title-wrap {
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .dash-ach-head a,
+  .dash-ach-head button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   .dash-ach-list {
     grid-template-columns: 1fr;
   }

@@ -67,9 +67,24 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESTASI-007` — Perbaikan Urutan & Layout Mobile Card Sorotan Prestasi Dashboard
+- **Tanggal**: 2026-12-14
+- **Tag Cache Aset**: `?v=smt017`
+- **Ringkasan**:
+  - Menambahkan aturan `order: 6; width: 100%;` pada `#dashboardContent > #dashAchievementsCard` inside `@media (max-width: 768px)` di [achievements.css](file:///d:/PROJECT/SIMATA/public/css/achievements.css) sehingga kartu *Sorotan Prestasi Siswa* tidak lagi melompat ke atas *Welcome Hero Banner* di tampilan mobile (`<= 768px`), melainkan tampil rapi di bawah blok *Akses Cepat / Pusat Keuangan*.
+  - Merapikan padding & alignment header `.dash-ach-head` pada viewport sempit (`360px`) serta menaikkan tag cache `/css/achievements.css?v=smt017` di `public/dashboard.html`.
+- **File Terkait**:
+  - `public/css/achievements.css`
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_prestasi_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESENSI-001` — Perbaikan Rekap & Cetak Presensi Guru Bulanan (Semua Guru & Per Kelas)
 - **Tanggal**: 2026-12-14
 - **Tag Cache Aset**: `?v=smt016` *(perubahan inline di `dashboard.html`)*
+- **Commit**: `c09b12e`
 - **Ringkasan**:
   - Mengaktifkan tombol periode **Bulanan** pada kategori **Presensi Guru** di menu *Rekap & Cetak Presensi* (`#journalContent` di `public/dashboard.html`) yang sebelumnya dikunci paksa ke `HARIAN` dan dinonaktifkan (`disabled`) di `setReportingCategory('GURU')`.
   - Menambahkan logika routing bulanan di `applyReportingFilter()`, helper agregasi `buildTeacherMonthlySummaryRows()`, loader `loadReportTeacherMonthlyAll()` & `loadReportTeacherMonthlyPerClass()`, serta renderer tabel `renderPreviewTeacherMonthly()` (selalu tampil rapi dengan KPI bulanan + kolom `Hari Aktif / Hadir / Izin / Sakit / Alpa / Total JP / % Hadir` dan baris total bulanan, tidak pernah blank).
