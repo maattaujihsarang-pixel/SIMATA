@@ -67,9 +67,27 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-002` — Polish UI Kalender Akademik, Modal Hapus & Toast SIMATA, Hapus Template Libur, & Reset Default
+- **Tanggal**: 2026-12-14
+- **Tag Cache Aset**: `?v=smt019` (`calendar.css`, `calendar-module.js`)
+- **Ringkasan**:
+  - Menghapus tombol `Template Libur` (`#calTemplateBtn`) dan membersihkan teks ikon ganda `+ +` pada tombol `Tambah Agenda` di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html).
+  - Mengganti dialog native `window.confirm` / `window.alert` dengan modal konfirmasi hapus khas SIMATA (`#calDeleteConfirmModal`) serta toast loading/hasil khas SIMATA (`showToast('loading'|'success'|'error', ...)`) di [calendar-module.js](file:///d:/PROJECT/SIMATA/public/js/calendar-module.js).
+  - Merapikan 4 kartu KPI atas agar seragam dan tidak melebar saat judul hitung mundur panjang (`text-overflow: ellipsis` + `min-width: 0`), serta menyetarakan tinggi kartu kalender kiri dan panel kanan (`align-items: stretch; height: 100%`, 4 baris ringkas *Agenda Terdekat*) di [calendar.css](file:///d:/PROJECT/SIMATA/public/css/calendar.css).
+  - Mengembalikan data awal tabel `academic_calendar_events` di VPS ke kondisi default kosong.
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/calendar.css`
+  - `public/js/calendar-module.js`
+  - `backend/tests/test_smt_kalender_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-KALENDER-001` — Menu Kalender Akademik, Hijriah, Kalkulator HEB, & Integrasi Lintas Menu
 - **Tanggal**: 2026-12-14
 - **Tag Cache Aset**: `?v=smt018` (`style.css`, `calendar.css`, `calendar-module.js`, `simata-client.js`, `grades-module.js`)
+- **Commit**: `7a4810e`
 - **Migrasi Database**: `backend/migrations/017_academic_calendar.sql` (`academic_calendar_events`)
 - **Ringkasan**:
   - **Backend Kalender Akademik (`calendar.service.js`, `calendar.controller.js`, `calendar.routes.js`, `routes/index.js`)**: CRUD agenda akademik (Admin-only write, Guru read-only semua agenda, `ORANG_TUA` hanya melihat `audience='ALL'`), kalkulator **Hari Efektif Belajar (HEB)** bulanan & peta 1 tahun ajaran (otomatis menghitung hari Jumat dan tanggal `disables_kbm=TRUE` tanpa double-counting), overlay opsional prestasi siswa, dan tombol **`Template Libur`** 1-klik yang idempoten.

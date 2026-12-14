@@ -63,6 +63,7 @@
     listCategoryFilter: 'ALL',
     overview: null,
     editingEventId: null,
+    pendingDeleteEventId: null,
     canManage: false,
     pendingOpenOpts: null
   };
@@ -86,16 +87,21 @@
       .replace(/'/g, '&#39;');
   }
 
-  function showToast(message, isError = false) {
+  function showToast(message, isError = false, customTitle = '') {
     if (typeof window.showToast === 'function') {
-      window.showToast(isError ? 'error' : 'success', isError ? 'Gagal' : 'Berhasil', message);
+      const title = customTitle || (isError ? 'Gagal' : 'Berhasil');
+      window.showToast(isError ? 'error' : 'success', title, message);
       return;
     }
     if (typeof window.showNotificationToast === 'function') {
       window.showNotificationToast(message, isError ? 'error' : 'success');
-      return;
     }
-    if (isError) window.alert(message);
+  }
+
+  function showLoadingToast(title, message) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('loading', title, message);
+    }
   }
 
   function formatDateIdShort(iso) {
@@ -390,10 +396,13 @@
       if (kpi.next_countdown) {
         const dUntil = Number(kpi.next_countdown.days_until || 0);
         const prefix = dUntil <= 0 ? 'Hari Ini' : `H-${dUntil}`;
-        elNext.textContent = `${prefix} ${kpi.next_countdown.title}`;
+        const fullTxt = `${prefix} ${kpi.next_countdown.title}`;
+        elNext.textContent = fullTxt;
+        elNext.title = fullTxt;
         if (elNextSub) elNextSub.textContent = formatDateIdShort(kpi.next_countdown.start_date);
       } else {
         elNext.textContent = 'Belum Ada';
+        elNext.title = 'Tidak ada agenda mendatang';
         if (elNextSub) elNextSub.textContent = 'Tidak ada agenda mendatang';
       }
     }
@@ -539,7 +548,7 @@
 
     if (upcomingHost) {
       const upcoming = (state.overview && Array.isArray(state.overview.upcoming_events))
-        ? state.overview.upcoming_events.slice(0, 6)
+        ? state.overview.upcoming_events.slice(0, 4)
         : [];
       if (upcoming.length === 0) {
         upcomingHost.innerHTML = `<div style="font-size:12px;color:#64748b;">Belum ada agenda mendatang.</div>`;
@@ -549,9 +558,9 @@
             const p = String(ev.start_date).slice(0, 10).split('-');
             const dateLabel = `${p[2]} ${MONTH_SHORT_ID[parseInt(p[1], 10)] || p[1]}`;
             return `
-              <div class="cal-upcoming-row" data-cal-jump="${esc(ev.start_date)}">
-                <span class="cal-dot cal-dot--${esc(ev.category)}" style="margin-top:4px;"></span>
-                <div>
+              <div class="cal-upcoming-row" data-cal-jump="${esc(ev.start_date)}" title="${esc(dateLabel + ' — ' + ev.title)}">
+                <span class="cal-dot cal-dot--${esc(ev.category)}"></span>
+                <div class="cal-upcoming-text">
                   <span class="cal-upcoming-date">${esc(dateLabel)}</span> &mdash; ${esc(ev.title)}
                 </div>
               </div>
@@ -836,7 +845,7 @@
     state.canManage = Boolean(state.overview.permissions && state.overview.permissions.can_manage);
 
     // Admin action visibility
-    ['calTemplateBtn', 'calAddBtn', 'calMobAddBtn'].forEach((id) => {
+    ['calAddBtn', 'calMobAddBtn'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.style.display = state.canManage ? '' : 'none';
     });
@@ -998,6 +1007,10 @@
         'Menyinkronkan kalender, Auto-Alpa, dan pengingat.'
       );
     }
+    showLoadingToast(
+      state.editingEventId ? 'Memperbarui Agenda...' : 'Menyimpan Agenda...',
+      'Menyinkronkan Kalender Akademik & jadwal madrasah.'
+    );
 
     try {
       if (state.editingEventId) {
@@ -1021,40 +1034,61 @@
     }
   }
 
-  async function handleDeleteEvent(eventId) {
+  function openDeleteConfirmModal(eventId) {
     const events = (state.overview && state.overview.events) || [];
     const target = events.find((ev) => ev.event_id === eventId);
-    const label = target ? target.title : eventId;
-    if (!window.confirm(`Hapus agenda "${label}" dari Kalender Akademik?`)) return;
+    const modal = document.getElementById('calDeleteConfirmModal');
+    if (!modal || !target) return;
+
+    state.pendingDeleteEventId = eventId;
+    const titleEl = document.getElementById('calDeleteConfirmTitle');
+    const metaEl = document.getElementById('calDeleteConfirmMeta');
+    if (titleEl) titleEl.textContent = target.title || '-';
+    if (metaEl) {
+      const dateStr = target.start_date === target.end_date
+        ? formatDateIdShort(target.start_date)
+        : `${formatDateIdShort(target.start_date)} – ${formatDateIdShort(target.end_date)}`;
+      metaEl.textContent = `${dateStr} • ${target.category_label || target.category}`;
+    }
+    modal.style.display = 'flex';
+  }
+
+  function closeDeleteConfirmModal() {
+    const modal = document.getElementById('calDeleteConfirmModal');
+    if (modal) modal.style.display = 'none';
+    if (typeof window.hideModalProcessing === 'function') {
+      window.hideModalProcessing('calDeleteConfirmModal');
+    }
+    state.pendingDeleteEventId = null;
+  }
+
+  async function confirmDeleteEvent() {
+    const eventId = state.pendingDeleteEventId;
+    if (!eventId) return;
+
+    if (typeof window.showModalProcessing === 'function') {
+      window.showModalProcessing(
+        'calDeleteConfirmModal',
+        'Menghapus Agenda...',
+        'Menyinkronkan Kalender Akademik & Auto-Alpa...'
+      );
+    }
+    showLoadingToast('Menghapus Agenda...', 'Menyinkronkan Kalender Akademik & pengingat.');
 
     try {
       await window.simataClient.deleteCalendarEvent(eventId);
       monthHolidayCache.clear();
-      showToast('Agenda berhasil dihapus.');
+      closeDeleteConfirmModal();
+      showToast('Agenda berhasil dihapus dari Kalender Akademik.', false, 'Agenda Dihapus');
       await loadOverview();
       if (typeof window.__simataRefreshDashboardCalendar === 'function') {
         window.__simataRefreshDashboardCalendar();
       }
     } catch (err) {
+      if (typeof window.hideModalProcessing === 'function') {
+        window.hideModalProcessing('calDeleteConfirmModal');
+      }
       showToast(err?.message || 'Gagal menghapus agenda.', true);
-    }
-  }
-
-  async function handleSeedTemplate() {
-    const yearLabel = state.academicYearId || '2026/2027';
-    if (!window.confirm(`Muat template kalender pendidikan standar MA At-Taujih untuk Tahun Ajaran ${yearLabel}? Agenda yang sudah ada tidak akan diduplikasi.`)) {
-      return;
-    }
-    try {
-      const res = await window.simataClient.seedCalendarTemplate({ academic_year_id: yearLabel });
-      monthHolidayCache.clear();
-      showToast(res.message || 'Template libur & milestone berhasil dimuat.');
-      await loadOverview();
-      if (typeof window.__simataRefreshDashboardCalendar === 'function') {
-        window.__simataRefreshDashboardCalendar();
-      }
-    } catch (err) {
-      showToast(err?.message || 'Gagal memuat template kalender.', true);
     }
   }
 
@@ -1369,9 +1403,6 @@
     if (addBtn) addBtn.addEventListener('click', () => openEventModal(null, state.selectedDate));
     if (mobAddBtn) mobAddBtn.addEventListener('click', () => openEventModal(null, state.selectedDate));
 
-    const tplBtn = document.getElementById('calTemplateBtn');
-    if (tplBtn) tplBtn.addEventListener('click', handleSeedTemplate);
-
     const expBtn = document.getElementById('calExportExcelBtn');
     if (expBtn) expBtn.addEventListener('click', handleExportExcel);
 
@@ -1452,7 +1483,7 @@
         }
         const delBtn = e.target.closest('[data-cal-delete]');
         if (delBtn) {
-          handleDeleteEvent(delBtn.dataset.calDelete);
+          openDeleteConfirmModal(delBtn.dataset.calDelete);
         }
       });
     }
@@ -1468,6 +1499,20 @@
     if (modal) {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeEventModal();
+      });
+    }
+
+    // Delete confirm modal bindings (SIMATA custom modal)
+    const delCloseBtn = document.getElementById('calDeleteCloseBtn');
+    const delCancelBtn = document.getElementById('calDeleteCancelBtn');
+    const delConfirmBtn = document.getElementById('calDeleteConfirmBtn');
+    if (delCloseBtn) delCloseBtn.addEventListener('click', closeDeleteConfirmModal);
+    if (delCancelBtn) delCancelBtn.addEventListener('click', closeDeleteConfirmModal);
+    if (delConfirmBtn) delConfirmBtn.addEventListener('click', confirmDeleteEvent);
+    const delModal = document.getElementById('calDeleteConfirmModal');
+    if (delModal) {
+      delModal.addEventListener('click', (e) => {
+        if (e.target === delModal) closeDeleteConfirmModal();
       });
     }
 

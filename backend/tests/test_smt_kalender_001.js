@@ -80,11 +80,18 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt018'), 'Missing calendar.css?v=smt018');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt018'), 'Missing calendar-module.js?v=smt018');
+  assert.ok(html.includes('/css/calendar.css?v=smt019'), 'Missing calendar.css?v=smt019');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt019'), 'Missing calendar-module.js?v=smt019');
   assert.ok(html.includes('/js/simata-client.js?v=smt018'), 'Missing simata-client.js?v=smt018');
   assert.ok(html.includes('/js/grades-module.js?v=smt018'), 'Missing grades-module.js?v=smt018');
   assert.ok(html.includes('/css/style.css?v=smt018'), 'Missing style.css?v=smt018');
+
+  // Revision assertions (SMT-KALENDER-002): Template Libur removed, no double plus, SIMATA delete modal & toast, proportional cards
+  assert.ok(!html.includes('id="calTemplateBtn"'), 'Template Libur button (#calTemplateBtn) must be removed');
+  assert.ok(html.includes('<span>Tambah Agenda</span>') && !html.includes('<span>+ Tambah Agenda</span>'), 'Add Agenda button must not show double plus');
+  assert.ok(html.includes('id="calDeleteConfirmModal" class="student-modal-backdrop"'), 'Missing SIMATA custom delete confirmation modal');
+  assert.ok(!calJs.includes('window.confirm(') && !calJs.includes('window.alert('), 'calendar-module.js must use SIMATA modal/toast instead of window.confirm/alert');
+  assert.ok(calCss.includes('align-items: stretch;') && calCss.includes('text-overflow: ellipsis;'), 'Missing proportional stretch & KPI ellipsis CSS');
 
   // Ensure grades.css stays loaded AFTER dashboard.css
   const dashCssIdx = html.indexOf('/css/dashboard.css');

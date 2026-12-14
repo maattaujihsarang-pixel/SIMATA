@@ -168,11 +168,18 @@
   background: #ffffff;
   border: 1px solid var(--cal-border);
   border-radius: 14px;
-  padding: 14px 16px;
+  padding: 13px 15px;
+  min-height: 74px;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
+  min-width: 0;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.cal-kpi-card > div:last-child {
+  min-width: 0;
+  flex: 1;
 }
 
 .cal-kpi-icon {
@@ -204,20 +211,29 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--cal-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cal-kpi-value {
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 800;
   color: var(--cal-text);
   margin-top: 2px;
   line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cal-kpi-sub {
   font-size: 11px;
   color: #64748b;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Main Split Grid */
@@ -225,7 +241,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 318px;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .cal-card {
@@ -234,6 +250,12 @@
   border-radius: 16px;
   padding: 16px 18px;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.cal-calendar-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /* Calendar Grid Header */
@@ -345,6 +367,9 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .cal-grid-dow {
@@ -373,6 +398,7 @@
 }
 
 .cal-grid-weeks {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
@@ -382,7 +408,8 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   border-bottom: 1px solid #e2e8f0;
-  min-height: 92px;
+  min-height: 84px;
+  flex: 1;
 }
 
 .cal-week-row:last-child {
@@ -391,7 +418,7 @@
 
 .cal-day-cell {
   position: relative;
-  min-height: 92px;
+  min-height: 84px;
   padding: 6px 6px 8px;
   border-right: 1px solid #e2e8f0;
   background: #ffffff;
@@ -512,7 +539,8 @@
 .cal-side-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  height: 100%;
+  gap: 14px;
 }
 
 .cal-side-section-title {
@@ -662,9 +690,9 @@
 
 .cal-upcoming-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 6px 9px;
   border-radius: 8px;
   font-size: 12px;
   color: #1e293b;
@@ -672,6 +700,37 @@
   border: 1px solid #f1f5f9;
   cursor: pointer;
   transition: background 0.14s ease;
+  min-width: 0;
+}
+
+.cal-upcoming-text {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-delete-confirm-card {
+  max-width: 440px !important;
+}
+
+.cal-delete-warn-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.cal-btn-danger-solid {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+.cal-btn-danger-solid:hover {
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
 }
 
 .cal-upcoming-row:hover {
