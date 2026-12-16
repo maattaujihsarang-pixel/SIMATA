@@ -12,9 +12,13 @@ class TeacherAttendanceController {
         req.user?.teacher_id || null
       );
       const statusLabel = req.body.status || 'Hadir';
-      const msg = result.file
-        ? `Presensi guru untuk ${result.total_periods} jam berhasil dicatat dengan bukti foto`
-        : `Presensi guru (${statusLabel}) untuk ${result.total_periods} jam berhasil dicatat`;
+      const msg = result.is_daily_mode
+        ? (result.file
+            ? `Presensi harian kegiatan (1×) guru berhasil dicatat dengan bukti foto`
+            : `Presensi harian kegiatan (1×) guru (${statusLabel}) berhasil dicatat`)
+        : (result.file
+            ? `Presensi guru untuk ${result.total_periods} jam berhasil dicatat dengan bukti foto`
+            : `Presensi guru (${statusLabel}) untuk ${result.total_periods} jam berhasil dicatat`);
       return res.status(201).json({
         status: 'success',
         message: msg,
@@ -28,11 +32,12 @@ class TeacherAttendanceController {
   async list(req, res, next) {
     try {
       const { date, teacher_id, class_id, period, status, subject, academic_year_id, academicYear } = req.query;
+      const parsedPeriod = (period !== undefined && period !== null && period !== '') ? parseInt(period, 10) : null;
       const attendances = await teacherAttendanceService.getAttendanceList({
         date,
         teacherId: teacher_id,
         classId: class_id,
-        period: period ? parseInt(period, 10) : null,
+        period: !isNaN(parsedPeriod) ? parsedPeriod : null,
         status: status || null,
         subject: subject || null,
         academicYearId: academic_year_id || academicYear || null
@@ -92,9 +97,13 @@ class TeacherAttendanceController {
       });
       const msg = result.skipped
         ? (result.message || `Pemeriksaan Auto-Alpa dilewati (${result.reason}).`)
-        : (result.created_count > 0
-            ? `Auto-Alpa selesai: ${result.created_count} sesi guru pada ${result.date} ditandai Alpa.`
-            : `Semua guru terjadwal KBM pada ${result.date} sudah memiliki catatan presensi.`);
+        : (result.mode === 'DAILY_ONCE'
+            ? (result.created_count > 0
+                ? `Auto-Alpa Harian (1×) selesai: ${result.created_count} guru pada ${result.date} ditandai Alpa.`
+                : `Semua guru aktif pada kegiatan ${result.date} sudah memiliki catatan presensi.`)
+            : (result.created_count > 0
+                ? `Auto-Alpa selesai: ${result.created_count} sesi guru pada ${result.date} ditandai Alpa.`
+                : `Semua guru terjadwal KBM pada ${result.date} sudah memiliki catatan presensi.`));
       return res.status(200).json({
         status: 'success',
         message: msg,

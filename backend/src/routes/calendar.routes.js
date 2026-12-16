@@ -11,6 +11,14 @@ router.get('/overview', requireRole('ADMIN', 'GURU', 'ORANG_TUA'), (req, res, ne
   calendarController.getOverview(req, res, next)
 );
 
+router.get('/day-policy', requireRole('ADMIN', 'GURU', 'ORANG_TUA'), (req, res, next) =>
+  calendarController.getDayPolicy(req, res, next)
+);
+
+router.post('/quick-daily-override', requireAdmin, (req, res, next) =>
+  calendarController.quickDailyOverride(req, res, next)
+);
+
 router.post('/', requireAdmin, (req, res, next) =>
   calendarController.createEvent(req, res, next)
 );

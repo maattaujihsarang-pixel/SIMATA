@@ -47,6 +47,47 @@
   }
 
   const monthHolidayCache = new Map(); // 'YYYY-MM' -> { [dateIso]: meta }
+  const monthDailyActivityCache = new Map(); // 'YYYY-MM' -> { [dateIso]: meta }
+
+  function isIsoFriday(isoDate) {
+    if (!isoDate || !/^\d{4}-\d{2}-\d{2}/.test(String(isoDate))) return false;
+    const [y, m, d] = String(isoDate).slice(0, 10).split('-').map((n) => parseInt(n, 10));
+    return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 5;
+  }
+
+  function eventAppliesToDate(ev, isoDate) {
+    if (!ev) return false;
+    if (isoDate < ev.start_date || isoDate > ev.end_date) return false;
+    if (!ev.is_overlay && isIsoFriday(isoDate) && !ev.include_fridays) return false;
+    return true;
+  }
+
+  function resolveEventModeCode(ev) {
+    if (!ev) return 'KBM_NORMAL';
+    const raw = String(ev.attendance_mode || '').toUpperCase();
+    if (raw === 'HOLIDAY' || raw === 'DAILY_ONCE' || raw === 'KBM_NORMAL') return raw;
+    if (ev.is_full_holiday || ev.category === 'LIBUR') return 'HOLIDAY';
+    if (ev.disables_kbm) return 'DAILY_ONCE';
+    return 'KBM_NORMAL';
+  }
+
+  function getEventTargetShortLabel(target) {
+    if (target === 'TEACHERS_ONLY') return 'Khusus Guru';
+    if (target === 'STUDENTS_ONLY') return 'Khusus Siswa';
+    return 'Guru & Siswa';
+  }
+
+  function buildEventModeBadgeHtml(ev) {
+    const mode = resolveEventModeCode(ev);
+    if (mode === 'HOLIDAY') {
+      return `<span class="cal-mode-badge cal-mode-badge--holiday" title="Libur Penuh — Presensi &amp; Auto-Alpa nonaktif">Libur Penuh</span>`;
+    }
+    if (mode === 'DAILY_ONCE') {
+      const targetTxt = getEventTargetShortLabel(ev.attendance_target);
+      return `<span class="cal-mode-badge cal-mode-badge--daily" title="Masuk Non-KBM (Presensi Harian 1× • ${esc(targetTxt)})">Kegiatan 1×</span>`;
+    }
+    return `<span class="cal-kbm-badge" title="KBM Normal berjalan per jam 1–10">KBM Aktif</span>`;
+  }
 
   const state = {
     initialized: false,
@@ -343,7 +384,7 @@
   }
 
   function getEventsForDate(isoDate, eventsList) {
-    return eventsList.filter((ev) => ev.start_date <= isoDate && ev.end_date >= isoDate);
+    return eventsList.filter((ev) => eventAppliesToDate(ev, isoDate));
   }
 
   function getEventsForMonth(year, month, eventsList) {
@@ -359,8 +400,13 @@
     const mapObj = ov.holiday_dates_in_month && typeof ov.holiday_dates_in_month === 'object'
       ? ov.holiday_dates_in_month
       : {};
+    const dailyObj = ov.daily_activity_dates_in_month && typeof ov.daily_activity_dates_in_month === 'object'
+      ? ov.daily_activity_dates_in_month
+      : {};
     monthHolidayCache.set(key, mapObj);
+    monthDailyActivityCache.set(key, dailyObj);
     window.__simataCalendarHolidayCache = monthHolidayCache;
+    window.__simataCalendarDailyActivityCache = monthDailyActivityCache;
   }
 
   function renderYearOptions() {
@@ -516,13 +562,14 @@
       } else {
         itemsHtml += dayEvents
           .map((ev) => {
+            const mode = resolveEventModeCode(ev);
             const timeLabel = ev.start_time
               ? `${ev.start_time}${ev.end_time ? ` - ${ev.end_time}` : ''} WIB`
-              : (ev.disables_kbm ? 'Seharian • KBM Nonaktif' : 'Agenda Madrasah');
+              : (mode === 'HOLIDAY' ? 'Seharian • Libur Penuh' : (mode === 'DAILY_ONCE' ? 'Kegiatan Sekolah • Presensi Harian 1×' : 'Agenda Madrasah'));
             const locText = ev.location ? ` • ${ev.location}` : '';
-            const syncBadge = ev.disables_kbm
-              ? `<span class="cal-sync-badge">Sinkron Auto-Alpa &amp; Presensi</span>`
-              : '';
+            const syncBadge = mode === 'DAILY_ONCE'
+              ? `<span class="cal-mode-badge cal-mode-badge--daily" style="margin-top:4px;align-self:flex-start;">Presensi 1× • ${esc(getEventTargetShortLabel(ev.attendance_target))}</span>`
+              : (ev.disables_kbm ? `<span class="cal-sync-badge">Sinkron Auto-Alpa &amp; Presensi</span>` : '');
             const staffBadge = ev.audience === 'STAFF_ONLY'
               ? `<span style="font-size:10.5px;font-weight:700;color:#1d4ed8;">Khusus Admin &amp; Guru</span>`
               : '';
@@ -609,9 +656,7 @@
           ? formatDateIdShort(ev.start_date)
           : `${formatDateIdShort(ev.start_date)} – ${formatDateIdShort(ev.end_date)}`;
         const shortCat = getEventCategoryBadgeText(ev);
-        const kbmText = ev.disables_kbm
-          ? `<span class="cal-sync-badge" title="KBM &amp; Auto-Alpa Guru otomatis nonaktif">Non-KBM</span>`
-          : `<span class="cal-kbm-badge">KBM Aktif</span>`;
+        const kbmText = buildEventModeBadgeHtml(ev);
         const actions = state.canManage && !ev.is_overlay
           ? `<div style="display:flex;gap:6px;">
                <button type="button" class="cal-mini-btn" data-cal-edit="${esc(ev.event_id)}">Edit</button>
@@ -965,6 +1010,36 @@
     }
   }
 
+  function syncAttendanceModeFields() {
+    const modeSel = document.getElementById('calFormAttendanceModeSelect');
+    const targetGrp = document.getElementById('calFormAttendanceTargetGroup');
+    const autoAlpaGrp = document.getElementById('calFormDailyAutoAlpaGroup');
+    if (!modeSel) return;
+    const isDaily = modeSel.value === 'DAILY_ONCE';
+    if (targetGrp) targetGrp.style.display = isDaily ? '' : 'none';
+    if (autoAlpaGrp) autoAlpaGrp.style.display = isDaily ? '' : 'none';
+  }
+
+  function applyDefaultModeForCategory(cat) {
+    const modeSel = document.getElementById('calFormAttendanceModeSelect');
+    const targetSel = document.getElementById('calFormAttendanceTargetSelect');
+    if (!modeSel) return;
+    if (cat === 'LIBUR') {
+      modeSel.value = 'HOLIDAY';
+      if (targetSel) targetSel.value = 'ALL';
+    } else if (cat === 'RAPAT') {
+      modeSel.value = 'DAILY_ONCE';
+      if (targetSel) targetSel.value = 'TEACHERS_ONLY';
+    } else if (cat === 'UJIAN' || cat === 'KEGIATAN' || cat === 'PONDOK') {
+      modeSel.value = 'DAILY_ONCE';
+      if (targetSel) targetSel.value = 'ALL';
+    } else {
+      modeSel.value = 'KBM_NORMAL';
+      if (targetSel) targetSel.value = 'ALL';
+    }
+    syncAttendanceModeFields();
+  }
+
   function openEventModal(eventObj = null, defaultDate = '') {
     const modal = document.getElementById('calEventFormModal');
     const titleEl = document.getElementById('calFormModalTitle');
@@ -990,8 +1065,23 @@
     document.getElementById('calFormLocationInput').value = eventObj ? (eventObj.location || '') : '';
     document.getElementById('calFormAssessmentSelect').value = eventObj && eventObj.linked_assessment_type ? eventObj.linked_assessment_type : '';
     document.getElementById('calFormAudienceSelect').value = eventObj ? (eventObj.audience || 'ALL') : 'ALL';
-    document.getElementById('calFormDisablesKbmCheck').checked = eventObj ? Boolean(eventObj.disables_kbm) : false;
-    document.getElementById('calFormFullHolidayCheck').checked = eventObj ? Boolean(eventObj.is_full_holiday) : false;
+
+    const modeSel = document.getElementById('calFormAttendanceModeSelect');
+    const targetSel = document.getElementById('calFormAttendanceTargetSelect');
+    const fridaysChk = document.getElementById('calFormIncludeFridaysCheck');
+    const dailyAlpaChk = document.getElementById('calFormDailyAutoAlpaCheck');
+    if (eventObj) {
+      if (modeSel) modeSel.value = resolveEventModeCode(eventObj);
+      if (targetSel) targetSel.value = eventObj.attendance_target || 'ALL';
+      if (fridaysChk) fridaysChk.checked = Boolean(eventObj.include_fridays);
+      if (dailyAlpaChk) dailyAlpaChk.checked = Boolean(eventObj.daily_auto_alpa);
+      syncAttendanceModeFields();
+    } else {
+      applyDefaultModeForCategory('KEGIATAN');
+      if (fridaysChk) fridaysChk.checked = isIsoFriday(baseDate);
+      if (dailyAlpaChk) dailyAlpaChk.checked = false;
+    }
+
     document.getElementById('calFormDescInput').value = eventObj ? (eventObj.description || '') : '';
 
     modal.style.display = 'flex';
@@ -1012,6 +1102,19 @@
     const customCatVal = document.getElementById('calFormCustomCategoryInput')
       ? document.getElementById('calFormCustomCategoryInput').value.trim()
       : '';
+    const modeVal = document.getElementById('calFormAttendanceModeSelect')
+      ? document.getElementById('calFormAttendanceModeSelect').value
+      : (categoryVal === 'LIBUR' ? 'HOLIDAY' : 'DAILY_ONCE');
+    const targetVal = document.getElementById('calFormAttendanceTargetSelect')
+      ? document.getElementById('calFormAttendanceTargetSelect').value
+      : 'ALL';
+    const includeFridays = document.getElementById('calFormIncludeFridaysCheck')
+      ? document.getElementById('calFormIncludeFridaysCheck').checked
+      : false;
+    const dailyAutoAlpa = document.getElementById('calFormDailyAutoAlpaCheck')
+      ? document.getElementById('calFormDailyAutoAlpaCheck').checked
+      : false;
+
     const payload = {
       academic_year_id: state.academicYearId || '2026/2027',
       title: document.getElementById('calFormTitleInput').value.trim(),
@@ -1024,8 +1127,12 @@
       location: document.getElementById('calFormLocationInput').value.trim(),
       linked_assessment_type: document.getElementById('calFormAssessmentSelect').value || null,
       audience: document.getElementById('calFormAudienceSelect').value,
-      disables_kbm: document.getElementById('calFormDisablesKbmCheck').checked,
-      is_full_holiday: document.getElementById('calFormFullHolidayCheck').checked,
+      attendance_mode: modeVal,
+      attendance_target: modeVal === 'DAILY_ONCE' ? targetVal : 'ALL',
+      include_fridays: includeFridays,
+      daily_auto_alpa: modeVal === 'DAILY_ONCE' ? dailyAutoAlpa : false,
+      disables_kbm: modeVal !== 'KBM_NORMAL',
+      is_full_holiday: modeVal === 'HOLIDAY',
       description: document.getElementById('calFormDescInput').value.trim()
     };
 
@@ -1042,12 +1149,12 @@
       window.showModalProcessing(
         'calEventFormModal',
         state.editingEventId ? 'Memperbarui Agenda...' : 'Menyimpan Agenda...',
-        'Menyinkronkan kalender, Auto-Alpa, dan pengingat.'
+        'Menyinkronkan kalender, mode presensi Responder, dan pengingat.'
       );
     }
     showLoadingToast(
       state.editingEventId ? 'Memperbarui Agenda...' : 'Menyimpan Agenda...',
-      'Menyinkronkan Kalender Akademik & jadwal madrasah.'
+      'Menyinkronkan Kalender Akademik & mode presensi madrasah.'
     );
 
     try {
@@ -1059,6 +1166,7 @@
         showToast('Agenda kalender akademik berhasil disimpan.');
       }
       monthHolidayCache.clear();
+      monthDailyActivityCache.clear();
       closeEventModal();
       await loadOverview();
       if (typeof window.__simataRefreshDashboardCalendar === 'function') {
@@ -1116,6 +1224,7 @@
     try {
       await window.simataClient.deleteCalendarEvent(eventId);
       monthHolidayCache.clear();
+      monthDailyActivityCache.clear();
       closeDeleteConfirmModal();
       showToast('Agenda berhasil dihapus dari Kalender Akademik.', false, 'Agenda Dihapus');
       await loadOverview();
@@ -1144,7 +1253,7 @@
       ev.title,
       ev.category_label || ev.category,
       `${ev.start_time ? `${ev.start_time}${ev.end_time ? `-${ev.end_time}` : ''} WIB` : 'Seharian'}${ev.location ? ` (${ev.location})` : ''}`,
-      ev.disables_kbm ? 'Non-KBM (Auto-Alpa Nonaktif)' : 'KBM Berjalan',
+      resolveEventModeCode(ev) === 'HOLIDAY' ? 'Libur Penuh (Auto-Alpa Nonaktif)' : (resolveEventModeCode(ev) === 'DAILY_ONCE' ? `Kegiatan 1× (${getEventTargetShortLabel(ev.attendance_target)})` : 'KBM Berjalan'),
       ev.audience === 'STAFF_ONLY' ? 'Admin & Guru' : 'Semua (Publik)'
     ]);
 
@@ -1285,9 +1394,16 @@
     // 1. Home Dashboard Widget (#dashCalendarCard)
     const dashHost = document.getElementById('dashCalendarListHost');
     const dashBadge = document.getElementById('dashCalendarStatusBadge');
+    const todaySt = ov.today_status || {};
+    const todayMode = todaySt.attendance_mode || (todaySt.is_holiday_or_non_kbm ? 'HOLIDAY' : 'KBM_NORMAL');
+    window.__simataTodayCalendarStatus = todaySt;
     if (dashBadge) {
-      if (ov.today_status && ov.today_status.is_holiday_or_non_kbm) {
-        dashBadge.textContent = `Non-KBM • ${ov.today_status.holiday_title || 'Libur'}`;
+      if (todayMode === 'DAILY_ONCE') {
+        dashBadge.textContent = `Kegiatan 1× • ${todaySt.holiday_title || 'Non-KBM'}`;
+        dashBadge.style.background = '#ede9fe';
+        dashBadge.style.color = '#5b21b6';
+      } else if (todaySt.is_holiday_or_non_kbm) {
+        dashBadge.textContent = `Libur • ${todaySt.holiday_title || 'Libur'}`;
         dashBadge.style.background = '#fee2e2';
         dashBadge.style.color = '#b91c1c';
       } else {
@@ -1317,27 +1433,43 @@
     }
 
     // 2. Jadwal Pelajaran & Responder Today Status Banners
-    const todaySt = ov.today_status || {};
-    const bannerHtml = todaySt.is_holiday_or_non_kbm
-      ? `<div><strong>Status Kalender Hari Ini (${esc(todaySt.date)}):</strong> ${esc(todaySt.holiday_title || 'Libur / Non-KBM')} &mdash; KBM &amp; Auto-Alpa Guru otomatis nonaktif.</div>
+    const bannerHtml = todayMode === 'DAILY_ONCE'
+      ? `<div><strong>Mode Presensi Harian (1×) Aktif (${esc(todaySt.date)}):</strong> ${esc(todaySt.holiday_title || 'Kegiatan Madrasah')} &mdash; ${esc(getEventTargetShortLabel(todaySt.attendance_target))}, tanpa Jam Pelajaran 1–10.</div>
          <button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView==='function')showCalendarView({date:'${esc(todaySt.date)}'});">Lihat Kalender &rarr;</button>`
-      : (todaySt.events && todaySt.events.length > 0
-          ? `<div><strong>Agenda Kalender Hari Ini:</strong> ${esc(todaySt.events.map((e) => e.title).join(', '))}</div>
+      : (todaySt.is_holiday_or_non_kbm
+          ? `<div><strong>Status Kalender Hari Ini (${esc(todaySt.date)}):</strong> ${esc(todaySt.holiday_title || 'Libur / Non-KBM')} &mdash; KBM &amp; Auto-Alpa Guru otomatis nonaktif.</div>
              <button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView==='function')showCalendarView({date:'${esc(todaySt.date)}'});">Lihat Kalender &rarr;</button>`
-          : '');
+          : (todaySt.events && todaySt.events.length > 0
+              ? `<div><strong>Agenda Kalender Hari Ini:</strong> ${esc(todaySt.events.map((e) => e.title).join(', '))}</div>
+                 <button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView==='function')showCalendarView({date:'${esc(todaySt.date)}'});">Lihat Kalender &rarr;</button>`
+              : ''));
 
-    ['schedCalendarStatusBanner', 'respCalendarStatusBanner'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
+    const schedBannerEl = document.getElementById('schedCalendarStatusBanner');
+    if (schedBannerEl) {
       if (!bannerHtml) {
-        el.style.display = 'none';
-        el.innerHTML = '';
+        schedBannerEl.style.display = 'none';
+        schedBannerEl.innerHTML = '';
       } else {
-        el.className = `cal-cross-banner${todaySt.is_holiday_or_non_kbm ? ' cal-cross-banner--holiday' : ''}`;
-        el.style.display = 'flex';
-        el.innerHTML = bannerHtml;
+        schedBannerEl.className = `cal-cross-banner${todayMode === 'DAILY_ONCE' ? ' cal-cross-banner--daily' : (todaySt.is_holiday_or_non_kbm ? ' cal-cross-banner--holiday' : '')}`;
+        schedBannerEl.style.display = 'flex';
+        schedBannerEl.innerHTML = bannerHtml;
       }
-    });
+    }
+    if (typeof window.__simataSyncResponderCalendarMode === 'function') {
+      window.__simataSyncResponderCalendarMode(todaySt);
+    } else {
+      const respBannerEl = document.getElementById('respCalendarStatusBanner');
+      if (respBannerEl) {
+        if (!bannerHtml) {
+          respBannerEl.style.display = 'none';
+          respBannerEl.innerHTML = '';
+        } else {
+          respBannerEl.className = `cal-cross-banner${todayMode === 'DAILY_ONCE' ? ' cal-cross-banner--daily' : (todaySt.is_holiday_or_non_kbm ? ' cal-cross-banner--holiday' : '')}`;
+          respBannerEl.style.display = 'flex';
+          respBannerEl.innerHTML = bannerHtml;
+        }
+      }
+    }
 
     // 3. Menu Nilai Exam/Rapor Banners
     window.__simataCalendarExamBanners = Array.isArray(ov.exam_banners) ? ov.exam_banners : [];
@@ -1554,16 +1686,19 @@
       });
     }
 
-    // Toggle custom category field & auto-check disables_kbm when user switches category
+    // Toggle custom category field & auto-select attendance mode when user switches category
     const catSelect = document.getElementById('calFormCategorySelect');
     if (catSelect) {
       catSelect.addEventListener('change', () => {
         syncCustomCategoryField(true);
-        if (catSelect.value === 'LIBUR') {
-          document.getElementById('calFormDisablesKbmCheck').checked = true;
-          document.getElementById('calFormFullHolidayCheck').checked = true;
+        if (!state.editingEventId) {
+          applyDefaultModeForCategory(catSelect.value);
         }
       });
+    }
+    const modeSelect = document.getElementById('calFormAttendanceModeSelect');
+    if (modeSelect) {
+      modeSelect.addEventListener('change', syncAttendanceModeFields);
     }
   }
 
@@ -1599,13 +1734,16 @@
     }
   };
 
-  window.ensureSimataCalendarMonthHolidays = async function (year, month) {
+  window.ensureSimataCalendarMonthMeta = async function (year, month) {
     const cleanY = parseInt(year, 10);
     const cleanM = parseInt(month, 10);
-    if (!cleanY || !cleanM) return {};
+    if (!cleanY || !cleanM) return { holidays: {}, dailyActivities: {} };
     const key = `${cleanY}-${String(cleanM).padStart(2, '0')}`;
-    if (monthHolidayCache.has(key)) {
-      return monthHolidayCache.get(key) || {};
+    if (monthHolidayCache.has(key) && monthDailyActivityCache.has(key)) {
+      return {
+        holidays: monthHolidayCache.get(key) || {},
+        dailyActivities: monthDailyActivityCache.get(key) || {}
+      };
     }
     try {
       if (typeof window.simataClient !== 'undefined' && typeof window.simataClient.getCalendarOverview === 'function') {
@@ -1616,9 +1754,17 @@
         });
         const ov = (res && res.data) || {};
         cacheHolidayMapFromOverview(ov);
-        return ov.holiday_dates_in_month || {};
+        return {
+          holidays: ov.holiday_dates_in_month || {},
+          dailyActivities: ov.daily_activity_dates_in_month || {}
+        };
       }
     } catch (_) {}
-    return {};
+    return { holidays: {}, dailyActivities: {} };
+  };
+
+  window.ensureSimataCalendarMonthHolidays = async function (year, month) {
+    const meta = await window.ensureSimataCalendarMonthMeta(year, month);
+    return meta.holidays || {};
   };
 })(window, document);

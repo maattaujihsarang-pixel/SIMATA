@@ -95,7 +95,8 @@ function buildClassifiedStudentDaysCte(saFilterClause = '') {
         COUNT(*) FILTER (WHERE sa.status = 'Hadir')::int AS hadir_jp,
         COUNT(*) FILTER (WHERE sa.status = 'Izin')::int AS izin_jp,
         COUNT(*) FILTER (WHERE sa.status = 'Sakit')::int AS sakit_jp,
-        COUNT(*) FILTER (WHERE sa.status = 'Alpa')::int AS alpa_jp
+        COUNT(*) FILTER (WHERE sa.status = 'Alpa')::int AS alpa_jp,
+        BOOL_OR(sa.period = 0) AS has_daily_mode
       FROM student_attendance sa
       WHERE sa.attendance_date BETWEEN $1 AND $2
       ${saFilterClause}
@@ -111,19 +112,18 @@ function buildClassifiedStudentDaysCte(saFilterClause = '') {
         sd.izin_jp,
         sd.sakit_jp,
         sd.alpa_jp,
+        sd.has_daily_mode,
         COALESCE(cd.class_periods_day, sd.total_jp)::int AS class_periods_day,
         (
           sd.hadir_jp = 0 AND sd.izin_jp = 0 AND sd.sakit_jp = 0 AND sd.alpa_jp > 0
-          AND COALESCE(cd.class_periods_day, sd.total_jp) >= 2
-          AND sd.alpa_jp >= COALESCE(cd.class_periods_day, sd.total_jp)
+          AND (sd.has_daily_mode OR (COALESCE(cd.class_periods_day, sd.total_jp) >= 2 AND sd.alpa_jp >= COALESCE(cd.class_periods_day, sd.total_jp)))
         ) AS is_full_alpa_day,
         CASE
           WHEN sd.hadir_jp > 0 THEN 'Hadir'
           WHEN sd.sakit_jp > 0 AND sd.sakit_jp >= sd.izin_jp AND (sd.alpa_jp = 0 OR sd.sakit_jp >= sd.alpa_jp) THEN 'Sakit'
           WHEN sd.izin_jp > 0 AND sd.izin_jp > sd.sakit_jp AND (sd.alpa_jp = 0 OR sd.izin_jp >= sd.alpa_jp) THEN 'Izin'
           WHEN sd.izin_jp = 0 AND sd.sakit_jp = 0 AND sd.alpa_jp > 0
-            AND COALESCE(cd.class_periods_day, sd.total_jp) >= 2
-            AND sd.alpa_jp >= COALESCE(cd.class_periods_day, sd.total_jp) THEN 'Alpa'
+            AND (sd.has_daily_mode OR (COALESCE(cd.class_periods_day, sd.total_jp) >= 2 AND sd.alpa_jp >= COALESCE(cd.class_periods_day, sd.total_jp))) THEN 'Alpa'
           WHEN sd.sakit_jp > 0 AND sd.sakit_jp >= sd.izin_jp THEN 'Sakit'
           WHEN sd.izin_jp > 0 THEN 'Izin'
           ELSE 'Alpa'
@@ -636,7 +636,8 @@ class ReportsService {
              COUNT(*) FILTER (WHERE sa.status = 'Hadir')::int AS hadir_day,
              COUNT(*) FILTER (WHERE sa.status = 'Izin')::int AS izin_day,
              COUNT(*) FILTER (WHERE sa.status = 'Sakit')::int AS sakit_day,
-             COUNT(*) FILTER (WHERE sa.status = 'Alpa')::int AS alpa_day
+             COUNT(*) FILTER (WHERE sa.status = 'Alpa')::int AS alpa_day,
+             BOOL_OR(sa.period = 0) AS has_daily_mode
            FROM student_attendance sa
            JOIN students s ON s.student_id = sa.student_id
            WHERE s.status = 'Active'
@@ -691,6 +692,8 @@ class ReportsService {
            t.subject,
            COALESCE(t.teaching_hours, 0)::int AS target_weekly_hours,
            COUNT(ta.attendance_id)::int AS total_logs,
+           COUNT(ta.attendance_id) FILTER (WHERE ta.period >= 1)::int AS kbm_logs,
+           COUNT(ta.attendance_id) FILTER (WHERE ta.period = 0)::int AS daily_activity_logs,
            COUNT(ta.attendance_id) FILTER (WHERE ta.status = 'Hadir')::int AS hadir_logs,
             COUNT(ta.attendance_id) FILTER (WHERE ta.status = 'Izin')::int AS izin_logs,
             COUNT(ta.attendance_id) FILTER (WHERE ta.status = 'Sakit')::int AS sakit_logs,
@@ -730,7 +733,7 @@ class ReportsService {
            (ae.evidence_id IS NOT NULL) AS has_evidence
          FROM teacher_attendance ta
          JOIN teachers t ON ta.teacher_id = t.teacher_id
-         JOIN classes c ON ta.class_id = c.class_id
+         LEFT JOIN classes c ON ta.class_id = c.class_id
          LEFT JOIN attendance_evidences ae ON ae.attendance_id = ta.attendance_id
          WHERE ta.attendance_date BETWEEN $1 AND $2
          ${taClassClause}

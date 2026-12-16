@@ -82,10 +82,11 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt021'), 'Missing calendar.css?v=smt021');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt021'), 'Missing calendar-module.js?v=smt021');
+  assert.ok(html.includes('/css/calendar.css?v=smt025'), 'Missing calendar.css?v=smt025');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt025'), 'Missing calendar-module.js?v=smt025');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
-  assert.ok(html.includes('/js/simata-client.js?v=smt018'), 'Missing simata-client.js?v=smt018');
+  assert.ok(html.includes('id="calFormAttendanceModeSelect"') && html.includes('id="respDailyProgressCard"') && html.includes('id="batchDailyModeBanner"'), 'Missing SMT-KALENDER-005 3-mode & Responder daily anchors');
+  assert.ok(html.includes('/js/simata-client.js?v=smt025'), 'Missing simata-client.js?v=smt025');
   assert.ok(/\/js\/grades-module\.js\?v=smt0\d+/.test(html), 'Missing versioned grades-module.js');
   assert.ok(html.includes('/css/style.css?v=smt018'), 'Missing style.css?v=smt018');
 
@@ -153,9 +154,13 @@ function reqJson(server, method, urlPath, body, headers = {}) {
         description: params[10],
         disables_kbm: Boolean(params[11]),
         is_full_holiday: Boolean(params[12]),
-        audience: params[13] || 'ALL',
-        linked_assessment_type: params[14] || null,
-        created_by_user_id: params[15] || null,
+        attendance_mode: params[13] || 'KBM_NORMAL',
+        attendance_target: params[14] || 'ALL',
+        include_fridays: Boolean(params[15]),
+        daily_auto_alpa: Boolean(params[16]),
+        audience: params[17] || 'ALL',
+        linked_assessment_type: params[18] || null,
+        created_by_user_id: params[19] || null,
         created_by_name: 'Admin Tester',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -185,8 +190,12 @@ function reqJson(server, method, urlPath, body, headers = {}) {
         description: params[10],
         disables_kbm: Boolean(params[11]),
         is_full_holiday: Boolean(params[12]),
-        audience: params[13] || 'ALL',
-        linked_assessment_type: params[14] || null,
+        attendance_mode: params[13] || 'KBM_NORMAL',
+        attendance_target: params[14] || 'ALL',
+        include_fridays: Boolean(params[15]),
+        daily_auto_alpa: Boolean(params[16]),
+        audience: params[17] || 'ALL',
+        linked_assessment_type: params[18] || null,
         updated_at: new Date().toISOString()
       });
       return { rows: [{ ...calendarEvents[idx] }], rowCount: 1 };
@@ -199,15 +208,15 @@ function reqJson(server, method, urlPath, body, headers = {}) {
       return { rows: [{ event_id: removed.event_id, title: removed.title }], rowCount: 1 };
     }
 
-    if (q.includes('FROM academic_calendar_events') && q.includes('WHERE disables_kbm = TRUE') && q.includes('start_date <= $2')) {
+    if (q.includes('FROM academic_calendar_events') && q.includes("IN ('HOLIDAY', 'DAILY_ONCE')") && q.includes('start_date <= $2')) {
       const s = params[0];
       const e = params[1];
-      const rows = calendarEvents.filter((ev) => ev.disables_kbm && ev.start_date <= e && ev.end_date >= s);
+      const rows = calendarEvents.filter((ev) => (ev.disables_kbm || ev.attendance_mode !== 'KBM_NORMAL') && ev.start_date <= e && ev.end_date >= s);
       return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
     }
 
-    if (q.includes('FROM academic_calendar_events') && q.includes('WHERE disables_kbm = TRUE')) {
-      const rows = calendarEvents.filter((ev) => ev.disables_kbm);
+    if (q.includes('FROM academic_calendar_events') && q.includes("= 'HOLIDAY'")) {
+      const rows = calendarEvents.filter((ev) => ev.attendance_mode === 'HOLIDAY' || ev.is_full_holiday);
       return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
     }
 
@@ -221,6 +230,19 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     if (q.includes('FROM academic_calendar_events') && q.includes('SELECT title, start_date')) {
       const rows = calendarEvents.filter((ev) => ev.academic_year_id === params[0]);
       return { rows: rows.map((r) => ({ title: r.title, start_date: r.start_date })), rowCount: rows.length };
+    }
+
+    if (q.includes('FROM academic_calendar_events e') && q.includes('WHERE e.start_date <= $1 AND e.end_date >= $1')) {
+      const target = params[0];
+      const rows = calendarEvents.filter((ev) => ev.start_date <= target && ev.end_date >= target);
+      return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
+    }
+
+    if (q.includes('FROM academic_calendar_events e') && q.includes('WHERE e.start_date <= $2 AND e.end_date >= $1')) {
+      const s = params[0];
+      const e = params[1];
+      const rows = calendarEvents.filter((ev) => ev.start_date <= e && ev.end_date >= s);
+      return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
     }
 
     if (q.includes('FROM academic_calendar_events e')) {
@@ -299,9 +321,11 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     // 5. Verify overview HEB calculation & ORANG_TUA audience filtering
     const adminOv = await reqJson(server, 'GET', '/api/v1/calendar/overview?academic_year_id=2026/2027&year=2026&month=12', null, adminHdr);
     assert.strictEqual(adminOv.status, 200);
-    // Dec 2026 has 31 days: Fridays are 4, 11, 18, 25 (4 Fridays). Calendar disables_kbm: 14, 24, 25 (25 overlaps Friday!) -> unique non-effective = 6 days, effective = 25 days.
-    assert.strictEqual(adminOv.body.data.month_kpi.effective_days, 25, 'Dec 2026 HEB must avoid double-counting Dec 25 Friday overlap');
-    assert.strictEqual(adminOv.body.data.month_kpi.holiday_non_kbm_days, 6, 'Dec 2026 non-effective days must be 6');
+    // Dec 2026 has 31 days: Fridays are 4, 11, 18, 25 (4 Fridays). 2026-12-24..25 is HOLIDAY (25 overlaps Friday!) -> unique non-effective = 5 days, effective = 26 days.
+    // 2026-12-14 is DAILY_ONCE (school active non-KBM 1x), so daily_activity_days = 1.
+    assert.strictEqual(adminOv.body.data.month_kpi.effective_days, 26, 'Dec 2026 HEB must count DAILY_ONCE as effective school day and avoid double-counting Dec 25 Friday overlap');
+    assert.strictEqual(adminOv.body.data.month_kpi.holiday_non_kbm_days, 5, 'Dec 2026 holiday non-effective days must be 5');
+    assert.strictEqual(adminOv.body.data.month_kpi.daily_activity_days, 1, 'Dec 2026 daily_activity_days must be 1');
     assert.strictEqual(adminOv.body.data.events.some((e) => e.event_id === createdId), true, 'Admin sees STAFF_ONLY event');
 
     const parentOv = await reqJson(server, 'GET', '/api/v1/calendar/overview?academic_year_id=2026/2027&year=2026&month=12', null, parentHdr);
@@ -324,10 +348,29 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     assert.strictEqual(seedRes2.body.data.inserted_count, 0, 'Second seed click must remain idempotent (0 duplicates)');
     console.log('4. PASS: Event CRUD & idempotent 1-click Madrasah template verified.');
 
-    // 7. Verify Cross-Menu Hook: Auto-Alpa runtime holidayDates includes calendar disables_kbm dates
+    // 7. Verify Cross-Menu Hook: Auto-Alpa runtime holidayDates includes HOLIDAY dates, while DAILY_ONCE is exposed via getDayPolicy() + Friday auto-skip check
     const autoAlpaCfg = await teacherAttendanceService.getAutoAlpaRuntimeConfig();
-    assert.ok(autoAlpaCfg.holidayDates.has('2026-12-24'), 'Auto-Alpa holidayDates must include calendar multi-day start (2026-12-24)');
-    assert.ok(autoAlpaCfg.holidayDates.has('2026-12-14'), 'Auto-Alpa holidayDates must include non-KBM meeting date (2026-12-14)');
+    assert.ok(autoAlpaCfg.holidayDates.has('2026-12-24'), 'Auto-Alpa holidayDates must include calendar HOLIDAY start (2026-12-24)');
+    const pol14 = await reqJson(server, 'GET', '/api/v1/calendar/day-policy?date=2026-12-14', null, adminHdr);
+    assert.strictEqual(pol14.status, 200);
+    assert.strictEqual(pol14.body.data.attendance_mode, 'DAILY_ONCE', '2026-12-14 must resolve to DAILY_ONCE mode');
+    assert.strictEqual(pol14.body.data.attendance_target, 'TEACHERS_ONLY', 'RAPAT event must default attendance_target to TEACHERS_ONLY');
+
+    // Verify Friday auto-skip on multi-day DAILY_ONCE event (ASAS spanning Friday 2026-12-04)
+    const asasMulti = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'ASAS Ganjil (Tes Celah Jumat)',
+      category: 'UJIAN',
+      start_date: '2026-11-30',
+      end_date: '2026-12-10',
+      attendance_mode: 'DAILY_ONCE'
+    }, adminHdr);
+    assert.strictEqual(asasMulti.status, 201);
+    const polFri = await reqJson(server, 'GET', '/api/v1/calendar/day-policy?date=2026-12-04', null, adminHdr);
+    assert.strictEqual(polFri.body.data.attendance_mode, 'HOLIDAY', 'Friday 2026-12-04 inside multi-day ASAS must remain Libur Jumat unless include_fridays=true');
+    const polThu = await reqJson(server, 'GET', '/api/v1/calendar/day-policy?date=2026-12-03', null, adminHdr);
+    assert.strictEqual(polThu.body.data.attendance_mode, 'DAILY_ONCE', 'Thursday 2026-12-03 inside multi-day ASAS must resolve to DAILY_ONCE');
+    await reqJson(server, 'DELETE', `/api/v1/calendar/${asasMulti.body.data.event_id}`, null, adminHdr);
 
     // 8. Verify Cross-Menu Hook: Notifications Feed pauses attendance alerts on calendar holiday & emits H-3/H-1 reminders
     const feedOnHol = await notificationsService.getNotificationsFeed({

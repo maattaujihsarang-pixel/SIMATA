@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt021">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt025">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt018"></script>
+  <script src="/js/simata-client.js?v=smt025"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt021"></script>
+  <script src="/js/calendar-module.js?v=smt025"></script>
 </head>
 
 
@@ -1822,6 +1822,7 @@ html, body {
 
                 <!-- FORM MANUAL PRESENSI GURU -->
                 <div class="responder-form-card">
+                  <div id="rg_dailyModeBanner" class="resp-daily-banner" style="display:none;"></div>
                   <div id="rg_scheduleAssistBanner" class="rg-sched-banner" style="display:none;" role="region" aria-label="Bantuan Jadwal Aktif">
                     <div class="rg-sched-banner-top">
                       <span id="rg_scheduleAssistTitle">Jadwal Mengajar Hari Ini</span>
@@ -1837,8 +1838,8 @@ html, body {
                       </select>
                     </div>
 
-                    <div class="responder-field-group">
-                      <label for="rg_classId" class="responder-field-label">Kelas yang Diajar <span class="responder-required">*</span></label>
+                    <div id="rg_classFieldGroup" class="responder-field-group">
+                      <label for="rg_classId" id="rg_classIdLabel" class="responder-field-label">Kelas yang Diajar <span class="responder-required">*</span></label>
                       <select id="rg_classId" class="input-box">
                         <option value="">(Memuat data kelas...)</option>
                       </select>
@@ -1854,12 +1855,12 @@ html, body {
                       </select>
                     </div>
 
-                    <div class="responder-field-group">
+                    <div id="rg_subjectFieldGroup" class="responder-field-group">
                       <label for="rg_subject" class="responder-field-label">Mata Pelajaran <span class="responder-required">*</span></label>
                       <input id="rg_subject" class="input-box" placeholder="Contoh: Fiqih, SKI, Bahasa Arab" />
                     </div>
 
-                    <div class="responder-field-group responder-col-span-2">
+                    <div id="rg_periodFieldGroup" class="responder-field-group responder-col-span-2">
                       <label class="responder-field-label">Jam ke- (Bisa pilih lebih dari satu) <span class="responder-required">*</span></label>
                       <div id="rg_period" class="period-checkbox-container">
                         <label class="period-checkbox-label">
@@ -1984,6 +1985,9 @@ html, body {
 
               <div class="responder-panel-body">
 
+                <div id="respStudentsNotRequiredNotice" class="resp-daily-banner" style="display:none;"></div>
+                <div id="respDailyProgressCard" class="resp-daily-progress-card" style="display:none;"></div>
+
                 <!-- STATE: IDLE (scanner siap dibuka) -->
                 <div id="qrIdleView">
                   <div class="responder-interactive-box">
@@ -1993,8 +1997,8 @@ html, body {
                         <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
                       </svg>
                     </div>
-                    <h4 class="responder-box-title">Scan QR Siswa</h4>
-                    <p class="responder-box-desc">Arahkan kamera ke QR Code siswa untuk memindai presensi cepat dan akurat.</p>
+                    <h4 id="qrScannerIdleTitle" class="responder-box-title">Scan QR Siswa</h4>
+                    <p id="qrScannerIdleDesc" class="responder-box-desc">Arahkan kamera ke QR Code siswa untuk memindai presensi cepat dan akurat.</p>
                     <button id="openQrScannerBtn" class="btn-responder-primary" type="button">
                       <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
@@ -2039,11 +2043,11 @@ html, body {
 
                   <!-- Format chips -->
                   <div class="responder-qr-formats">
-                    <span class="responder-qr-chip">
+                    <span id="qrFormatChipStudent" class="responder-qr-chip">
                       <span class="chip-dot emerald"></span>
                       QR Siswa Individual
                     </span>
-                    <span class="responder-qr-chip">
+                    <span id="qrFormatChipClass" class="responder-qr-chip">
                       <span class="chip-dot blue"></span>
                       QR Presensi Per Kelas
                     </span>
@@ -2258,6 +2262,63 @@ html, body {
           <!-- RESPONDER FOOTER ACTION (Mobile Bottom Finish Session) -->
           <div id="responderFooterActions" class="responder-footer-actions"></div>
 
+          <!-- MODAL OVERRIDE DARURAT ADMIN KE MODE KEGIATAN 1x -->
+          <div id="respQuickDailyOverrideModal" class="student-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);align-items:center;justify-content:center;z-index:10055;" role="dialog" aria-modal="true" aria-labelledby="respQuickOverrideModalTitle">
+            <div class="student-modal-card" style="max-width:520px;">
+              <div class="student-modal-header">
+                <h3 id="respQuickOverrideModalTitle">Alihkan Hari Ini ke Mode Kegiatan (1×)</h3>
+                <button type="button" class="student-modal-close-btn" onclick="closeRespQuickDailyOverrideModal()" aria-label="Tutup">&times;</button>
+              </div>
+              <form id="respQuickDailyOverrideForm" onsubmit="submitRespQuickDailyOverride(event)" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+                <div class="student-modal-body">
+                  <div class="student-form-section">
+                    <div class="student-form-grid">
+                      <div class="student-form-group student-col-span-2">
+                        <label for="respOverrideTitleInput" class="student-form-label">Nama Kegiatan Hari Ini <span class="field-required">*</span></label>
+                        <input id="respOverrideTitleInput" type="text" class="input-box" maxlength="160" placeholder="Contoh: Classmeeting / Ujian Susulan / Peringatan Hari Besar" required />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="respOverrideCategorySelect" class="student-form-label">Kategori</label>
+                        <select id="respOverrideCategorySelect" class="input-box">
+                          <option value="KEGIATAN">Kegiatan Madrasah</option>
+                          <option value="UJIAN">Ujian ASTS / ASAS</option>
+                          <option value="RAPAT">Rapat Guru</option>
+                          <option value="PONDOK">Pondok / Non-KBM</option>
+                        </select>
+                      </div>
+                      <div class="student-form-group">
+                        <label for="respOverrideTargetSelect" class="student-form-label">Peserta Wajib Hadir</label>
+                        <select id="respOverrideTargetSelect" class="input-box">
+                          <option value="ALL">Semua (Guru &amp; Siswa via QR Kelas)</option>
+                          <option value="TEACHERS_ONLY">Khusus Guru Saja</option>
+                          <option value="STUDENTS_ONLY">Khusus Siswa Saja</option>
+                        </select>
+                      </div>
+                      <div class="student-form-group">
+                        <label for="respOverrideStartTimeInput" class="student-form-label">Jam Mulai (Deteksi Telat)</label>
+                        <input id="respOverrideStartTimeInput" type="time" class="input-box" value="07:30" />
+                      </div>
+                      <div class="student-form-group">
+                        <label for="respOverrideEndTimeInput" class="student-form-label">Jam Selesai</label>
+                        <input id="respOverrideEndTimeInput" type="time" class="input-box" value="12:00" />
+                      </div>
+                      <div class="student-form-group student-col-span-2">
+                        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:600;color:#5b21b6;cursor:pointer;">
+                          <input type="checkbox" id="respOverrideAutoAlpaCheck" style="width:16px;height:16px;margin-top:2px;accent-color:#7c3aed;flex-shrink:0;" />
+                          <span>Aktifkan Auto-Alpa Harian (1×) bila guru belum presensi hingga batas waktu</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="student-modal-footer">
+                  <button type="button" class="login-button student-btn-cancel" onclick="closeRespQuickDailyOverrideModal()">Batal</button>
+                  <button type="submit" class="login-button student-btn-save">Aktifkan Mode 1× Hari Ini</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
           <script>
             (function() {
               function syncResponderBtnLocation() {
@@ -2356,6 +2417,7 @@ html, body {
                 <label for="attendancePeriodFilter" class="attendance-filter-label">Jam ke-</label>
                 <select id="attendancePeriodFilter" class="input-box attendance-filter-control">
                   <option value="">(Semua Jam)</option>
+                  <option value="0">Kegiatan (1×)</option>
                   <option value="1">Jam ke-1</option>
                   <option value="2">Jam ke-2</option>
                   <option value="3">Jam ke-3</option>
@@ -2674,6 +2736,7 @@ html, body {
                 <label for="teacherAttendancePeriodFilter" class="attendance-filter-label">Jam ke-</label>
                 <select id="teacherAttendancePeriodFilter" class="input-box attendance-filter-control">
                   <option value="">(Semua Jam)</option>
+                  <option value="0">Kegiatan (1×)</option>
                   <option value="1">Jam ke-1</option>
                   <option value="2">Jam ke-2</option>
                   <option value="3">Jam ke-3</option>
@@ -4783,14 +4846,30 @@ html, body {
                           <option value="RAPOR">Pembagian Rapor</option>
                         </select>
                       </div>
+                      <div class="student-form-group">
+                        <label for="calFormAttendanceModeSelect" class="student-form-label">Mode Kehadiran &amp; Presensi</label>
+                        <select id="calFormAttendanceModeSelect" class="input-box">
+                          <option value="KBM_NORMAL">KBM Normal (Presensi Per Jam 1–10)</option>
+                          <option value="DAILY_ONCE">Masuk Non-KBM (Presensi Harian 1×)</option>
+                          <option value="HOLIDAY">Libur Penuh (Tidak Masuk Sekolah)</option>
+                        </select>
+                      </div>
+                      <div id="calFormAttendanceTargetGroup" class="student-form-group" style="display:none;">
+                        <label for="calFormAttendanceTargetSelect" class="student-form-label">Peserta Wajib Hadir (Mode 1×)</label>
+                        <select id="calFormAttendanceTargetSelect" class="input-box">
+                          <option value="ALL">Semua (Guru &amp; Siswa via QR Kelas)</option>
+                          <option value="TEACHERS_ONLY">Khusus Guru Saja (Mis. Rapat Guru)</option>
+                          <option value="STUDENTS_ONLY">Khusus Siswa Saja</option>
+                        </select>
+                      </div>
                       <div class="student-form-group student-col-span-2" style="gap:8px;">
-                        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;">
-                          <input type="checkbox" id="calFormDisablesKbmCheck" style="width:16px;height:16px;accent-color:#116944;" />
-                          <span>Nonaktifkan KBM &amp; Auto-Alpa Guru otomatis pada tanggal ini (Sinkron Buku Absensi &amp; Notifikasi)</span>
+                        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:600;color:#0f172a;cursor:pointer;">
+                          <input type="checkbox" id="calFormIncludeFridaysCheck" style="width:16px;height:16px;margin-top:2px;accent-color:#116944;flex-shrink:0;" />
+                          <span>Termasuk Hari Jumat (Kosongkan agar agenda rentang multi-hari otomatis melewati Libur Jumat rutin)</span>
                         </label>
-                        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;cursor:pointer;">
-                          <input type="checkbox" id="calFormFullHolidayCheck" style="width:16px;height:16px;accent-color:#dc2626;" />
-                          <span>Tandai sebagai Hari Libur Penuh Madrasah</span>
+                        <label id="calFormDailyAutoAlpaGroup" style="display:none;align-items:flex-start;gap:8px;font-size:12.5px;color:#5b21b6;font-weight:600;cursor:pointer;">
+                          <input type="checkbox" id="calFormDailyAutoAlpaCheck" style="width:16px;height:16px;margin-top:2px;accent-color:#7c3aed;flex-shrink:0;" />
+                          <span>Aktifkan Auto-Alpa Harian (1×) bila guru belum presensi hingga batas waktu (Auto-Alpa per jam tetap nonaktif)</span>
                         </label>
                       </div>
                       <div class="student-form-group student-col-span-2">
@@ -7436,6 +7515,9 @@ html, body {
               </div>
               <div id="batchSusulanStatusHint" style="margin-top:8px;font-size:12px;font-weight:600;color:#1e40af;line-height:1.45;"></div>
             </div>
+
+            <!-- Banner Mode Presensi Harian 1x (Non-KBM) -->
+            <div id="batchDailyModeBanner" class="resp-daily-banner" style="display:none;margin:12px 18px 0;"></div>
 
             <!-- Jam Pelajaran Section (BUG 16 Canonical Pattern) -->
             <div id="batchPeriodContainer" class="batch-period-section">
@@ -14857,27 +14939,40 @@ async function onBatchSusulanSelectionChange() {
     if (hintEl) hintEl.textContent = 'Memeriksa daftar siswa dan jam pelajaran pada ' + targetDate + '...';
 
     try {
-        const [rosterRes, attRes] = await Promise.all([
+        const [rosterRes, attRes, policyRes] = await Promise.all([
             simataClient.getClassAttendanceRoster(token, classId, '', targetDate),
-            simataClient.getStudentAttendance({ classId: classId, date: targetDate }).catch(function() { return { attendances: [] }; })
+            simataClient.getStudentAttendance({ classId: classId, date: targetDate }).catch(function() { return { attendances: [] }; }),
+            (typeof simataClient.getCalendarDayPolicy === 'function'
+                ? simataClient.getCalendarDayPolicy(targetDate).catch(function() { return { data: null }; })
+                : Promise.resolve({ data: null }))
         ]);
         if (reqSeq !== batchSusulanReqSeq) return;
         if (!rosterRes || !rosterRes.success) {
             alert((rosterRes && rosterRes.message) || 'Gagal memuat daftar siswa kelas.');
             return;
         }
+        const dayPolicy = (policyRes && policyRes.data) || null;
+        const isDailyDate = Boolean(dayPolicy && dayPolicy.attendance_mode === 'DAILY_ONCE');
         const existingRows = Array.isArray(attRes && attRes.attendances) ? attRes.attendances : [];
         const filledPeriodSet = new Set();
+        const prefillDailyMap = {};
         existingRows.forEach(function(r) {
             const p = Number(r && r.period);
             if (p >= 1 && p <= 10) filledPeriodSet.add(String(p));
+            if (isDailyDate && p === 0) {
+                const sid = String(r.studentId || r.student_id || '');
+                if (sid) prefillDailyMap[sid] = { status: r.status || 'Hadir', note: r.note || '' };
+            }
         });
         rosterRes.date = targetDate;
         renderBatchClassAttendanceRoster(rosterRes, {
             isAdminSusulan: true,
             date: targetDate,
+            dailyMode: isDailyDate,
+            dayPolicy: dayPolicy,
+            prefillDailyMap: prefillDailyMap,
             filledPeriods: Array.from(filledPeriodSet),
-            autoSelectEmptyKbm: true
+            autoSelectEmptyKbm: !isDailyDate
         });
     } catch (err) {
         if (reqSeq !== batchSusulanReqSeq) return;
@@ -14886,17 +14981,69 @@ async function onBatchSusulanSelectionChange() {
     }
 }
 
+let currentBatchIsDailyMode = false;
+let currentBatchDailyPolicy = null;
+
+function getWibHHMMNow() {
+    try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        }).formatToParts(new Date());
+        const hh = (parts.find(function(p) { return p.type === 'hour'; }) || { value: '07' }).value;
+        const mm = (parts.find(function(p) { return p.type === 'minute'; }) || { value: '30' }).value;
+        return hh + ':' + mm;
+    } catch (_) {
+        return '07:30';
+    }
+}
+
+function isBatchWibPastEventLateThreshold(startTime) {
+    if (!startTime || !/^\d{1,2}:\d{2}$/.test(String(startTime))) return false;
+    const p = String(startTime).split(':');
+    const startMin = parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+    const nowP = getWibHHMMNow().split(':');
+    const nowMin = parseInt(nowP[0], 10) * 60 + parseInt(nowP[1], 10);
+    return nowMin > (startMin + 15);
+}
+
+window.toggleBatchLateNote = function(studentId, btnEl) {
+    const inp = document.querySelector('#batchAttTbody .batch-note-input[data-student-id="' + studentId + '"]');
+    if (!inp) return;
+    const cur = String(inp.value || '').trim();
+    const hasLate = /terlambat/i.test(cur);
+    if (hasLate) {
+        const cleaned = cur.replace(/terlambat\s*(\([^)]*\))?\s*[•\-]?\s*/gi, '').trim();
+        inp.value = cleaned;
+        if (btnEl) {
+            btnEl.classList.remove('is-active');
+            btnEl.textContent = 'Telat';
+        }
+    } else {
+        const tag = 'Terlambat (' + getWibHHMMNow() + ' WIB)';
+        inp.value = cur ? (tag + ' • ' + cur) : tag;
+        if (btnEl) {
+            btnEl.classList.add('is-active');
+            btnEl.textContent = 'Telat ✓';
+        }
+    }
+};
+
 function openBatchClassAttendance(classId, options) {
     if (!classId) return;
     const batchOpts = (options && typeof options === 'object') ? options : {};
     currentBatchModalMode = 'standard';
+    currentBatchIsDailyMode = Boolean(batchOpts.dailyMode);
+    currentBatchDailyPolicy = null;
     resetBatchFilledPeriodStates();
     const pickerBar = document.getElementById('batchSusulanPickerBar');
     if (pickerBar) pickerBar.style.display = 'none';
 
     const token = sessionStorage.getItem("SIMATA_TOKEN");
     if (!token) {
-        alert("Sesi login telah berakhir. Silakan login kembali.");
+        if (typeof showToast === 'function') showToast('error', 'Sesi Berakhir', 'Sesi login telah berakhir. Silakan login kembali.');
         return;
     }
 
@@ -14921,17 +15068,52 @@ function openBatchClassAttendance(classId, options) {
     if (searchInput) searchInput.value = '';
     if (noMatchEl) noMatchEl.style.display = 'none';
 
+    const todayIso = (typeof getWibTodayISODate === 'function') ? getWibTodayISODate() : '';
+    const targetDate = batchOpts.date || todayIso;
+
     simataClient
-        .withSuccessHandler(function(res) {
+        .withSuccessHandler(async function(res) {
             if (!res || !res.success) {
-                alert((res && res.message) || 'Gagal memuat daftar siswa kelas.');
+                if (typeof showToast === 'function') showToast('error', 'Gagal Memuat', (res && res.message) || 'Gagal memuat daftar siswa kelas.');
                 closeBatchClassAttendanceModal();
                 return;
             }
-            renderBatchClassAttendanceRoster(res, batchOpts);
+            const effDate = (res.date && /^\d{4}-\d{2}-\d{2}$/.test(String(res.date))) ? String(res.date) : targetDate;
+            let dayPolicy = null;
+            if (effDate && effDate === todayIso && window.__simataTodayCalendarStatus && window.__simataTodayCalendarStatus.attendance_mode) {
+                dayPolicy = window.__simataTodayCalendarStatus;
+            } else if (typeof simataClient.getCalendarDayPolicy === 'function' && effDate) {
+                try {
+                    const pRes = await simataClient.getCalendarDayPolicy(effDate);
+                    dayPolicy = (pRes && pRes.data) || null;
+                } catch (_) { dayPolicy = null; }
+            }
+            const resolvedDaily = Boolean(batchOpts.dailyMode || (dayPolicy && dayPolicy.attendance_mode === 'DAILY_ONCE'));
+            let prefillDailyMap = null;
+            if (resolvedDaily && effDate) {
+                try {
+                    const attRes = await simataClient.getStudentAttendance({ date: effDate, classId: classId, period: 0 });
+                    const rows = (attRes && Array.isArray(attRes.attendances)) ? attRes.attendances : [];
+                    if (rows.length > 0) {
+                        prefillDailyMap = {};
+                        rows.forEach(function(r) {
+                            const sid = String(r.studentId || r.student_id || '');
+                            if (sid) {
+                                prefillDailyMap[sid] = { status: r.status || 'Hadir', note: r.note || '' };
+                            }
+                        });
+                    }
+                } catch (_) { prefillDailyMap = null; }
+            }
+            renderBatchClassAttendanceRoster(res, {
+                ...batchOpts,
+                dailyMode: resolvedDaily,
+                dayPolicy: dayPolicy,
+                prefillDailyMap: prefillDailyMap
+            });
         })
         .withFailureHandler(function(err) {
-            alert('Gagal memuat presensi kelas: ' + ((err && err.message) ? err.message : err));
+            if (typeof showToast === 'function') showToast('error', 'Gagal Memuat', 'Gagal memuat presensi kelas: ' + ((err && err.message) ? err.message : err));
             closeBatchClassAttendanceModal();
         })
         .getClassAttendanceRoster(token, classId, sessionId, batchOpts.date || undefined);
@@ -15011,15 +15193,54 @@ function updateBatchPeriodDisplay() {
 function renderBatchClassAttendanceRoster(data, options) {
     currentBatchRosterData = data;
     const batchOpts = (options && typeof options === 'object') ? options : {};
+    const dayPolicy = batchOpts.dayPolicy || window.__simataTodayCalendarStatus || null;
+    const isDailyMode = Boolean(batchOpts.dailyMode || (dayPolicy && dayPolicy.attendance_mode === 'DAILY_ONCE'));
+    currentBatchIsDailyMode = isDailyMode;
+    currentBatchDailyPolicy = dayPolicy;
     resetBatchFilledPeriodStates();
 
     const modalTitle = document.getElementById('batchAttModalTitle');
-    if (modalTitle) modalTitle.textContent = 'Presensi ' + (data.class.className || data.class.classId);
+    if (modalTitle) {
+        modalTitle.textContent = (isDailyMode ? 'Presensi Harian 1× — ' : 'Presensi ') + (data.class.className || data.class.classId);
+    }
 
     const batchDate = (data.date && /^\d{4}-\d{2}-\d{2}$/.test(String(data.date)))
         ? String(data.date)
         : (typeof getWibTodayISODate === 'function' ? getWibTodayISODate() : '');
     const batchClassId = (data.class && data.class.classId) || '';
+
+    const periodContainer = document.getElementById('batchPeriodContainer');
+    const dailyBanner = document.getElementById('batchDailyModeBanner');
+    const subtitleEl = document.getElementById('batchAttModalSubtitle');
+    const prefillMap = (batchOpts.prefillDailyMap && typeof batchOpts.prefillDailyMap === 'object') ? batchOpts.prefillDailyMap : null;
+    const hasPrefill = Boolean(prefillMap && Object.keys(prefillMap).length > 0);
+
+    if (isDailyMode) {
+        if (periodContainer) periodContainer.style.display = 'none';
+        if (dailyBanner) {
+            const evTitle = (dayPolicy && dayPolicy.holiday_title) || 'Kegiatan Non-KBM';
+            const evObj = (dayPolicy && (dayPolicy.daily_event || dayPolicy.event)) || null;
+            const startTime = evObj && evObj.start_time ? evObj.start_time : '';
+            const isPastLate = startTime && isBatchWibPastEventLateThreshold(startTime);
+            dailyBanner.style.display = 'flex';
+            dailyBanner.innerHTML =
+                '<div>' +
+                  '<div class="resp-daily-banner-title">Mode Presensi Harian (1×) — ' + escapeHtml(evTitle) + (hasPrefill ? ' <span class="cal-mode-badge cal-mode-badge--daily" style="margin-left:4px;">Mode Koreksi (Sudah Terisi)</span>' : '') + '</div>' +
+                  '<div class="resp-daily-banner-sub">Kehadiran tercatat <strong>1 kali sehari penuh</strong> tanpa Jam Pelajaran 1–10.' +
+                    (startTime ? ' Jadwal mulai ' + escapeHtml(startTime) + ' WIB' + (isPastLate ? ' • <strong style="color:#c2410c;">Sudah lewat +15 mnt (gunakan tombol Telat bila perlu)</strong>.' : '.') : '') +
+                  '</div>' +
+                '</div>';
+        }
+        if (subtitleEl) {
+            subtitleEl.textContent = 'Tanggal: ' + batchDate + ' | Tahun Ajaran: ' + ((data.class && data.class.academicYear) || '-') + ' | Mode: Kegiatan Harian (1×)';
+        }
+    } else {
+        if (periodContainer) periodContainer.style.display = '';
+        if (dailyBanner) {
+            dailyBanner.style.display = 'none';
+            dailyBanner.innerHTML = '';
+        }
+    }
 
     const filledPeriods = Array.isArray(batchOpts.filledPeriods) ? batchOpts.filledPeriods.map(function(p) { return String(p).trim(); }) : [];
     const filledSet = new Set(filledPeriods);
@@ -15060,50 +15281,52 @@ function renderBatchClassAttendanceRoster(data, options) {
         }
     };
 
-    // Initial periods: priority to adminSusulan auto-empty-KBM, notification preselect, responder session, data.periods, else smart KBM fallback
-    if (batchOpts.autoSelectEmptyKbm) {
-        applyAdminSusulanAutoSelect();
-    } else {
-        let initialPeriods = [];
-        if (preselectPeriods.length > 0) {
-            initialPeriods = preselectPeriods;
-        } else if (typeof responderLockedPeriods !== 'undefined' && responderLockedPeriods && responderLockedPeriods.length > 0) {
-            initialPeriods = responderLockedPeriods;
-        } else if (typeof currentResponderSession !== 'undefined' && currentResponderSession) {
-            if (Array.isArray(currentResponderSession.periods) && currentResponderSession.periods.length > 0) {
-                initialPeriods = currentResponderSession.periods;
-            } else if (currentResponderSession.period) {
-                initialPeriods = [String(currentResponderSession.period)];
-            }
-        }
-        if (!initialPeriods || initialPeriods.length === 0) {
-            if (data.periods && Array.isArray(data.periods) && data.periods.length > 0) {
-                initialPeriods = data.periods;
-            } else if (window.simataNonKbmHelper) {
-                initialPeriods = [String(window.simataNonKbmHelper.getDefaultKbmPeriod(batchDate, batchClassId) || '1')];
-            } else {
-                initialPeriods = ["1"];
-            }
-        }
-        setBatchPeriodCheckboxes(initialPeriods);
-    }
-
-    if (window.simataNonKbmHelper && batchDate) {
-        window.simataNonKbmHelper.ensureDate(batchDate).then(function() {
-            if (!window.simataNonKbmHelper) return;
-            window.simataNonKbmHelper.decoratePeriodContainer('#batchPeriodContainer .period-checkbox-container', batchDate, batchClassId, 'batchNonKbmNotice');
-            if (batchOpts.autoSelectEmptyKbm) {
-                applyAdminSusulanAutoSelect();
-            } else if (preselectPeriods.length === 0 && (typeof responderLockedPeriods === 'undefined' || !responderLockedPeriods || responderLockedPeriods.length === 0)) {
-                const curChecked = getSelectedBatchPeriods();
-                if (curChecked.length === 1 && curChecked[0] === '1' && window.simataNonKbmHelper.getNonKbmInfo(batchDate, 1, batchClassId)) {
-                    const fallbackPeriod = String(window.simataNonKbmHelper.getDefaultKbmPeriod(batchDate, batchClassId) || '2');
-                    if (fallbackPeriod !== '1') {
-                        setBatchPeriodCheckboxes([fallbackPeriod]);
-                    }
+    // Initial periods (skipped in Daily 1x Mode)
+    if (!isDailyMode) {
+        if (batchOpts.autoSelectEmptyKbm) {
+            applyAdminSusulanAutoSelect();
+        } else {
+            let initialPeriods = [];
+            if (preselectPeriods.length > 0) {
+                initialPeriods = preselectPeriods;
+            } else if (typeof responderLockedPeriods !== 'undefined' && responderLockedPeriods && responderLockedPeriods.length > 0) {
+                initialPeriods = responderLockedPeriods;
+            } else if (typeof currentResponderSession !== 'undefined' && currentResponderSession) {
+                if (Array.isArray(currentResponderSession.periods) && currentResponderSession.periods.length > 0) {
+                    initialPeriods = currentResponderSession.periods;
+                } else if (currentResponderSession.period) {
+                    initialPeriods = [String(currentResponderSession.period)];
                 }
             }
-        });
+            if (!initialPeriods || initialPeriods.length === 0) {
+                if (data.periods && Array.isArray(data.periods) && data.periods.length > 0) {
+                    initialPeriods = data.periods;
+                } else if (window.simataNonKbmHelper) {
+                    initialPeriods = [String(window.simataNonKbmHelper.getDefaultKbmPeriod(batchDate, batchClassId) || '1')];
+                } else {
+                    initialPeriods = ["1"];
+                }
+            }
+            setBatchPeriodCheckboxes(initialPeriods);
+        }
+
+        if (window.simataNonKbmHelper && batchDate) {
+            window.simataNonKbmHelper.ensureDate(batchDate).then(function() {
+                if (!window.simataNonKbmHelper) return;
+                window.simataNonKbmHelper.decoratePeriodContainer('#batchPeriodContainer .period-checkbox-container', batchDate, batchClassId, 'batchNonKbmNotice');
+                if (batchOpts.autoSelectEmptyKbm) {
+                    applyAdminSusulanAutoSelect();
+                } else if (preselectPeriods.length === 0 && (typeof responderLockedPeriods === 'undefined' || !responderLockedPeriods || responderLockedPeriods.length === 0)) {
+                    const curChecked = getSelectedBatchPeriods();
+                    if (curChecked.length === 1 && curChecked[0] === '1' && window.simataNonKbmHelper.getNonKbmInfo(batchDate, 1, batchClassId)) {
+                        const fallbackPeriod = String(window.simataNonKbmHelper.getDefaultKbmPeriod(batchDate, batchClassId) || '2');
+                        if (fallbackPeriod !== '1') {
+                            setBatchPeriodCheckboxes([fallbackPeriod]);
+                        }
+                    }
+                }
+            });
+        }
     }
 
     const totalCountEl = document.getElementById('batchAttTotalCount');
@@ -15120,7 +15343,13 @@ function renderBatchClassAttendanceRoster(data, options) {
         tbody.innerHTML = '<tr class="batch-att-empty-row"><td colspan="5" style="text-align:center;padding:24px;color:#64748b;">Tidak ada siswa aktif di kelas ini.</td></tr>';
     } else {
         tbody.innerHTML = students.map(function(s, idx) {
-            const statusVal = s.status || 'Hadir';
+            const savedRec = (isDailyMode && prefillMap && prefillMap[String(s.studentId)]) ? prefillMap[String(s.studentId)] : null;
+            const statusVal = (savedRec && savedRec.status) ? savedRec.status : (s.status || 'Hadir');
+            const noteVal = (savedRec && savedRec.note) ? savedRec.note : '';
+            const isLateActive = /terlambat/i.test(noteVal);
+            const lateBtnHtml = isDailyMode
+                ? '<button type="button" class="btn-batch-late-toggle' + (isLateActive ? ' is-active' : '') + '" onclick="toggleBatchLateNote(\'' + escapeAttr(s.studentId) + '\', this)" title="Tandai terlambat jam mulai agenda">' + (isLateActive ? 'Telat ✓' : 'Telat') + '</button>'
+                : '';
             return '<tr class="batch-att-row" data-student-id="' + escapeAttr(s.studentId) + '" data-name="' + escapeAttr((s.name || '').toLowerCase()) + '" data-nis="' + escapeAttr((s.nis || '').toLowerCase()) + '">' +
                 '<td class="batch-col-no">' + (idx + 1) + '</td>' +
                 '<td class="batch-col-nis">' + escapeHtml(s.nis || '-') + '</td>' +
@@ -15134,7 +15363,10 @@ function renderBatchClassAttendanceRoster(data, options) {
                   '</select>' +
                 '</td>' +
                 '<td class="batch-col-note">' +
-                  '<input type="text" class="batch-note-input" data-student-id="' + escapeAttr(s.studentId) + '" placeholder="Catatan (opsional)" />' +
+                  '<div style="display:flex;align-items:center;gap:5px;">' +
+                    '<input type="text" class="batch-note-input" data-student-id="' + escapeAttr(s.studentId) + '" value="' + escapeAttr(noteVal) + '" placeholder="' + (isDailyMode ? 'Catatan / Telat (opsional)' : 'Catatan (opsional)') + '" />' +
+                    lateBtnHtml +
+                  '</div>' +
                 '</td>' +
               '</tr>';
         }).join('');
@@ -15238,19 +15470,20 @@ function filterBatchAttendanceRows(query) {
 
 function submitBatchClassAttendance() {
     if (!currentBatchRosterData || !currentBatchRosterData.students) {
-        alert('Data presensi kelas tidak valid.');
+        if (typeof showToast === 'function') showToast('error', 'Data Tidak Valid', 'Data presensi kelas tidak valid.');
         return;
     }
 
-    const selectedPeriods = getSelectedBatchPeriods();
+    const isDaily = Boolean(currentBatchIsDailyMode);
+    const selectedPeriods = isDaily ? [0] : getSelectedBatchPeriods();
     if (!selectedPeriods || selectedPeriods.length === 0) {
-        alert('Pilih minimal satu jam pelajaran.');
+        if (typeof showToast === 'function') showToast('warning', 'Jam Belum Dipilih', 'Pilih minimal satu jam pelajaran.');
         return;
     }
 
     const token = sessionStorage.getItem("SIMATA_TOKEN");
     if (!token) {
-        alert("Sesi login telah berakhir. Silakan login kembali.");
+        if (typeof showToast === 'function') showToast('error', 'Sesi Berakhir', 'Sesi login telah berakhir. Silakan login kembali.');
         return;
     }
 
@@ -15260,7 +15493,14 @@ function submitBatchClassAttendance() {
         btn.disabled = true;
         btn.innerHTML = '<div class="loading-spinner" style="width:14px;height:14px;border-width:2px;display:inline-block;margin-right:6px;"></div> Menyimpan...';
     }
-    showModalProcessing('batchClassAttendanceModal', 'Menyimpan Presensi Kelas...', 'Presensi seluruh siswa sedang diproses...');
+    showModalProcessing(
+        'batchClassAttendanceModal',
+        isDaily ? 'Menyimpan Presensi Harian (1×)...' : 'Menyimpan Presensi Kelas...',
+        'Presensi seluruh siswa sedang diproses...'
+    );
+    if (typeof showToast === 'function') {
+        showToast('loading', 'Menyimpan Presensi...', isDaily ? 'Menyimpan presensi harian (1×) kelas...' : 'Menyimpan presensi batch kelas...');
+    }
 
     const sessionId = (typeof currentResponderSession !== 'undefined' && currentResponderSession && currentResponderSession.sessionId)
         ? currentResponderSession.sessionId
@@ -15283,9 +15523,11 @@ function submitBatchClassAttendance() {
     const todayIsoSave = (typeof getWibTodayISODate === 'function')
         ? getWibTodayISODate()
         : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-    const batchMethod = (currentBatchModalMode === 'admin_susulan')
-        ? ((currentBatchRosterData.date && currentBatchRosterData.date < todayIsoSave) ? 'Susulan Batch (Admin)' : 'Manual Batch')
-        : 'QR_BATCH';
+    const batchMethod = isDaily
+        ? ((currentBatchModalMode === 'admin_susulan' && currentBatchRosterData.date && currentBatchRosterData.date < todayIsoSave) ? 'Susulan Harian 1× (Admin)' : 'QR_KELAS_HARIAN')
+        : ((currentBatchModalMode === 'admin_susulan')
+            ? ((currentBatchRosterData.date && currentBatchRosterData.date < todayIsoSave) ? 'Susulan Batch (Admin)' : 'Manual Batch')
+            : 'QR_BATCH');
 
     const payload = {
         classId: currentBatchRosterData.class.classId,
@@ -15293,7 +15535,9 @@ function submitBatchClassAttendance() {
         date: currentBatchRosterData.date,
         periods: selectedPeriods,
         attendances: attendances,
-        method: batchMethod
+        method: batchMethod,
+        daily_mode: isDaily,
+        allow_upsert_daily: isDaily
     };
 
     simataClient
@@ -15304,13 +15548,11 @@ function submitBatchClassAttendance() {
             }
             hideModalProcessing('batchClassAttendanceModal');
             if (!res || !res.success) {
-                alert((res && res.message) || 'Gagal menyimpan presensi batch.');
+                if (typeof showToast === 'function') showToast('error', 'Gagal Menyimpan', (res && res.message) || 'Gagal menyimpan presensi batch.');
                 return;
             }
             if (typeof showToast === 'function') {
                 showToast("success", "Presensi Berhasil", res.message);
-            } else {
-                alert(res.message);
             }
             closeBatchClassAttendanceModal();
             if (typeof loadRecentAttendances === 'function') loadRecentAttendances();
@@ -15319,6 +15561,7 @@ function submitBatchClassAttendance() {
                 if (attSec && attSec.style.display !== 'none') loadStudentAttendance();
             }
             if (typeof loadStudentAttendanceView === 'function') loadStudentAttendanceView();
+            if (typeof window.loadResponderDailyProgress === 'function') window.loadResponderDailyProgress();
             if (typeof window.refreshSimataNotifications === 'function') window.refreshSimataNotifications({ silent: true });
         })
         .withFailureHandler(function(err) {
@@ -15331,7 +15574,6 @@ function submitBatchClassAttendance() {
             if (typeof showToast === 'function') {
                 showToast((err && err.status === 409) ? "warning" : "error", (err && err.status === 409) ? "Data Ganda Diblokir" : "Gagal Menyimpan Presensi", errMsg);
             }
-            alert(errMsg);
         })
         .recordBatchClassAttendance(token, sessionId, payload);
 }
@@ -19083,10 +19325,22 @@ function formatAttendanceTime(timestampStr) {
 function formatAttendancePeriod(period) {
     if (period === undefined || period === null || String(period).trim() === '') return '-';
     const num = parseInt(period, 10);
+    if (num === 0) {
+        return 'Kegiatan (1×)';
+    }
     if (!isNaN(num) && num >= 1 && num <= 10) {
         return 'Jam ke-' + num;
     }
     return escapeHtml(String(period));
+}
+
+function renderAttendancePeriodHtml(period) {
+    if (period === undefined || period === null || String(period).trim() === '') return '-';
+    const num = parseInt(period, 10);
+    if (num === 0) {
+        return '<span class="att-daily-mode-badge" title="Presensi Harian Kegiatan Non-KBM (1×)">Kegiatan (1×)</span>';
+    }
+    return escapeHtml(formatAttendancePeriod(period));
 }
 
 function renderAttendanceStatusBadge(status) {
@@ -19303,7 +19557,7 @@ function getFilteredStudentAttendanceList() {
         if (academicYear && getRecordAcademicYear(a).toLowerCase() !== academicYear.toLowerCase()) return false;
         if (classId && String(a.classId || '').toLowerCase() !== classId.toLowerCase()) return false;
         if (studentId && String(a.studentId || '').toLowerCase() !== studentId.toLowerCase()) return false;
-        if (period && String(a.period || '') !== period) return false;
+        if (period && String(a.period !== undefined && a.period !== null ? a.period : '') !== period) return false;
         if (status && String(a.status || '').toLowerCase() !== status.toLowerCase()) return false;
 
         if (query) {
@@ -19466,6 +19720,8 @@ function renderStudentAttendanceTbody() {
         const studentNis = escapeHtml((studentInfo && studentInfo.nis) || '-');
         const className = escapeHtml(attendanceClassLookup[a.classId] || (typeof studentClassMap !== 'undefined' && studentClassMap[a.classId]) || a.classId || '-');
         const periodText = formatAttendancePeriod(a.period);
+        const periodHtml = renderAttendancePeriodHtml(a.period);
+        const isDailyRow = Number(a.period) === 0;
         const statusBadge = renderAttendanceStatusBadge(a.status);
         const timeText = formatAttendanceTime(a.timestamp || a.recorded_at);
         const actionButtons = '<div class="student-action-group" style="justify-content:center;">' +
@@ -19499,7 +19755,7 @@ function renderStudentAttendanceTbody() {
             cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#334155;">' + className + '</td>');
         }
         if (studentAttendanceTableState.visibleColumns.period) {
-            cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;font-weight:600;color:#2563eb;">' + periodText + '</td>');
+            cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;font-weight:600;color:#2563eb;">' + periodHtml + '</td>');
         }
         if (studentAttendanceTableState.visibleColumns.status) {
             cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;">' + statusBadge + '</td>');
@@ -19527,7 +19783,7 @@ function renderStudentAttendanceTbody() {
             { label: 'Catatan', value: a.note || '-' }
         ], actionButtons);
 
-        return '<tr class="simata-table-row att-expandable-row" id="studentAttRow_' + idx + '">' + cells.join('') + '</tr>' + detailRowHtml;
+        return '<tr class="simata-table-row att-expandable-row' + (isDailyRow ? ' att-row-daily-mode' : '') + '" id="studentAttRow_' + idx + '">' + cells.join('') + '</tr>' + detailRowHtml;
     }).join('');
 }
 
@@ -20883,7 +21139,7 @@ function getFilteredTeacherAttendanceList() {
         if (teacherId && String(a.teacherId || '').toLowerCase() !== teacherId.toLowerCase()) return false;
         if (classId && String(a.classId || '').toLowerCase() !== classId.toLowerCase()) return false;
         if (subject && String(a.subject || '').toLowerCase() !== subject.toLowerCase()) return false;
-        if (period && String(a.period || '') !== period) return false;
+        if (period && String(a.period !== undefined && a.period !== null ? a.period : '') !== period) return false;
         if (status) {
             let sA = String(a.status || '').toLowerCase();
             let sF = String(status).toLowerCase();
@@ -21054,8 +21310,12 @@ function renderTeacherAttendanceTbody() {
         const no = startIdx + idx + 1;
         const formattedDate = formatAttendanceDate(a.date);
         const teacherName = escapeHtml(attendanceTeacherLookup[a.teacherId] || a.teacherName || a.teacherId || 'Nama tidak tersedia');
-        const className = escapeHtml(attendanceClassLookup[a.classId] || a.classId || '-');
+        const isDailyRow = Number(a.period) === 0;
+        const className = a.classId
+            ? escapeHtml(attendanceClassLookup[a.classId] || a.classId || '-')
+            : (isDailyRow ? '<span style="font-weight:600;color:#6d28d9;">Kegiatan Umum</span>' : '-');
         const periodText = formatAttendancePeriod(a.period);
+        const periodHtml = renderAttendancePeriodHtml(a.period);
         const methodStr = String(a.method || '').toLowerCase();
         let methodSubTag = '';
         if (methodStr.includes('auto-alpa')) {
@@ -21100,7 +21360,7 @@ function renderTeacherAttendanceTbody() {
             cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#334155;">' + className + '</td>');
         }
         if (teacherAttendanceTableState.visibleColumns.period) {
-            cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;font-weight:600;color:#2563eb;">' + periodText + '</td>');
+            cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;font-weight:600;color:#2563eb;">' + periodHtml + '</td>');
         }
         if (teacherAttendanceTableState.visibleColumns.subject) {
             cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#334155;">' + escapeHtml(a.subject || '-') + '</td>');
@@ -21129,7 +21389,7 @@ function renderTeacherAttendanceTbody() {
             { label: 'Tanggal', value: formattedDate },
             { label: 'Jam', value: periodText },
             { label: 'Waktu', value: timeText },
-            { label: 'Kelas', value: attendanceClassLookup[a.classId] || a.classId || '-' },
+            { label: 'Kelas', value: (a.classId ? (attendanceClassLookup[a.classId] || a.classId) : (isDailyRow ? 'Kegiatan Umum' : '-')) },
             { label: 'Mapel', value: a.subject || '-' },
             { label: 'Materi', value: a.materi || '-' }
         ];
@@ -21141,7 +21401,7 @@ function renderTeacherAttendanceTbody() {
         }
         const detailRowHtml = renderMobileAttendanceDetailRow('teacher', idx, teacherDetailItems, actionButtons);
 
-        return '<tr class="simata-table-row att-expandable-row" id="teacherAttRow_' + idx + '">' + cells.join('') + '</tr>' + detailRowHtml;
+        return '<tr class="simata-table-row att-expandable-row' + (isDailyRow ? ' att-row-daily-mode' : '') + '" id="teacherAttRow_' + idx + '">' + cells.join('') + '</tr>' + detailRowHtml;
     }).join('');
 }
 
@@ -23112,6 +23372,15 @@ function loadReportStudentDailyPerClass(date, classId) {
                 });
 
                 const matrixData = buildStudentAttendanceMatrix(targetStudents, attendances, date);
+                const dailyRecords = attendances.filter(function(a) { return Number(a.period) === 0; });
+                const isDailyMode = dailyRecords.length > 0;
+                const dailyStatusByStudent = {};
+                dailyRecords.forEach(function(a) {
+                    const sid = String(a.studentId || a.student_id || '');
+                    if (sid) {
+                        dailyStatusByStudent[sid] = { status: a.status || 'Hadir', note: a.note || '' };
+                    }
+                });
                 const classObj = (rptState.classesMaster || []).find(function(c) { return String(c.classId) === String(classId); });
                 const className = (classObj && classObj.className) || (typeof attendanceClassLookup !== 'undefined' && attendanceClassLookup && attendanceClassLookup[classId]) || classId || 'Kelas Terpilih';
                 const academicYear = (attendances && attendances.length > 0 && attendances[0].academicYear) ? attendances[0].academicYear : '-';
@@ -23122,6 +23391,9 @@ function loadReportStudentDailyPerClass(date, classId) {
                     classId: classId,
                     className: className,
                     academicYear: academicYear,
+                    isDailyMode: isDailyMode,
+                    dailyStatusByStudent: dailyStatusByStudent,
+                    targetStudents: targetStudents,
                     matrixData: matrixData
                 };
 
@@ -23142,6 +23414,64 @@ function renderPreviewStudentDailyPerClass(data) {
     const formattedDate = formatAttendanceIndonesianDate(data.date);
     const nonKbmHelper = window.simataNonKbmHelper || null;
     let hasNonKbmLegend = false;
+
+    if (data.isDailyMode) {
+        const stuList = data.targetStudents || matrix;
+        const dMap = data.dailyStatusByStudent || {};
+        let cH = 0, cS = 0, cI = 0, cA = 0;
+        let dailyRowsHtml = '';
+        if (stuList.length === 0) {
+            dailyRowsHtml = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">Tidak ada data siswa untuk kelas ini.</td></tr>';
+        } else {
+            stuList.forEach(function(st, idx) {
+                const sid = String(st.studentId || st.student_id || '');
+                const rec = dMap[sid] || null;
+                const statusStr = rec ? rec.status : '-';
+                if (statusStr === 'Hadir') cH++;
+                else if (statusStr === 'Sakit') cS++;
+                else if (statusStr === 'Izin') cI++;
+                else if (statusStr === 'Alpa') cA++;
+                dailyRowsHtml +=
+                  '<tr class="simata-table-row att-row-daily-mode">' +
+                    '<td style="padding:10px;text-align:center;">' + (idx + 1) + '</td>' +
+                    '<td style="padding:10px;text-align:center;">' + escapeHtml(st.nis || '-') + '</td>' +
+                    '<td style="padding:10px;text-align:left;font-weight:600;">' + escapeHtml(st.name || '-') + '</td>' +
+                    '<td style="padding:10px;text-align:center;">' + escapeHtml(st.gender || '-') + '</td>' +
+                    '<td style="padding:10px;text-align:center;">' + (rec ? renderAttendanceStatusBadge(rec.status) : '<span style="color:#94a3b8;">Belum Presensi</span>') + '</td>' +
+                    '<td style="padding:10px;text-align:left;color:#475569;font-size:12.5px;">' + escapeHtml((rec && rec.note) || '-') + '</td>' +
+                  '</tr>';
+            });
+        }
+        const dailyHtml =
+          '<div class="rpt-daily-banner">' +
+            '<div><strong>Mode Presensi Harian (1×) — Hari Kegiatan Non-KBM</strong><br><span style="font-size:12px;">Presensi tanggal ini menggunakan skema 1× harian via QR Kelas (terpisah dari skema Jam 1–10).</span></div>' +
+            '<span class="att-daily-mode-badge">Kegiatan (1×)</span>' +
+          '</div>' +
+          '<div class="rpt-table-header-block">' +
+            '<div>' +
+              '<div class="rpt-table-title">Presensi Harian Kelas: ' + escapeHtml(data.className) + '</div>' +
+              '<div style="font-size:12.5px;color:#64748b;margin-top:2px;">Tanggal: ' + escapeHtml(formattedDate) + ' &bull; ' + cH + ' Hadir, ' + cS + ' Sakit, ' + cI + ' Izin, ' + cA + ' Alpa</div>' +
+            '</div>' +
+            '<div class="rpt-table-badge" style="background:#ede9fe;color:#5b21b6;border-color:#c4b5fd;">Kegiatan Harian (1×)</div>' +
+          '</div>' +
+          '<div class="table-responsive">' +
+            '<table class="simata-table" style="width:100%;border-collapse:collapse;min-width:700px;">' +
+              '<thead>' +
+                '<tr style="background:#f5f3ff;border-bottom:1px solid #ddd6fe;">' +
+                  '<th style="padding:10px;text-align:center;width:40px;">No</th>' +
+                  '<th style="padding:10px;text-align:center;width:100px;">NIS</th>' +
+                  '<th style="padding:10px;text-align:left;">Nama Siswa</th>' +
+                  '<th style="padding:10px;text-align:center;width:55px;">L/P</th>' +
+                  '<th style="padding:10px;text-align:center;width:150px;color:#5b21b6;">Status Harian (1×)</th>' +
+                  '<th style="padding:10px;text-align:left;">Keterangan</th>' +
+                '</tr>' +
+              '</thead>' +
+              '<tbody>' + dailyRowsHtml + '</tbody>' +
+            '</table>' +
+          '</div>';
+        showReportingPreview(dailyHtml);
+        return;
+    }
 
     let rowsHtml = '';
     if (matrix.length === 0) {
@@ -23383,13 +23713,27 @@ function loadReportStudentMonthlyPerClass(month, year, classId) {
                 return;
             }
             let calHolidayMap = {};
-            if (typeof window.ensureSimataCalendarMonthHolidays === 'function') {
+            let calDailyMap = {};
+            if (typeof window.ensureSimataCalendarMonthMeta === 'function') {
+                try {
+                    const meta = (await window.ensureSimataCalendarMonthMeta(cleanYear, cleanMonth)) || {};
+                    calHolidayMap = meta.holidays || {};
+                    calDailyMap = meta.dailyActivities || {};
+                } catch (_) { calHolidayMap = {}; calDailyMap = {}; }
+            } else if (typeof window.ensureSimataCalendarMonthHolidays === 'function') {
                 try {
                     calHolidayMap = (await window.ensureSimataCalendarMonthHolidays(cleanYear, cleanMonth)) || {};
                 } catch (_) { calHolidayMap = {}; }
             }
             const attendances = (res.attendances || []).filter(function(a) {
                 return a.date && String(a.date).substring(0, 7) === prefix;
+            });
+
+            const dailyDatesWithPeriodZero = new Set();
+            attendances.forEach(function(a) {
+                if (Number(a.period) === 0 && a.date) {
+                    dailyDatesWithPeriodZero.add(String(a.date).substring(0, 10));
+                }
             });
 
             const daysInMonth = new Date(parseInt(cleanYear, 10), parseInt(cleanMonth, 10), 0).getDate();
@@ -23405,6 +23749,9 @@ function loadReportStudentMonthlyPerClass(month, year, classId) {
                 const dateStr = cleanYear + '-' + cleanMonth + '-' + String(d).padStart(2, '0');
                 const dow = new Date(parseInt(cleanYear, 10), parseInt(cleanMonth, 10) - 1, d).getDay();
                 const calHol = calHolidayMap[dateStr] || null;
+                const calDaily = calDailyMap[dateStr] || null;
+                const isDailyAct = (!calHol) && (Boolean(calDaily) || dailyDatesWithPeriodZero.has(dateStr));
+                const isOffDay = Boolean(calHol) || (dow === 5 && !isDailyAct);
                 daysMeta.push({
                     dayNum: d,
                     dateStr: dateStr,
@@ -23412,7 +23759,9 @@ function loadReportStudentMonthlyPerClass(month, year, classId) {
                     isFriday: dow === 5,
                     isCalendarHoliday: Boolean(calHol),
                     holidayTitle: calHol ? (calHol.title || 'Libur Kalender Akademik') : null,
-                    isOffDay: (dow === 5) || Boolean(calHol)
+                    isDailyActivity: isDailyAct,
+                    dailyActivityTitle: calDaily ? (calDaily.title || 'Kegiatan Non-KBM (1×)') : (isDailyAct ? 'Kegiatan Non-KBM (Presensi 1×)' : null),
+                    isOffDay: isOffDay
                 });
             }
 
@@ -23525,11 +23874,18 @@ function renderPreviewStudentMonthlyPerClass(data) {
 
     let dayHeaderHtml = '';
     daysMeta.forEach(function(dm) {
-        const isOff = Boolean(dm.isOffDay || dm.isFriday || dm.isCalendarHoliday);
+        const isOff = Boolean(dm.isOffDay || dm.isCalendarHoliday);
+        const isDailyAct = Boolean(dm.isDailyActivity && !isOff);
         const friStyle = isOff
             ? 'background:#fef2f2;color:#dc2626;font-weight:800;'
-            : 'background:#f8fafc;color:#334155;';
-        const titleHint = dm.holidayTitle ? (dm.dayName + ', ' + dm.dateStr + ' (' + dm.holidayTitle + ')') : (dm.dayName + ', ' + dm.dateStr);
+            : (isDailyAct
+                ? 'background:#ede9fe;color:#5b21b6;font-weight:800;'
+                : 'background:#f8fafc;color:#334155;');
+        const titleHint = dm.holidayTitle
+            ? (dm.dayName + ', ' + dm.dateStr + ' (' + dm.holidayTitle + ')')
+            : (isDailyAct
+                ? (dm.dayName + ', ' + dm.dateStr + ' (' + (dm.dailyActivityTitle || 'Kegiatan 1×') + ')')
+                : (dm.dayName + ', ' + dm.dateStr));
         dayHeaderHtml += '<th style="padding:6px 2px;text-align:center;min-width:26px;width:26px;font-size:11.5px;border:1px solid #e2e8f0;' + friStyle + '" title="' + escapeAttr(titleHint) + '">' + dm.dayNum + '</th>';
     });
 
@@ -23540,12 +23896,13 @@ function renderPreviewStudentMonthlyPerClass(data) {
         studentRows.forEach(function(st, idx) {
             let cellsHtml = '';
             daysMeta.forEach(function(dm) {
-                const isOff = Boolean(dm.isOffDay || dm.isFriday || dm.isCalendarHoliday);
+                const isOff = Boolean(dm.isOffDay || dm.isCalendarHoliday);
+                const isDailyAct = Boolean(dm.isDailyActivity && !isOff);
                 const code = (st.days && st.days[dm.dayNum]) || '';
                 let cellStyle = 'padding:6px 2px;text-align:center;font-size:11.5px;border:1px solid #e2e8f0;';
                 let disp = '';
                 if (code === 'H') {
-                    cellStyle += 'color:#15803d;font-weight:700;background:' + (isOff ? '#fef2f2;' : '#ffffff;');
+                    cellStyle += 'color:#15803d;font-weight:700;background:' + (isOff ? '#fef2f2;' : (isDailyAct ? '#f5f3ff;' : '#ffffff;'));
                     disp = 'H';
                 } else if (code === 'S') {
                     cellStyle += 'color:#b45309;font-weight:800;background:#fffbeb;';
@@ -23557,10 +23914,13 @@ function renderPreviewStudentMonthlyPerClass(data) {
                     cellStyle += 'color:#b91c1c;font-weight:800;background:#fef2f2;';
                     disp = 'A';
                 } else {
-                    cellStyle += 'color:#cbd5e1;background:' + (isOff ? '#fff5f5;' : '#ffffff;');
+                    cellStyle += 'color:#cbd5e1;background:' + (isOff ? '#fff5f5;' : (isDailyAct ? '#f5f3ff;' : '#ffffff;'));
                     disp = '&middot;';
                 }
-                cellsHtml += '<td style="' + cellStyle + '" title="' + escapeAttr(st.name + ' • ' + dm.dateStr + (dm.holidayTitle ? ' [' + dm.holidayTitle + ']' : '') + (code ? ' (' + code + ')' : '')) + '">' + disp + '</td>';
+                const cellHint = st.name + ' • ' + dm.dateStr +
+                    (dm.holidayTitle ? ' [' + dm.holidayTitle + ']' : (isDailyAct && dm.dailyActivityTitle ? ' [' + dm.dailyActivityTitle + ' • Kegiatan 1×]' : '')) +
+                    (code ? ' (' + code + ')' : '');
+                cellsHtml += '<td style="' + cellStyle + '" title="' + escapeAttr(cellHint) + '">' + disp + '</td>';
             });
 
             rowsHtml +=
@@ -23643,7 +24003,8 @@ function renderPreviewStudentMonthlyPerClass(data) {
         '<span><strong style="color:#b45309;">S</strong> = Sakit</span>' +
         '<span><strong style="color:#1d4ed8;">I</strong> = Izin</span>' +
         '<span><strong style="color:#b91c1c;">A</strong> = Alpa</span>' +
-        '<span style="color:#dc2626;">&#9632; Kolom Merah = Hari Jumat (Libur)</span>' +
+        '<span style="color:#dc2626;">&#9632; Kolom Merah = Libur</span>' +
+        '<span style="color:#6d28d9;">&#9632; Kolom Ungu = Kegiatan Non-KBM (Presensi 1×)</span>' +
       '</div>';
 
     showReportingPreview(html);
@@ -23735,10 +24096,11 @@ function renderPreviewTeacherDailyAll(data) {
     } else {
         list.forEach(function(a, idx) {
             const teacherName = attendanceTeacherLookup[a.teacherId] || a.teacherId || '-';
+            const isDailyRow = Number(a.period) === 0;
             rowsHtml += 
-              '<tr class="simata-table-row">' +
+              '<tr class="simata-table-row' + (isDailyRow ? ' att-row-daily-mode' : '') + '">' +
                 '<td style="padding:10px;text-align:center;">' + (idx + 1) + '</td>' +
-                '<td style="padding:10px;text-align:center;font-weight:700;">' + escapeHtml(formatAttendancePeriod(a.period)) + '</td>' +
+                '<td style="padding:10px;text-align:center;font-weight:700;">' + renderAttendancePeriodHtml(a.period) + '</td>' +
                 '<td style="padding:10px;text-align:left;font-weight:600;">' + escapeHtml(a.subject || '-') + '</td>' +
                 '<td style="padding:10px;text-align:left;">' + escapeHtml(a.materi || '-') + '</td>' +
                 '<td style="padding:10px;text-align:left;font-weight:600;">' + escapeHtml(teacherName) + '</td>' +
@@ -23819,10 +24181,11 @@ function renderPreviewTeacherDailyPerClass(data) {
     } else {
         list.forEach(function(a, idx) {
             const teacherName = attendanceTeacherLookup[a.teacherId] || a.teacherId || '-';
+            const isDailyRow = Number(a.period) === 0;
             rowsHtml += 
-              '<tr class="simata-table-row">' +
+              '<tr class="simata-table-row' + (isDailyRow ? ' att-row-daily-mode' : '') + '">' +
                 '<td style="padding:10px;text-align:center;">' + (idx + 1) + '</td>' +
-                '<td style="padding:10px;text-align:center;font-weight:700;">' + escapeHtml(formatAttendancePeriod(a.period)) + '</td>' +
+                '<td style="padding:10px;text-align:center;font-weight:700;">' + renderAttendancePeriodHtml(a.period) + '</td>' +
                 '<td style="padding:10px;text-align:left;font-weight:600;">' + escapeHtml(a.subject || '-') + '</td>' +
                 '<td style="padding:10px;text-align:left;">' + escapeHtml(a.materi || '-') + '</td>' +
                 '<td style="padding:10px;text-align:left;font-weight:600;">' + escapeHtml(teacherName) + '</td>' +
@@ -23881,7 +24244,11 @@ function buildTeacherMonthlySummaryRows(attendances, opts) {
                 izin: 0,
                 sakit: 0,
                 alpa: 0,
-                tugasLuar: 0
+                tugasLuar: 0,
+                dailyHadir: 0,
+                dailyIzin: 0,
+                dailySakit: 0,
+                dailyAlpa: 0
             };
         });
     }
@@ -23900,30 +24267,44 @@ function buildTeacherMonthlySummaryRows(attendances, opts) {
                 izin: 0,
                 sakit: 0,
                 alpa: 0,
-                tugasLuar: 0
+                tugasLuar: 0,
+                dailyHadir: 0,
+                dailyIzin: 0,
+                dailySakit: 0,
+                dailyAlpa: 0
             };
         }
         const row = map[tid];
         const dKey = String(a.date || '').substring(0, 10);
         if (dKey) row.daysSet.add(dKey);
+        const isDailyRec = Number(a.period) === 0;
         const subj = String(a.subject || '').trim();
-        if (subj) row.subjectsSet.add(subj);
+        if (subj && !isDailyRec) row.subjectsSet.add(subj);
 
         const st = String(a.status || '').trim();
-        if (st === 'Hadir' || st === 'TugasLuar') {
-            row.hadir++;
-            if (st === 'TugasLuar') row.tugasLuar++;
-        } else if (st === 'Izin') {
-            row.izin++;
-        } else if (st === 'Sakit') {
-            row.sakit++;
-        } else if (st === 'Alpa') {
-            row.alpa++;
+        if (isDailyRec) {
+            // Pisahkan dari hitung JP KBM Jam 1-10 agar rekap JP tetap murni
+            if (st === 'Hadir' || st === 'TugasLuar') row.dailyHadir++;
+            else if (st === 'Izin') row.dailyIzin++;
+            else if (st === 'Sakit') row.dailySakit++;
+            else if (st === 'Alpa') row.dailyAlpa++;
+        } else {
+            if (st === 'Hadir' || st === 'TugasLuar') {
+                row.hadir++;
+                if (st === 'TugasLuar') row.tugasLuar++;
+            } else if (st === 'Izin') {
+                row.izin++;
+            } else if (st === 'Sakit') {
+                row.sakit++;
+            } else if (st === 'Alpa') {
+                row.alpa++;
+            }
         }
     });
 
     const teacherRows = Object.values(map).map(function(item) {
         const total = item.hadir + item.izin + item.sakit + item.alpa;
+        const dailyTotal = item.dailyHadir + item.dailyIzin + item.dailySakit + item.dailyAlpa;
         const activeDays = item.daysSet.size;
         const subjList = Array.from(item.subjectsSet);
         const subjectLabel = subjList.length > 0 ? subjList.join(', ') : (item.defaultSubject || '-');
@@ -23939,13 +24320,19 @@ function buildTeacherMonthlySummaryRows(attendances, opts) {
             alpa: item.alpa,
             tugasLuar: item.tugasLuar,
             total: total,
-            pct: pct
+            pct: pct,
+            dailyHadir: item.dailyHadir,
+            dailyIzin: item.dailyIzin,
+            dailySakit: item.dailySakit,
+            dailyAlpa: item.dailyAlpa,
+            dailyTotal: dailyTotal
         };
     }).sort(function(a, b) {
         return String(a.name || '').localeCompare(String(b.name || ''), 'id');
     });
 
     let gHadir = 0, gIzin = 0, gSakit = 0, gAlpa = 0, gTugasLuar = 0, gActiveDaysSum = 0, gRecordedTeachers = 0;
+    let gDailyHadir = 0, gDailyTotal = 0;
     teacherRows.forEach(function(r) {
         gHadir += r.hadir;
         gIzin += r.izin;
@@ -23953,7 +24340,9 @@ function buildTeacherMonthlySummaryRows(attendances, opts) {
         gAlpa += r.alpa;
         gTugasLuar += r.tugasLuar;
         gActiveDaysSum += r.activeDays;
-        if (r.total > 0) gRecordedTeachers++;
+        gDailyHadir += r.dailyHadir;
+        gDailyTotal += r.dailyTotal;
+        if (r.total > 0 || r.dailyTotal > 0) gRecordedTeachers++;
     });
     const gTotal = gHadir + gIzin + gSakit + gAlpa;
     const gPct = gTotal > 0 ? Math.round((gHadir / gTotal) * 1000) / 10 : null;
@@ -23970,7 +24359,9 @@ function buildTeacherMonthlySummaryRows(attendances, opts) {
             alpa: gAlpa,
             tugasLuar: gTugasLuar,
             total: gTotal,
-            pct: gPct
+            pct: gPct,
+            dailyHadir: gDailyHadir,
+            dailyTotal: gDailyTotal
         }
     };
 }
@@ -24051,15 +24442,22 @@ function renderPreviewTeacherMonthly(data) {
       : 'Rekapitulasi Presensi Bulanan Semua Guru';
     const badgeText = isPerClass ? 'Bulanan Guru Per Kelas' : 'Bulanan Semua Guru';
     const rows = data.teacherRows || [];
-    const gt = data.grandTotals || { teacherCount: 0, recordedTeacherCount: 0, activeDaysSum: 0, hadir: 0, izin: 0, sakit: 0, alpa: 0, tugasLuar: 0, total: 0, pct: null };
+    const gt = data.grandTotals || { teacherCount: 0, recordedTeacherCount: 0, activeDaysSum: 0, hadir: 0, izin: 0, sakit: 0, alpa: 0, tugasLuar: 0, total: 0, pct: null, dailyHadir: 0, dailyTotal: 0 };
 
     let rowsHtml = '';
     if (rows.length === 0) {
-        rowsHtml = '<tr><td colspan="10" style="text-align:center;padding:24px;color:#64748b;">Tidak ada data presensi mengajar guru' + (isPerClass ? ' pada kelas ini' : '') + ' untuk bulan ' + escapeHtml(monthLabel) + '.</td></tr>';
+        rowsHtml = '<tr><td colspan="11" style="text-align:center;padding:24px;color:#64748b;">Tidak ada data presensi mengajar guru' + (isPerClass ? ' pada kelas ini' : '') + ' untuk bulan ' + escapeHtml(monthLabel) + '.</td></tr>';
     } else {
         rows.forEach(function(r, idx) {
             const pctTxt = r.pct !== null ? (r.pct.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%') : '-';
             const pctColor = r.pct === null ? '#64748b' : (r.pct >= 85 ? '#15803d' : (r.pct >= 70 ? '#b45309' : '#b91c1c'));
+            const dExtras = [];
+            if (r.dailyIzin > 0) dExtras.push(r.dailyIzin + 'I');
+            if (r.dailySakit > 0) dExtras.push(r.dailySakit + 'S');
+            if (r.dailyAlpa > 0) dExtras.push(r.dailyAlpa + 'A');
+            const dailyCellHtml = r.dailyTotal > 0
+                ? ('<span class="att-daily-mode-badge">' + r.dailyHadir + 'H' + (dExtras.length ? ' / ' + dExtras.join(' ') : '') + '</span>')
+                : '<span style="color:#cbd5e1;">-</span>';
             rowsHtml +=
               '<tr class="simata-table-row" style="border-bottom:1px solid #f1f5f9;">' +
                 '<td style="padding:9px 10px;text-align:center;">' + (idx + 1) + '</td>' +
@@ -24072,6 +24470,7 @@ function renderPreviewTeacherMonthly(data) {
                 '<td style="padding:9px 10px;text-align:center;font-weight:700;color:#b91c1c;">' + r.alpa + '</td>' +
                 '<td style="padding:9px 10px;text-align:center;font-weight:700;">' + r.total + '</td>' +
                 '<td style="padding:9px 10px;text-align:center;font-weight:700;color:' + pctColor + ';">' + escapeHtml(pctTxt) + '</td>' +
+                '<td style="padding:9px 10px;text-align:center;background:#f5f3ff;">' + dailyCellHtml + '</td>' +
               '</tr>';
         });
     }
@@ -24117,6 +24516,7 @@ function renderPreviewTeacherMonthly(data) {
               '<th style="padding:10px;text-align:center;color:#b91c1c;width:65px;">Alpa</th>' +
               '<th style="padding:10px;text-align:center;width:75px;">Total JP</th>' +
               '<th style="padding:10px;text-align:center;width:80px;">% Hadir</th>' +
+              '<th style="padding:10px;text-align:center;width:105px;background:#ede9fe;color:#5b21b6;" title="Kehadiran Harian Non-KBM (1×), dipisahkan agar tidak mencampur JP Jam 1–10">Kegiatan (1×)</th>' +
             '</tr>' +
           '</thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
@@ -24129,9 +24529,13 @@ function renderPreviewTeacherMonthly(data) {
               '<td style="padding:11px 10px;text-align:center;color:#b91c1c;">' + gt.alpa + '</td>' +
               '<td style="padding:11px 10px;text-align:center;">' + gt.total + '</td>' +
               '<td style="padding:11px 10px;text-align:center;">' + escapeHtml(gPctTxt) + '</td>' +
+              '<td style="padding:11px 10px;text-align:center;background:#ede9fe;color:#5b21b6;">' + Number(gt.dailyHadir || 0) + 'H / ' + Number(gt.dailyTotal || 0) + '</td>' +
             '</tr>' +
           '</tfoot>' +
         '</table>' +
+      '</div>' +
+      '<div style="margin-top:8px;font-size:12px;color:#5b21b6;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:8px 12px;">' +
+        '<strong>Catatan Skema Rekap:</strong> Kolom <strong>Hadir / Izin / Sakit / Alpa (JP)</strong> murni menghitung KBM Jam 1–10; kehadiran hari kegiatan Non-KBM (ASAS, Classmeeting, Rapat) dipisahkan pada kolom ungu <strong>Kegiatan (1×)</strong> agar tidak mengacaukan perhitungan JP.' +
       '</div>';
 
     showReportingPreview(html);
@@ -25483,24 +25887,43 @@ function syncResponderStatusMode() {
     const idleBox = document.getElementById('teacherCameraIdleView');
 
     if (materiLbl) {
-        materiLbl.innerHTML = isHadir
-            ? 'Materi Pembelajaran <span class="responder-required">*</span>'
-            : 'Alasan Izin / Keterangan <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+        const isDailyAct = (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive();
+        if (isDailyAct) {
+            materiLbl.innerHTML = isHadir
+                ? 'Keterangan Kegiatan / Tugas <span style="font-weight:500;color:#64748b;font-size:11px;">(Otomatis nama kegiatan)</span>'
+                : 'Alasan Izin / Keterangan <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+        } else {
+            materiLbl.innerHTML = isHadir
+                ? 'Materi Pembelajaran <span class="responder-required">*</span>'
+                : 'Alasan Izin / Keterangan <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+        }
     }
     if (materiEl) {
-        materiEl.placeholder = isHadir
-            ? 'Pokok bahasan / materi yang diajarkan'
-            : (st === 'Sakit'
-                ? 'Contoh: Sakit (tugas / keterangan tambahan bila ada)'
-                : st === 'Alpa'
-                ? 'Contoh: Tidak hadir tanpa keterangan'
-                : 'Contoh: Izin keperluan keluarga / tugas kelas mandiri');
+        const isDailyAct = (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive();
+        if (isDailyAct && isHadir) {
+            materiEl.placeholder = 'Contoh: Pengawas Ruang 1 / Mengikuti Agenda Madrasah (Opsional)';
+        } else {
+            materiEl.placeholder = isHadir
+                ? 'Pokok bahasan / materi yang diajarkan'
+                : (st === 'Sakit'
+                    ? 'Contoh: Sakit (tugas / keterangan tambahan bila ada)'
+                    : st === 'Alpa'
+                    ? 'Contoh: Tidak hadir tanpa keterangan'
+                    : 'Contoh: Izin keperluan keluarga / tugas kelas mandiri');
+        }
     }
 
     if (idleBox) {
+        const isDailyAct = (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive();
         const titleEl = idleBox.querySelector('.responder-box-title');
         const descEl = idleBox.querySelector('.responder-box-desc');
-        if (isHadir) {
+        if (isDailyAct) {
+            if (titleEl) titleEl.textContent = 'Foto Kamera Opsional (Mode Kegiatan 1×)';
+            if (descEl) descEl.textContent = 'Pada hari kegiatan sekolah, foto bukti kamera bersifat OPSIONAL. Guru dapat langsung menyimpan presensi 1× tanpa foto.';
+            if (!currentTeacherPhotoDataUrl) {
+                setTeacherCameraBadge('Foto Opsional (1×)', 'info');
+            }
+        } else if (isHadir) {
             if (titleEl) titleEl.textContent = 'Foto Langsung dari Kamera';
             if (descEl) descEl.textContent = 'Buka kamera perangkat untuk verifikasi kehadiran guru secara langsung (tanpa upload galeri).';
             if (!currentTeacherPhotoDataUrl) {
@@ -26665,18 +27088,300 @@ function openResponderScheduleConfirmDialog(evalRes, submitData) {
     }
 }
 
+window.isResponderDailyModeActive = function() {
+    const st = window.__simataTodayCalendarStatus;
+    return Boolean(st && st.attendance_mode === 'DAILY_ONCE');
+};
+
+window.openRespQuickDailyOverrideModal = function() {
+    const modal = document.getElementById('respQuickDailyOverrideModal');
+    if (!modal) return;
+    const titleInp = document.getElementById('respOverrideTitleInput');
+    if (titleInp && !titleInp.value.trim()) {
+        titleInp.value = '';
+    }
+    modal.style.display = 'flex';
+    if (titleInp) setTimeout(function() { try { titleInp.focus(); } catch (_) {} }, 30);
+};
+
+window.closeRespQuickDailyOverrideModal = function() {
+    const modal = document.getElementById('respQuickDailyOverrideModal');
+    if (modal) modal.style.display = 'none';
+    if (typeof hideModalProcessing === 'function') hideModalProcessing('respQuickDailyOverrideModal');
+};
+
+window.submitRespQuickDailyOverride = async function(e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const title = (document.getElementById('respOverrideTitleInput')?.value || '').trim();
+    if (!title) {
+        if (typeof showToast === 'function') showToast('warning', 'Judul Kosong', 'Nama kegiatan hari ini wajib diisi.');
+        return;
+    }
+    const payload = {
+        date: (typeof getWibTodayISODate === 'function') ? getWibTodayISODate() : undefined,
+        title: title,
+        category: document.getElementById('respOverrideCategorySelect')?.value || 'KEGIATAN',
+        attendance_target: document.getElementById('respOverrideTargetSelect')?.value || 'ALL',
+        start_time: document.getElementById('respOverrideStartTimeInput')?.value || '07:30',
+        end_time: document.getElementById('respOverrideEndTimeInput')?.value || '12:00',
+        daily_auto_alpa: Boolean(document.getElementById('respOverrideAutoAlpaCheck')?.checked)
+    };
+    if (typeof showModalProcessing === 'function') {
+        showModalProcessing('respQuickDailyOverrideModal', 'Mengaktifkan Mode 1×...', 'Menyimpan ke Kalender Akademik & mengalihkan Responder.');
+    }
+    if (typeof showToast === 'function') {
+        showToast('loading', 'Mengaktifkan Mode 1×...', 'Menyinkronkan Kalender Akademik & Sesi Responder.');
+    }
+    try {
+        await simataClient.quickDailyCalendarOverride(payload);
+        closeRespQuickDailyOverrideModal();
+        if (typeof showToast === 'function') {
+            showToast('success', 'Mode Kegiatan 1× Aktif', 'Kalender & Sesi Responder hari ini telah dialihkan ke presensi 1×.');
+        }
+        if (typeof window.__simataRefreshDashboardCalendar === 'function') {
+            await window.__simataRefreshDashboardCalendar();
+        }
+        const polRes = await simataClient.getCalendarDayPolicy();
+        if (polRes && polRes.data) {
+            window.__simataTodayCalendarStatus = polRes.data;
+            window.__simataSyncResponderCalendarMode(polRes.data);
+        }
+        if (typeof window.refreshSimataNotifications === 'function') {
+            window.refreshSimataNotifications({ silent: true });
+        }
+    } catch (err) {
+        if (typeof hideModalProcessing === 'function') hideModalProcessing('respQuickDailyOverrideModal');
+        if (typeof showToast === 'function') {
+            showToast('error', 'Gagal Mengaktifkan Mode 1×', (err && err.message) || 'Terjadi kesalahan server.');
+        }
+    }
+};
+
+window.loadResponderDailyProgress = async function() {
+    const card = document.getElementById('respDailyProgressCard');
+    if (!card) return;
+    if (!window.isResponderDailyModeActive()) {
+        card.style.display = 'none';
+        return;
+    }
+    const st = window.__simataTodayCalendarStatus || {};
+    if (st.attendance_target === 'TEACHERS_ONLY') {
+        card.style.display = 'none';
+        return;
+    }
+    card.style.display = 'block';
+    if (!card.innerHTML) {
+        card.innerHTML = '<div style="font-size:12px;color:#5b21b6;font-weight:600;">Memuat pantauan kehadiran kelas hari ini...</div>';
+    }
+    try {
+        const res = await simataClient.getDailyAttendanceProgress();
+        const data = (res && res.data) || {};
+        const sum = data.summary || {};
+        const classes = Array.isArray(data.classes) ? data.classes : [];
+        const missingTeachers = Array.isArray(data.missing_teachers) ? data.missing_teachers : [];
+
+        const pillsHtml = classes.length === 0
+            ? '<span style="font-size:12px;color:#64748b;">Belum ada kelas aktif.</span>'
+            : classes.map(function(c) {
+                let clsMod = 'is-pending';
+                let iconTxt = '○';
+                let statTxt = 'Belum';
+                if (c.is_complete) {
+                    clsMod = 'is-complete';
+                    iconTxt = '✓';
+                    statTxt = c.recorded_students + '/' + c.total_students;
+                } else if (c.recorded_students > 0) {
+                    clsMod = 'is-partial';
+                    iconTxt = '◐';
+                    statTxt = c.recorded_students + '/' + c.total_students;
+                }
+                return '<button type="button" class="resp-daily-class-pill ' + clsMod + '" onclick="openBatchClassAttendance(\'' + escapeAttr(c.class_id) + '\', { dailyMode: true })" title="Klik untuk isi atau koreksi presensi harian 1× kelas ini">' +
+                    '<span>' + iconTxt + '</span>' +
+                    '<span>' + escapeHtml(c.class_name) + '</span>' +
+                    '<span style="opacity:0.8;font-weight:600;">(' + escapeHtml(statTxt) + ')</span>' +
+                '</button>';
+            }).join('');
+
+        const pendingClasses = classes.filter(function(c) { return !c.is_complete && c.total_students > 0; });
+        const missingClassTxt = pendingClasses.length > 0
+            ? pendingClasses.map(function(c) { return escapeHtml(c.class_name) + ' (' + c.missing_students_count + ' belum)'; }).join(', ')
+            : 'Semua kelas sudah lengkap ✓';
+        const showTeacherMissing = st.attendance_target !== 'STUDENTS_ONLY';
+        const missingTeacherPreview = missingTeachers.slice(0, 4).map(function(t) { return escapeHtml(t.name); }).join(', ')
+            + (missingTeachers.length > 4 ? ' +' + (missingTeachers.length - 4) + ' lainnya' : '');
+
+        card.innerHTML =
+            '<div class="resp-daily-progress-head">' +
+              '<div>' +
+                '<div style="font-size:12.5px;font-weight:800;color:#4c1d95;">Pantauan Lintas Kelas (QR Kelas 1×)</div>' +
+                '<div style="font-size:11.5px;color:#6d28d9;">' + Number(sum.completed_classes || 0) + '/' + Number(sum.total_classes || 0) + ' kelas selesai • ' + Number(sum.recorded_students || 0) + '/' + Number(sum.total_students || 0) + ' siswa tercatat</div>' +
+              '</div>' +
+              '<button type="button" class="cal-btn cal-btn--compact" onclick="loadResponderDailyProgress()" title="Perbarui pantauan">Muat Ulang</button>' +
+            '</div>' +
+            '<div class="resp-daily-class-pills">' + pillsHtml + '</div>' +
+            '<div class="resp-daily-missing-box">' +
+              '<div><strong>Belum Lengkap (Siswa/Kelas):</strong> ' + missingClassTxt + '</div>' +
+              (showTeacherMissing
+                ? ('<div><strong>Guru Belum Presensi (' + missingTeachers.length + '/' + Number(sum.total_teachers || 0) + '):</strong> ' + (missingTeachers.length > 0 ? missingTeacherPreview : 'Semua guru aktif sudah presensi ✓') + '</div>')
+                : '') +
+            '</div>';
+    } catch (err) {
+        card.innerHTML = '<div style="font-size:12px;color:#b91c1c;">Gagal memuat pantauan kelas harian: ' + escapeHtml((err && err.message) || 'Error') + '</div>';
+    }
+};
+
+window.__simataSyncResponderCalendarMode = function(todayStatus) {
+    if (todayStatus && typeof todayStatus === 'object') {
+        window.__simataTodayCalendarStatus = todayStatus;
+    }
+    const st = window.__simataTodayCalendarStatus || {};
+    const mode = st.attendance_mode || (st.is_holiday_or_non_kbm ? 'HOLIDAY' : 'KBM_NORMAL');
+    const isDaily = mode === 'DAILY_ONCE';
+    const isHoliday = mode === 'HOLIDAY';
+    const target = st.attendance_target || 'ALL';
+    const isAdmin = Boolean(typeof isCurrentUserAdmin !== 'undefined' && isCurrentUserAdmin);
+
+    // 1. Top Responder Calendar Banner + Emergency Override Button (Feature #5)
+    const bannerEl = document.getElementById('respCalendarStatusBanner');
+    if (bannerEl) {
+        if (isDaily) {
+            const targetTxt = target === 'TEACHERS_ONLY' ? 'Khusus Guru' : (target === 'STUDENTS_ONLY' ? 'Khusus Siswa' : 'Guru & Siswa (QR Kelas)');
+            const autoAlpaTxt = st.daily_auto_alpa ? ' • Auto-Alpa Harian 1× Aktif' : ' • Auto-Alpa Harian Nonaktif';
+            bannerEl.className = 'cal-cross-banner cal-cross-banner--daily';
+            bannerEl.style.display = 'flex';
+            bannerEl.innerHTML =
+                '<div><strong>Mode Presensi Harian (1×) Aktif:</strong> ' + escapeHtml(st.holiday_title || 'Kegiatan Madrasah') + ' (' + escapeHtml(targetTxt) + escapeHtml(autoAlpaTxt) + ')</div>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                  '<button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView===\'function\')showCalendarView({date:\'' + escapeAttr(st.date || '') + '\'});">Lihat Kalender &rarr;</button>' +
+                '</div>';
+        } else if (isHoliday) {
+            bannerEl.className = 'cal-cross-banner cal-cross-banner--holiday';
+            bannerEl.style.display = 'flex';
+            bannerEl.innerHTML =
+                '<div><strong>Status Kalender Hari Ini (' + escapeHtml(st.date || '') + '):</strong> ' + escapeHtml(st.holiday_title || 'Libur Penuh') + ' &mdash; Presensi KBM &amp; Auto-Alpa otomatis nonaktif.</div>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                  (isAdmin ? '<button type="button" class="cal-btn cal-btn--compact" onclick="openRespQuickDailyOverrideModal()">Alihkan ke Kegiatan 1× (Darurat)</button>' : '') +
+                  '<button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView===\'function\')showCalendarView({date:\'' + escapeAttr(st.date || '') + '\'});">Lihat Kalender &rarr;</button>' +
+                '</div>';
+        } else if (isAdmin) {
+            bannerEl.className = 'cal-cross-banner';
+            bannerEl.style.display = 'flex';
+            bannerEl.innerHTML =
+                '<div><strong>Mode Hari Ini:</strong> KBM Normal (Presensi Per Jam 1–10)' + (st.events && st.events.length ? ' &bull; Agenda: ' + escapeHtml(st.events.map(function(e) { return e.title; }).join(', ')) : '') + '</div>' +
+                '<button type="button" class="cal-btn cal-btn--compact" onclick="openRespQuickDailyOverrideModal()">Alihkan Hari Ini ke Mode Kegiatan 1×</button>';
+        } else if (st.events && st.events.length > 0) {
+            bannerEl.className = 'cal-cross-banner';
+            bannerEl.style.display = 'flex';
+            bannerEl.innerHTML =
+                '<div><strong>Agenda Kalender Hari Ini:</strong> ' + escapeHtml(st.events.map(function(e) { return e.title; }).join(', ')) + '</div>' +
+                '<button type="button" class="cal-btn cal-btn--compact" onclick="if(typeof showCalendarView===\'function\')showCalendarView({date:\'' + escapeAttr(st.date || '') + '\'});">Lihat Kalender &rarr;</button>';
+        } else {
+            bannerEl.style.display = 'none';
+            bannerEl.innerHTML = '';
+        }
+    }
+
+    // 2. Responder Teacher Panel Adaptation
+    const rgBanner = document.getElementById('rg_dailyModeBanner');
+    const rgSubjectGrp = document.getElementById('rg_subjectFieldGroup');
+    const rgPeriodGrp = document.getElementById('rg_periodFieldGroup');
+    const rgClassLbl = document.getElementById('rg_classIdLabel');
+    const rgClassSel = document.getElementById('rg_classId');
+    const rgSchedAssist = document.getElementById('rg_scheduleAssistBanner');
+    const rgMatchStatus = document.getElementById('rg_scheduleMatchStatus');
+    const rgMateriEl = document.getElementById('rg_materi');
+
+    if (isDaily) {
+        if (rgBanner) {
+            const evObj = st.daily_event || st.event || {};
+            const timeInfo = evObj.start_time ? (' (' + evObj.start_time + (evObj.end_time ? '–' + evObj.end_time : '') + ' WIB)') : '';
+            rgBanner.style.display = 'flex';
+            rgBanner.innerHTML = target === 'STUDENTS_ONLY'
+                ? '<div><div class="resp-daily-banner-title">Kegiatan Khusus Siswa — ' + escapeHtml(st.holiday_title || '') + '</div><div class="resp-daily-banner-sub">Agenda hari ini ditandai khusus siswa; guru tidak diwajibkan presensi kegiatan.</div></div>'
+                : '<div><div class="resp-daily-banner-title">Mode Presensi Harian Guru (1×) — ' + escapeHtml(st.holiday_title || 'Kegiatan Madrasah') + escapeHtml(timeInfo) + '</div><div class="resp-daily-banner-sub">Cukup presensi <strong>1× tanpa pilih Jam 1–10 &amp; Mapel</strong>. Foto kamera bersifat <strong>opsional</strong>.</div></div>';
+        }
+        if (rgSubjectGrp) rgSubjectGrp.style.display = 'none';
+        if (rgPeriodGrp) rgPeriodGrp.style.display = 'none';
+        if (rgSchedAssist) rgSchedAssist.style.display = 'none';
+        if (rgMatchStatus) rgMatchStatus.style.display = 'none';
+        if (rgClassLbl) rgClassLbl.innerHTML = 'Kelas / Ruang Tugas <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+        if (rgClassSel && rgClassSel.options && rgClassSel.options.length > 0 && rgClassSel.options[0].value === '') {
+            rgClassSel.options[0].textContent = '-- Kegiatan Umum (Tanpa Kelas Khusus) --';
+            if (typeof syncResponderPickerLabel === 'function') syncResponderPickerLabel('rg_classId');
+        }
+        if (rgMateriEl && !rgMateriEl.value.trim() && st.holiday_title) {
+            rgMateriEl.value = st.holiday_title;
+        }
+    } else {
+        if (rgBanner) {
+            rgBanner.style.display = 'none';
+            rgBanner.innerHTML = '';
+        }
+        if (rgSubjectGrp) rgSubjectGrp.style.display = '';
+        if (rgPeriodGrp) rgPeriodGrp.style.display = '';
+        if (rgClassLbl) rgClassLbl.innerHTML = 'Kelas yang Diajar <span class="responder-required">*</span>';
+        if (rgClassSel && rgClassSel.options && rgClassSel.options.length > 0 && rgClassSel.options[0].value === '') {
+            rgClassSel.options[0].textContent = '-- Pilih Kelas --';
+            if (typeof syncResponderPickerLabel === 'function') syncResponderPickerLabel('rg_classId');
+        }
+    }
+    if (typeof syncResponderStatusMode === 'function') syncResponderStatusMode();
+
+    // 3. Responder Student Scanner Panel Adaptation (Focus QR Kelas)
+    const notReqNotice = document.getElementById('respStudentsNotRequiredNotice');
+    const qrIdleView = document.getElementById('qrIdleView');
+    const idleTitle = document.getElementById('qrScannerIdleTitle');
+    const idleDesc = document.getElementById('qrScannerIdleDesc');
+    const chipStudent = document.getElementById('qrFormatChipStudent');
+    const chipClass = document.getElementById('qrFormatChipClass');
+
+    if (isDaily && target === 'TEACHERS_ONLY') {
+        if (notReqNotice) {
+            notReqNotice.style.display = 'flex';
+            notReqNotice.innerHTML = '<div><div class="resp-daily-banner-title">Agenda Khusus Guru — ' + escapeHtml(st.holiday_title || '') + '</div><div class="resp-daily-banner-sub">Siswa tidak diwajibkan presensi hari ini (tidak akan memicu Alpa siswa).</div></div>';
+        }
+        if (qrIdleView) qrIdleView.style.display = 'none';
+        const progCard = document.getElementById('respDailyProgressCard');
+        if (progCard) progCard.style.display = 'none';
+    } else {
+        if (notReqNotice) {
+            notReqNotice.style.display = 'none';
+            notReqNotice.innerHTML = '';
+        }
+        if (qrIdleView) qrIdleView.style.display = '';
+        if (isDaily) {
+            if (idleTitle) idleTitle.textContent = 'Scan QR Kelas (Mode Kegiatan 1×)';
+            if (idleDesc) idleDesc.textContent = 'Pindai QR Code PER KELAS (atau klik pill kelas di atas) untuk mencatat presensi harian 1× tanpa pilih Jam 1–10.';
+            if (chipStudent) chipStudent.style.display = 'none';
+            if (chipClass) chipClass.innerHTML = '<span class="chip-dot blue"></span> QR Presensi Per Kelas (Aktif)';
+            window.loadResponderDailyProgress();
+        } else {
+            if (idleTitle) idleTitle.textContent = 'Scan QR Siswa';
+            if (idleDesc) idleDesc.textContent = 'Arahkan kamera ke QR Code siswa untuk memindai presensi cepat dan akurat.';
+            if (chipStudent) chipStudent.style.display = '';
+            if (chipClass) chipClass.innerHTML = '<span class="chip-dot blue"></span> QR Presensi Per Kelas';
+            const progCard = document.getElementById('respDailyProgressCard');
+            if (progCard) progCard.style.display = 'none';
+        }
+    }
+};
+
 function submitTeacherAttendance() {
     const teacherSel = document.getElementById('rg_teacherId');
     const teacherId = teacherSel ? teacherSel.value.trim() : "";
     const classSel = document.getElementById('rg_classId');
     const classId = classSel ? classSel.value.trim() : "";
 
-    const periods = getSelectedResponderPeriods();
+    const isDailyMode = (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive();
+    const todaySt = window.__simataTodayCalendarStatus || {};
+    const periods = isDailyMode ? [0] : getSelectedResponderPeriods();
 
     const statusSel = document.getElementById('rg_status');
     const status = statusSel ? statusSel.value : "Hadir";
     const subjectEl = document.getElementById('rg_subject');
-    const subject = subjectEl ? subjectEl.value.trim() : "";
+    const subject = isDailyMode
+        ? (todaySt.holiday_title || 'Kegiatan Madrasah')
+        : (subjectEl ? subjectEl.value.trim() : "");
     const materiEl = document.getElementById('rg_materi');
     const materi = materiEl ? materiEl.value.trim() : "";
     const noteEl = document.getElementById('rg_note');
@@ -26685,66 +27390,72 @@ function submitTeacherAttendance() {
     const isHadir = (status === 'Hadir');
     const hasSession = Boolean(currentResponderSession && currentResponderSession.sessionId && currentResponderSession.status === "ACTIVE");
 
-    // 1. Validation checks (BUG 68: Izin/Sakit do not require live camera photo or active Responder session)
-    if (isHadir && !hasSession) {
-        alert("Sesi responder aktif diperlukan untuk presensi Hadir dengan kamera.");
+    // 1. Validation checks (BUG 68 + Daily Mode: camera & session optional in Daily 1x mode unless camera photo taken)
+    if (isHadir && !isDailyMode && !hasSession) {
+        if (typeof showToast === 'function') showToast('warning', 'Sesi Diperlukan', 'Sesi responder aktif diperlukan untuk presensi Hadir dengan kamera.');
+        else alert("Sesi responder aktif diperlukan untuk presensi Hadir dengan kamera.");
         return;
     }
 
     if (!teacherId) {
-        alert("Pilih nama guru terlebih dahulu.");
+        if (typeof showToast === 'function') showToast('warning', 'Guru Belum Dipilih', 'Pilih nama guru terlebih dahulu.');
         focusResponderSelectOrPicker('rg_teacherId');
         return;
     }
-    if (!classId) {
-        alert("Pilih kelas yang diajar terlebih dahulu.");
+    if (!isDailyMode && !classId) {
+        if (typeof showToast === 'function') showToast('warning', 'Kelas Belum Dipilih', 'Pilih kelas yang diajar terlebih dahulu.');
         focusResponderSelectOrPicker('rg_classId');
         return;
     }
-    if (!periods || periods.length === 0) {
-        alert("Pilih minimal satu Jam ke- terlebih dahulu.");
+    if (!isDailyMode && (!periods || periods.length === 0)) {
+        if (typeof showToast === 'function') showToast('warning', 'Jam Belum Dipilih', 'Pilih minimal satu Jam ke- terlebih dahulu.');
         const firstCb = document.querySelector('input[name="rg_period"], .rg-period-checkbox');
         if (firstCb) firstCb.focus();
         return;
     }
-    if (!subject) {
-        alert("Mata pelajaran wajib diisi.");
+    if (!isDailyMode && !subject) {
+        if (typeof showToast === 'function') showToast('warning', 'Mata Pelajaran Kosong', 'Mata pelajaran wajib diisi.');
         if (subjectEl) subjectEl.focus();
         return;
     }
-    if (isHadir && !materi) {
-        alert("Materi pembelajaran wajib diisi untuk status Hadir.");
+    if (isHadir && !isDailyMode && !materi) {
+        if (typeof showToast === 'function') showToast('warning', 'Materi Kosong', 'Materi pembelajaran wajib diisi untuk status Hadir.');
         if (materiEl) materiEl.focus();
         return;
     }
-    if (isHadir && !currentTeacherPhotoDataUrl) {
-        alert("Foto verifikasi langsung dari kamera wajib diambil terlebih dahulu untuk status Hadir.");
+    if (isHadir && !isDailyMode && !currentTeacherPhotoDataUrl) {
+        if (typeof showToast === 'function') showToast('warning', 'Foto Kamera Wajib', 'Foto verifikasi langsung dari kamera wajib diambil terlebih dahulu untuk status Hadir.');
         return;
     }
 
-    const effectiveMateri = materi || (note || (status === 'Izin' ? 'Izin (Tanpa Tatap Muka)' : status === 'Sakit' ? 'Sakit (Tanpa Tatap Muka)' : 'Alpa (Tanpa Keterangan)'));
-    const submitData = { teacherId, classId, periods, status, subject, materi: effectiveMateri, note };
+    const effectiveMateri = materi || (note || (isDailyMode
+        ? ('Kehadiran Harian: ' + (todaySt.holiday_title || 'Kegiatan Madrasah'))
+        : (status === 'Izin' ? 'Izin (Tanpa Tatap Muka)' : status === 'Sakit' ? 'Sakit (Tanpa Tatap Muka)' : 'Alpa (Tanpa Keterangan)')));
+    const submitData = { teacherId, classId, periods, status, subject, materi: effectiveMateri, note, isDailyMode };
 
-    // 2. Soft-Guard Schedule Verification (BUG 64): warn cleanly if mismatched, allow conscious substitute override
-    const evalRes = evaluateResponderScheduleMatch();
-    if (evalRes.status === 'mismatch') {
-        openResponderScheduleConfirmDialog(evalRes, submitData);
-        return;
+    // 2. Soft-Guard Schedule Verification (BUG 64): skipped on Daily 1x Non-KBM days
+    if (!isDailyMode) {
+        const evalRes = evaluateResponderScheduleMatch();
+        if (evalRes.status === 'mismatch') {
+            openResponderScheduleConfirmDialog(evalRes, submitData);
+            return;
+        }
     }
 
     executeTeacherAttendanceSubmit(submitData);
 }
 
-function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, subject, materi, note }) {
+function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, subject, materi, note, isDailyMode }) {
     const token = sessionStorage.getItem("SIMATA_TOKEN");
     if (!token) {
-        alert("Token sesi tidak ditemukan. Silakan login kembali.");
+        if (typeof showToast === 'function') showToast('error', 'Sesi Berakhir', 'Token sesi tidak ditemukan. Silakan login kembali.');
         return;
     }
 
+    const isDaily = Boolean(isDailyMode || (Array.isArray(periods) && periods.length === 1 && Number(periods[0]) === 0));
     const submitBtn = document.getElementById('submitTeacherAttendanceBtn');
     const submitBtnText = document.getElementById('submitTeacherAttendanceBtnText');
-    showModalProcessing('responderTeacherPanel', 'Menyimpan Presensi Guru...', 'Presensi guru sedang dicatat...');
+    showModalProcessing('responderTeacherPanel', 'Menyimpan Presensi Guru...', isDaily ? 'Presensi harian kegiatan (1×) sedang dicatat...' : 'Presensi guru sedang dicatat...');
     if (submitBtn) {
         submitBtn.disabled = true;
         if (submitBtnText) submitBtnText.textContent = "Menyimpan Presensi Guru...";
@@ -26752,7 +27463,7 @@ function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, s
 
     const payload = {
         teacherId: teacherId,
-        classId: classId,
+        classId: classId || '',
         periods: periods,
         status: status,
         subject: subject,
@@ -26773,7 +27484,7 @@ function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, s
 
             if (!result || !result.success) {
                 const msg = (result && result.message) || "Gagal menyimpan presensi guru.";
-                alert(msg);
+                if (typeof showToast === 'function') showToast('error', 'Gagal Menyimpan', msg);
                 return;
             }
 
@@ -26795,25 +27506,33 @@ function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, s
             const detail = document.getElementById('teacherSuccessDetail');
             if (card && detail) {
                 const att = result.attendance || {};
-                const teacherName = result.teacherName || (result.attendance && result.attendance.teacherName) || teacherId;
-                const className = result.className || (result.attendance && result.attendance.className) || (attendanceClassLookup && attendanceClassLookup[classId]) || classId;
+                const resData = result.data || {};
+                const teacherName = resData.teacher_name || result.teacherName || att.teacherName || teacherId;
+                const className = resData.class_name || result.className || att.className || (classId && attendanceClassLookup && attendanceClassLookup[classId]) || classId || '';
                 const resPeriods = (Array.isArray(result.periods) && result.periods.length > 0)
                     ? result.periods
-                    : (att.periods || periods);
+                    : (Array.isArray(resData.periods) ? resData.periods : (att.periods || periods));
                 const periodLabel = Array.isArray(resPeriods) ? resPeriods.join(', ') : (att.period || periods.join(', '));
-                const resSubject = result.subject || att.subject || subject;
-                detail.textContent = teacherName + " (" + className + ") — Jam ke-" + periodLabel + " (" + resSubject + ")";
+                const resSubject = resData.subject || result.subject || att.subject || subject;
+                if (isDaily || Number(periodLabel) === 0) {
+                    detail.textContent = teacherName + (className ? (" (" + className + ")") : "") + " — Presensi Harian 1× (" + resSubject + ")";
+                } else {
+                    detail.textContent = teacherName + " (" + className + ") — Jam ke-" + periodLabel + " (" + resSubject + ")";
+                }
                 card.style.display = "block";
             }
 
             if (typeof showToast === 'function') {
-                showToast("success", "Presensi Guru Berhasil", "Presensi " + (result.attendance && result.attendance.teacherName ? result.attendance.teacherName : "") + " berhasil dicatat.");
+                showToast("success", "Presensi Guru Berhasil", isDaily ? "Presensi harian kegiatan (1×) guru berhasil dicatat." : ("Presensi " + (result.attendance && result.attendance.teacherName ? result.attendance.teacherName : "") + " berhasil dicatat."));
             }
 
-            // Refresh teacher attendance table if loaded
+            // Refresh teacher attendance table & daily progress if loaded
             try {
                 if (typeof loadTeacherAttendance === 'function') {
                     loadTeacherAttendance();
+                }
+                if (typeof window.loadResponderDailyProgress === 'function' && window.isResponderDailyModeActive()) {
+                    window.loadResponderDailyProgress();
                 }
                 if (typeof window.refreshSimataNotifications === 'function') {
                     window.refreshSimataNotifications({ silent: true });
@@ -26832,7 +27551,6 @@ function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, s
             if (typeof showToast === 'function') {
                 showToast(isDuplicate ? "warning" : "error", isDuplicate ? "Data Ganda Diblokir" : "Gagal Menyimpan Presensi", errMsg);
             }
-            alert(errMsg);
         })
         .recordTeacherAttendanceFromResponder(token, sessionIdForApi, payload);
 }
@@ -27044,7 +27762,18 @@ function processReceivedQrCode(qrCodeId, transferId) {
     }
 
     if (isClassQr && parsedClassId) {
-        openBatchClassAttendance(parsedClassId);
+        openBatchClassAttendance(parsedClassId, {
+            dailyMode: (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive()
+        });
+        return;
+    }
+
+    if (typeof window.isResponderDailyModeActive === 'function' && window.isResponderDailyModeActive()) {
+        setQrScannerViewMode("idle");
+        setQrScannerBadge("Gunakan QR Kelas", "warning");
+        if (typeof showToast === 'function') {
+            showToast('warning', 'Gunakan QR Kelas', 'Hari ini Mode Presensi Harian (1×). Silakan pindai QR Presensi Per Kelas (bukan QR Siswa).');
+        }
         return;
     }
 
@@ -27197,7 +27926,18 @@ function lookupStudentByQrCode(qrCodeId) {
     }
 
     if (isClassQr && parsedClassId) {
-        openBatchClassAttendance(parsedClassId);
+        openBatchClassAttendance(parsedClassId, {
+            dailyMode: (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive()
+        });
+        return;
+    }
+
+    if (typeof window.isResponderDailyModeActive === 'function' && window.isResponderDailyModeActive()) {
+        setQrScannerViewMode("idle");
+        setQrScannerBadge("Gunakan QR Kelas", "warning");
+        if (typeof showToast === 'function') {
+            showToast('warning', 'Gunakan QR Kelas', 'Hari ini Mode Presensi Harian (1×). Silakan pindai QR Presensi Per Kelas (bukan QR Siswa).');
+        }
         return;
     }
 
@@ -33262,6 +34002,15 @@ function showResponderView() {
 
     populateResponderTeachers();
     populateResponderClasses();
+    if (typeof window.__simataSyncResponderCalendarMode === 'function') {
+        if (window.__simataTodayCalendarStatus && window.__simataTodayCalendarStatus.attendance_mode) {
+            window.__simataSyncResponderCalendarMode(window.__simataTodayCalendarStatus);
+        } else if (typeof simataClient !== 'undefined' && typeof simataClient.getCalendarDayPolicy === 'function') {
+            simataClient.getCalendarDayPolicy().then(function(res) {
+                if (res && res.data) window.__simataSyncResponderCalendarMode(res.data);
+            }).catch(function() {});
+        }
+    }
     if (typeof syncResponderStatusMode === 'function') syncResponderStatusMode();
     if (window.simataNonKbmHelper && typeof getWibTodayISODate === 'function') {
         const todayIso = getWibTodayISODate();

@@ -12,6 +12,7 @@ router.post('/', (req, res, next) => studentAttendanceController.recordSingle(re
 router.post('/batch', (req, res, next) => studentAttendanceController.recordBatch(req, res, next));
 router.post('/qr', (req, res, next) => studentAttendanceController.recordQr(req, res, next));
 router.get('/', (req, res, next) => studentAttendanceController.list(req, res, next));
+router.get('/daily-progress', (req, res, next) => studentAttendanceController.getDailyProgress(req, res, next));
 router.get('/:id', (req, res, next) => studentAttendanceController.get(req, res, next));
 router.put('/:id', (req, res, next) => studentAttendanceController.update(req, res, next));
 

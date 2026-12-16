@@ -8,7 +8,10 @@ async function ensureStatusConstraint(queryFn) {
   try {
     await queryFn(
       `ALTER TABLE teacher_attendance DROP CONSTRAINT IF EXISTS teacher_attendance_status_check;
-       ALTER TABLE teacher_attendance ADD CONSTRAINT teacher_attendance_status_check CHECK (status IN ('Hadir', 'Izin', 'Sakit', 'Alpa', 'TugasLuar'));`,
+       ALTER TABLE teacher_attendance ADD CONSTRAINT teacher_attendance_status_check CHECK (status IN ('Hadir', 'Izin', 'Sakit', 'Alpa', 'TugasLuar'));
+       ALTER TABLE teacher_attendance DROP CONSTRAINT IF EXISTS teacher_attendance_period_check;
+       ALTER TABLE teacher_attendance ADD CONSTRAINT teacher_attendance_period_check CHECK (period >= 0 AND period <= 10);
+       ALTER TABLE teacher_attendance ALTER COLUMN class_id DROP NOT NULL;`,
       []
     );
   } catch (_) {}
@@ -35,7 +38,7 @@ class TeacherAttendanceRepository {
               t.name as teacher_name, c.class_name
        FROM teacher_attendance ta
        JOIN teachers t ON ta.teacher_id = t.teacher_id
-       JOIN classes c ON ta.class_id = c.class_id
+       LEFT JOIN classes c ON ta.class_id = c.class_id
        WHERE ta.teacher_id = $1 
          AND ta.attendance_date = $2 
          AND ta.period = ANY($3::smallint[])`,
@@ -50,7 +53,7 @@ class TeacherAttendanceRepository {
                       t.name as teacher_name, c.class_name
                FROM teacher_attendance ta
                JOIN teachers t ON ta.teacher_id = t.teacher_id
-               JOIN classes c ON ta.class_id = c.class_id
+               LEFT JOIN classes c ON ta.class_id = c.class_id
                WHERE ta.class_id = $1
                  AND ta.attendance_date = $2
                  AND ta.period = ANY($3::smallint[])`;
@@ -72,7 +75,7 @@ class TeacherAttendanceRepository {
               t.name as teacher_name, c.class_name
        FROM teacher_attendance ta
        JOIN teachers t ON ta.teacher_id = t.teacher_id
-       JOIN classes c ON ta.class_id = c.class_id
+       LEFT JOIN classes c ON ta.class_id = c.class_id
        WHERE ta.class_id = $1 AND ta.attendance_date = $2 AND ta.period = $3`,
       [classId, attendanceDate, period]
     );
@@ -108,7 +111,7 @@ class TeacherAttendanceRepository {
                       ae.evidence_id, ae.file_id, ae.file_url
                FROM teacher_attendance ta
                JOIN teachers t ON ta.teacher_id = t.teacher_id
-               JOIN classes c ON ta.class_id = c.class_id
+               LEFT JOIN classes c ON ta.class_id = c.class_id
                LEFT JOIN attendance_evidences ae ON ta.attendance_id = ae.attendance_id
                WHERE 1=1`;
     const params = [];
@@ -126,7 +129,7 @@ class TeacherAttendanceRepository {
       sql += ` AND ta.class_id = $${idx++}`;
       params.push(classId);
     }
-    if (period) {
+    if (period !== null && period !== undefined && period !== '') {
       sql += ` AND ta.period = $${idx++}`;
       params.push(period);
     }
@@ -158,7 +161,7 @@ class TeacherAttendanceRepository {
               ae.evidence_id, ae.file_id, ae.file_url
        FROM teacher_attendance ta
        JOIN teachers t ON ta.teacher_id = t.teacher_id
-       JOIN classes c ON ta.class_id = c.class_id
+       LEFT JOIN classes c ON ta.class_id = c.class_id
        LEFT JOIN attendance_evidences ae ON ta.attendance_id = ae.attendance_id
        WHERE ta.attendance_id = $1`,
       [attendanceId]

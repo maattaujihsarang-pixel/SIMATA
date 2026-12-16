@@ -67,6 +67,37 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-005` — Mode Presensi Harian 1× (Non-KBM), Fokus QR Kelas, Aturan Hari Jumat & Highlight Menu Rekap
+- **Tanggal**: 2026-12-16
+- **Tag Cache Aset**: `?v=smt025` (`calendar.css`, `calendar-module.js`, `simata-client.js`)
+- **Migrasi DB**: `backend/migrations/019_calendar_daily_attendance_mode.sql`
+- **Ringkasan**:
+  - **Kalender Akademik (3 Mode Kehadiran + Peserta + Aturan Jumat)**:
+    - Meningkatkan agenda kalender menjadi **3 Mode Kehadiran**: `KBM_NORMAL` (Per Jam 1–10), `DAILY_ONCE` (Masuk Non-KBM / Presensi Harian 1×), dan `HOLIDAY` (Libur Penuh), ditambah pilihan **Peserta Wajib Hadir** (`ALL`, `TEACHERS_ONLY`, `STUDENTS_ONLY`).
+    - **Aturan Hari Jumat Otomatis**: Agenda rentang multi-hari secara default otomatis melewati kolom Jumat (libur rutin) pada grid kalender, HEB, dan resolver hari aktif, kecuali opsi **"Termasuk Hari Jumat"** dicentang.
+    - Menambahkan **Saklar Auto-Alpa Harian (1×)** per agenda kegiatan: pada mode `DAILY_ONCE`, Auto-Alpa per jam 1–10 otomatis mati; bila saklar aktif, guru yang belum presensi hingga batas waktu hanya menerima maksimal **1× Alpa Harian** (`period = 0`, tanpa kelas).
+  - **Sesi Responder Mode Kegiatan 1× (Fokus QR Kelas & Guru Opsional Foto)**:
+    - Presensi siswa pada hari kegiatan `DAILY_ONCE` **berfokus pada QR Kelas** (scan QR Siswa individual diblokir ramah dengan toast); modal Presensi Batch kelas (`#batchClassAttendanceModal`) otomatis menyembunyikan jam pelajaran 1–10, menampilkan banner kegiatan 1×, memuat data tersimpan (`period = 0` upsert tanpa duplikat), dan menyediakan tombol 1-klik **`Telat`** (`Terlambat (HH:MM WIB)`).
+    - Menambahkan panel **Pantauan Lintas Kelas & Daftar Belum Presensi** (`#respDailyProgressCard` via `GET /api/v1/attendance/students/daily-progress`) lengkap dengan pill progres per kelas untuk isi/koreksi 1-klik.
+    - Presensi guru pada hari kegiatan `DAILY_ONCE` menyembunyikan Mapel & Jam 1–10, menjadikan Kelas/Ruang bersifat opsional (*Kegiatan Umum*), **foto kamera bersifat opsional**, serta mendeteksi keterlambatan otomatis dari `Jam Mulai` agenda (+15 menit).
+    - Menambahkan **Override Darurat Admin** (`#respQuickDailyOverrideModal` → `POST /api/v1/calendar/quick-daily-override`) langsung di Sesi Responder.
+  - **Highlight Khusus di Menu Rekap & Tabel Presensi (Melindungi Skema Jam 1–10)**:
+    - Label `period = 0` tampil sebagai badge ungu **`Kegiatan (1×)`** + tint baris `.att-row-daily-mode` pada tabel log Presensi Siswa & Guru, dilengkapi opsi filter `Kegiatan (1×)`.
+    - **Buku Absensi Siswa**: Tanggal kegiatan `DAILY_ONCE` diberi **highlight kolom ungu** + legenda khusus (tetap sah dihitung `H/S/I/A`, bukan merah libur meski menimpa Jumat).
+    - **Rekap Siswa Harian Per Kelas**: Menampilkan tabel status harian `1×` khusus dengan banner ungu saat tanggal berisi `period = 0`.
+    - **Rekap Bulanan Guru**: Memisahkan hitungan `period = 0` ke kolom ungu **`Kegiatan (1×)`** agar hitungan **Hadir/Izin/Sakit/Alpa (JP) Jam 1–10 tetap 100% murni**.
+- **File Terkait**:
+  - `backend/migrations/019_calendar_daily_attendance_mode.sql`
+  - `backend/src/services/calendar.service.js`, `backend/src/controllers/calendar.controller.js`, `backend/src/routes/calendar.routes.js`
+  - `backend/src/repositories/student-attendance.repository.js`, `backend/src/services/student-attendance.service.js`, `backend/src/controllers/student-attendance.controller.js`, `backend/src/routes/student-attendance.routes.js`
+  - `backend/src/repositories/teacher-attendance.repository.js`, `backend/src/services/teacher-attendance.service.js`, `backend/src/controllers/teacher-attendance.controller.js`
+  - `backend/src/services/reports.service.js`, `backend/src/services/notifications.service.js`
+  - `public/js/simata-client.js`, `public/js/calendar-module.js`, `public/css/calendar.css`, `public/dashboard.html`
+  - `backend/tests/test_smt_kalender_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-NILAI-012` — Kembalikan Kontrol Dialog Cetak Chrome & Kompresi 1 Halaman Leger Sekelas
 - **Tanggal**: 2026-12-16
 - **Tag Cache Aset**: `?v=smt024` (`grades.css`, `print-helper.js`, `grades-module.js`)

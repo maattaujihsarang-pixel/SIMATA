@@ -1,5 +1,19 @@
 const db = require('../config/database');
 
+let periodConstraintEnsured = false;
+
+async function ensurePeriodZeroConstraint(queryFn) {
+  if (periodConstraintEnsured) return;
+  periodConstraintEnsured = true;
+  try {
+    await queryFn(
+      `ALTER TABLE student_attendance DROP CONSTRAINT IF EXISTS student_attendance_period_check;
+       ALTER TABLE student_attendance ADD CONSTRAINT student_attendance_period_check CHECK (period >= 0 AND period <= 10);`,
+      []
+    );
+  } catch (_) {}
+}
+
 class StudentAttendanceRepository {
   async findByBusinessKey(studentId, attendanceDate, period, client = null) {
     const queryFn = client ? (q, p) => client.query(q, p) : (q, p) => db.query(q, p);
@@ -29,6 +43,7 @@ class StudentAttendanceRepository {
 
   async insertSingle(data, client = null) {
     const queryFn = client ? (q, p) => client.query(q, p) : (q, p) => db.query(q, p);
+    await ensurePeriodZeroConstraint(queryFn);
     const res = await queryFn(
       `INSERT INTO student_attendance (
         attendance_id, student_id, class_id, academic_year_id,
@@ -38,6 +53,30 @@ class StudentAttendanceRepository {
       [
         data.attendance_id, data.student_id, data.class_id, data.academic_year_id,
         data.attendance_date, data.period, data.status, data.method || 'QR_BATCH',
+        data.note || null, data.recorded_at || new Date().toISOString(), data.recorded_by_user_id || null
+      ]
+    );
+    return res.rows[0];
+  }
+
+  async upsertSingle(data, client = null) {
+    const queryFn = client ? (q, p) => client.query(q, p) : (q, p) => db.query(q, p);
+    await ensurePeriodZeroConstraint(queryFn);
+    const res = await queryFn(
+      `INSERT INTO student_attendance (
+        attendance_id, student_id, class_id, academic_year_id,
+        attendance_date, period, status, method, note, recorded_at, recorded_by_user_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      ON CONFLICT (student_id, attendance_date, period) DO UPDATE SET
+        status = EXCLUDED.status,
+        method = EXCLUDED.method,
+        note = EXCLUDED.note,
+        recorded_at = EXCLUDED.recorded_at,
+        recorded_by_user_id = COALESCE(EXCLUDED.recorded_by_user_id, student_attendance.recorded_by_user_id)
+      RETURNING *`,
+      [
+        data.attendance_id, data.student_id, data.class_id, data.academic_year_id,
+        data.attendance_date, data.period, data.status, data.method || 'QR_KELAS_HARIAN',
         data.note || null, data.recorded_at || new Date().toISOString(), data.recorded_by_user_id || null
       ]
     );
@@ -68,7 +107,7 @@ class StudentAttendanceRepository {
       sql += ` AND sa.student_id = $${idx++}`;
       params.push(studentId);
     }
-    if (period) {
+    if (period !== null && period !== undefined && period !== '') {
       sql += ` AND sa.period = $${idx++}`;
       params.push(period);
     }

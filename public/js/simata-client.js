@@ -791,7 +791,7 @@
       if (filters.student_id || filters.studentId) params.append('student_id', filters.student_id || filters.studentId);
       if (filters.class_id || filters.classId) params.append('class_id', filters.class_id || filters.classId);
       if (filters.date || filters.attendance_date) params.append('date', normalizeCalendarDate(filters.date || filters.attendance_date));
-      if (filters.period) params.append('period', filters.period);
+      if (filters.period !== undefined && filters.period !== null && filters.period !== '') params.append('period', String(filters.period));
       if (filters.status) params.append('status', filters.status);
       if (filters.academic_year_id || filters.academicYear) params.append('academic_year_id', filters.academic_year_id || filters.academicYear);
       const qs = params.toString();
@@ -946,7 +946,7 @@
       const uniquePeriods = Array.from(new Set(
         (payload.periods || [])
           .map((p) => parseInt(p, 10))
-          .filter((n) => !isNaN(n))
+          .filter((n) => !isNaN(n) && n >= 0 && n <= 10)
       ));
       const uniqueAttendancesMap = new Map();
       (payload.attendances || []).forEach((a) => {
@@ -958,18 +958,28 @@
           note: a.note || ''
         });
       });
+      const isDailyPayload = Boolean(payload.daily_mode || payload.dailyMode || (uniquePeriods.length === 1 && uniquePeriods[0] === 0));
       const targetPayload = {
         class_id: payload.class_id || payload.classId,
         attendance_date: payload.attendance_date || payload.date || getWibTodayISODate(),
         periods: uniquePeriods,
         attendances: Array.from(uniqueAttendancesMap.values()),
-        method: payload.method || 'QR_BATCH'
+        method: payload.method || (isDailyPayload ? 'QR_KELAS_HARIAN' : 'QR_BATCH'),
+        daily_mode: isDailyPayload,
+        allow_upsert_daily: Boolean(payload.allow_upsert_daily || payload.allowUpsertDaily || isDailyPayload)
       };
       const res = await apiFetch('/attendance/students/batch', {
         method: 'POST',
         body: JSON.stringify(targetPayload)
       });
       return { success: true, message: res.message, data: res.data };
+    },
+
+    // 30b. Daily Attendance Progress (Active classes, missing students, missing teachers)
+    getDailyAttendanceProgress: async function (date = null) {
+      const qs = date ? `?date=${encodeURIComponent(normalizeCalendarDate(date))}` : '';
+      const res = await apiFetch(`/attendance/students/daily-progress${qs}`);
+      return { success: true, data: res.data || {} };
     },
 
     // 31. StudentAttendance: recordBatchAttendance (Alias)
@@ -984,7 +994,7 @@
       if (filters.teacher_id || filters.teacherId) params.append('teacher_id', filters.teacher_id || filters.teacherId);
       if (filters.class_id || filters.classId) params.append('class_id', filters.class_id || filters.classId);
       if (filters.date || filters.attendance_date) params.append('date', normalizeCalendarDate(filters.date || filters.attendance_date));
-      if (filters.period) params.append('period', filters.period);
+      if (filters.period !== undefined && filters.period !== null && filters.period !== '') params.append('period', String(filters.period));
       if (filters.status) params.append('status', filters.status);
       if (filters.subject) params.append('subject', filters.subject);
       if (filters.academic_year_id || filters.academicYear) params.append('academic_year_id', filters.academic_year_id || filters.academicYear);
@@ -1081,11 +1091,16 @@
       const photoVal = p.photo || p.photoDataUrl;
       let sessionId = p.session_id || p.sessionId || '';
 
+      const isDailyMode = Boolean(
+        (Array.isArray(periods) && periods.length === 1 && parseInt(periods[0], 10) === 0) ||
+        parseInt(periods, 10) === 0
+      );
+
       if (!sessionId && window.currentResponderSession) {
         sessionId = window.currentResponderSession.sessionId || window.currentResponderSession.session_id || '';
       }
 
-      const needsAutoSession = Boolean(photoVal) || (!isAdminManual && status === 'Hadir');
+      const needsAutoSession = Boolean(photoVal) || (!isAdminManual && !isDailyMode && status === 'Hadir');
       if (!sessionId && needsAutoSession) {
         try {
           const sessRes = await apiFetch('/responder/sessions', { method: 'POST' });
@@ -1095,7 +1110,7 @@
 
       const formData = new FormData();
       formData.append('teacher_id', teacherId);
-      formData.append('class_id', classId);
+      if (classId) formData.append('class_id', classId);
       formData.append('subject', subject);
       formData.append('materi', materi);
       formData.append('status', status);
@@ -2202,6 +2217,20 @@
 
     seedCalendarTemplate: async function (payload = {}) {
       const res = await apiFetch('/calendar/seed-template', {
+        method: 'POST',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    getCalendarDayPolicy: async function (date = null) {
+      const qs = date ? `?date=${encodeURIComponent(normalizeCalendarDate(date))}` : '';
+      const res = await apiFetch(`/calendar/day-policy${qs}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    quickDailyCalendarOverride: async function (payload = {}) {
+      const res = await apiFetch('/calendar/quick-daily-override', {
         method: 'POST',
         body: JSON.stringify(payload || {})
       });

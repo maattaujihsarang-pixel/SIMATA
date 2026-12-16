@@ -49,6 +49,28 @@ class CalendarController {
     }
   }
 
+  async getDayPolicy(req, res, next) {
+    try {
+      const data = await calendarService.getDayPolicy(req.query?.date || null);
+      return res.status(200).json({ status: 'success', data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async quickDailyOverride(req, res, next) {
+    try {
+      const data = await calendarService.quickDailyOverride(req.body || {}, req.user);
+      return res.status(201).json({
+        status: 'success',
+        message: 'Hari ini berhasil dialihkan ke Mode Kegiatan Harian (1×).',
+        data
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async seedTemplate(req, res, next) {
     try {
       const data = await calendarService.seedMadrasahTemplate(req.body || {}, req.user);

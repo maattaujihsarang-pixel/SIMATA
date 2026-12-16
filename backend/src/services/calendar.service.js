@@ -6,6 +6,8 @@ const { getTodayISODate } = require('../utils/date.util');
 
 const VALID_CATEGORIES = ['LIBUR', 'UJIAN', 'KEGIATAN', 'RAPAT', 'PONDOK', 'LAINNYA'];
 const VALID_AUDIENCES = ['ALL', 'STAFF_ONLY'];
+const VALID_ATTENDANCE_MODES = ['KBM_NORMAL', 'DAILY_ONCE', 'HOLIDAY'];
+const VALID_ATTENDANCE_TARGETS = ['ALL', 'TEACHERS_ONLY', 'STUDENTS_ONLY'];
 const VALID_ASSESSMENT_TYPES = ['ASTS_GANJIL', 'ASAS_GANJIL', 'ASTS_GENAP', 'ASAS_GENAP', 'RAPOR'];
 
 const CATEGORY_META = {
@@ -102,7 +104,25 @@ function diffDaysIso(fromIso, toIso) {
   return Math.round((t2 - t1) / 86400000);
 }
 
-function expandDateRange(startIso, endIso, maxDays = 366) {
+function isIsoDateFriday(isoDate) {
+  const s = formatDateIso(isoDate);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map((n) => parseInt(n, 10));
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 5;
+}
+
+function eventAppliesToDate(ev, isoDate) {
+  if (!ev || ev.is_overlay) return false;
+  const d = formatDateIso(isoDate);
+  const start = formatDateIso(ev.start_date);
+  const end = formatDateIso(ev.end_date || ev.start_date);
+  if (!d || !start || !end) return false;
+  if (d < start || d > end) return false;
+  if (isIsoDateFriday(d) && !ev.include_fridays) return false;
+  return true;
+}
+
+function expandDateRange(startIso, endIso, maxDays = 366, includeFridays = true) {
   const start = formatDateIso(startIso);
   const end = formatDateIso(endIso || start);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
@@ -117,7 +137,10 @@ function expandDateRange(startIso, endIso, maxDays = 366) {
   const dates = [];
   let count = 0;
   while (curMs <= endMs && count < maxDays) {
-    dates.push(new Date(curMs).toISOString().slice(0, 10));
+    const dt = new Date(curMs);
+    if (includeFridays || dt.getUTCDay() !== 5) {
+      dates.push(dt.toISOString().slice(0, 10));
+    }
     curMs += 86400000;
     count++;
   }
@@ -151,26 +174,33 @@ function parseAcademicYearSpan(academicYearId) {
   };
 }
 
-function computeMonthHeb(year, month, calendarHolidaySet) {
+function computeMonthHeb(year, month, calendarHolidaySet, dailyActivitySet = null) {
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const yStr = String(year);
   const mStr = String(month).padStart(2, '0');
   let fridayDays = 0;
   let calendarHolidayDays = 0;
+  let dailyActivityDays = 0;
   let nonEffectiveDays = 0;
   const holidayDatesInMonth = [];
+  const dailyActivityDatesInMonth = [];
 
   for (let day = 1; day <= daysInMonth; day++) {
     const iso = `${yStr}-${mStr}-${String(day).padStart(2, '0')}`;
     const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 5 = Jumat
     const isFriday = dow === 5;
     const isCalHoliday = Boolean(calendarHolidaySet && calendarHolidaySet.has(iso));
+    const isDailyAct = Boolean(dailyActivitySet && dailyActivitySet.has(iso) && !isCalHoliday);
     if (isFriday) fridayDays++;
     if (isCalHoliday) {
       calendarHolidayDays++;
       holidayDatesInMonth.push(iso);
     }
-    if (isFriday || isCalHoliday) {
+    if (isDailyAct) {
+      dailyActivityDays++;
+      dailyActivityDatesInMonth.push(iso);
+    }
+    if ((isFriday && !isDailyAct) || isCalHoliday) {
       nonEffectiveDays++;
     }
   }
@@ -183,36 +213,154 @@ function computeMonthHeb(year, month, calendarHolidaySet) {
     total_days: daysInMonth,
     friday_days: fridayDays,
     calendar_holiday_days: calendarHolidayDays,
+    daily_activity_days: dailyActivityDays,
     non_effective_days: nonEffectiveDays,
     effective_days: Math.max(0, daysInMonth - nonEffectiveDays),
-    holiday_dates: holidayDatesInMonth
+    holiday_dates: holidayDatesInMonth,
+    daily_activity_dates: dailyActivityDatesInMonth
   };
+}
+
+function resolveEventAttendanceMode(row = {}) {
+  const raw = String(row.attendance_mode || '').trim().toUpperCase();
+  if (VALID_ATTENDANCE_MODES.includes(raw)) return raw;
+  if (Boolean(row.is_full_holiday) || String(row.category || '').toUpperCase() === 'LIBUR') {
+    return 'HOLIDAY';
+  }
+  if (Boolean(row.disables_kbm)) {
+    return 'DAILY_ONCE';
+  }
+  return 'KBM_NORMAL';
 }
 
 function buildHolidaySetFromEvents(events = []) {
   const holidaySet = new Set();
   const holidayMetaMap = new Map();
+  const dailyActivitySet = new Set();
+  const dailyActivityMetaMap = new Map();
+
   events.forEach((ev) => {
-    if (!ev || !ev.disables_kbm) return;
-    const dates = expandDateRange(ev.start_date, ev.end_date);
+    if (!ev || ev.is_overlay) return;
+    const mode = resolveEventAttendanceMode(ev);
+    if (mode === 'KBM_NORMAL') return;
+    const dates = expandDateRange(ev.start_date, ev.end_date, 366, Boolean(ev.include_fridays));
     dates.forEach((d) => {
-      holidaySet.add(d);
-      if (!holidayMetaMap.has(d)) {
-        holidayMetaMap.set(d, {
-          event_id: ev.event_id,
-          title: ev.title,
-          category: ev.category,
-          is_full_holiday: Boolean(ev.is_full_holiday)
-        });
+      if (mode === 'HOLIDAY') {
+        holidaySet.add(d);
+        if (!holidayMetaMap.has(d)) {
+          holidayMetaMap.set(d, {
+            event_id: ev.event_id,
+            title: ev.title,
+            category: ev.category,
+            attendance_mode: 'HOLIDAY',
+            attendance_target: 'ALL',
+            is_full_holiday: true
+          });
+        }
+      } else if (mode === 'DAILY_ONCE') {
+        dailyActivitySet.add(d);
+        if (!dailyActivityMetaMap.has(d)) {
+          dailyActivityMetaMap.set(d, {
+            event_id: ev.event_id,
+            title: ev.title,
+            category: ev.category,
+            attendance_mode: 'DAILY_ONCE',
+            attendance_target: ev.attendance_target || 'ALL',
+            start_time: ev.start_time || null,
+            end_time: ev.end_time || null,
+            daily_auto_alpa: Boolean(ev.daily_auto_alpa),
+            include_fridays: Boolean(ev.include_fridays),
+            is_full_holiday: false
+          });
+        }
       }
     });
   });
-  return { holidaySet, holidayMetaMap };
+
+  // Holiday always overrides daily activity if overlapping
+  holidaySet.forEach((d) => {
+    dailyActivitySet.delete(d);
+    dailyActivityMetaMap.delete(d);
+  });
+
+  return { holidaySet, holidayMetaMap, dailyActivitySet, dailyActivityMetaMap };
+}
+
+function resolveDayPolicyFromEvents(isoDate, events = []) {
+  const d = formatDateIso(isoDate) || getTodayISODate();
+  const isFriday = isIsoDateFriday(d);
+  const matching = (Array.isArray(events) ? events : []).filter((ev) => eventAppliesToDate(ev, d));
+  const holidayEv = matching.find((ev) => resolveEventAttendanceMode(ev) === 'HOLIDAY') || null;
+  const dailyEv = matching.find((ev) => resolveEventAttendanceMode(ev) === 'DAILY_ONCE') || null;
+
+  if (holidayEv) {
+    return {
+      date: d,
+      attendance_mode: 'HOLIDAY',
+      attendance_target: 'ALL',
+      is_friday: isFriday,
+      is_holiday_or_non_kbm: true,
+      is_full_holiday: true,
+      holiday_title: holidayEv.title,
+      daily_auto_alpa: false,
+      event: holidayEv,
+      daily_event: null,
+      events: matching
+    };
+  }
+
+  if (dailyEv) {
+    return {
+      date: d,
+      attendance_mode: 'DAILY_ONCE',
+      attendance_target: VALID_ATTENDANCE_TARGETS.includes(dailyEv.attendance_target)
+        ? dailyEv.attendance_target
+        : 'ALL',
+      is_friday: isFriday,
+      is_holiday_or_non_kbm: true,
+      is_full_holiday: false,
+      holiday_title: dailyEv.title,
+      daily_auto_alpa: Boolean(dailyEv.daily_auto_alpa),
+      event: dailyEv,
+      daily_event: dailyEv,
+      events: matching
+    };
+  }
+
+  if (isFriday) {
+    return {
+      date: d,
+      attendance_mode: 'HOLIDAY',
+      attendance_target: 'ALL',
+      is_friday: true,
+      is_holiday_or_non_kbm: true,
+      is_full_holiday: true,
+      holiday_title: 'Libur Mingguan (Hari Jumat)',
+      daily_auto_alpa: false,
+      event: null,
+      daily_event: null,
+      events: []
+    };
+  }
+
+  return {
+    date: d,
+    attendance_mode: 'KBM_NORMAL',
+    attendance_target: 'ALL',
+    is_friday: false,
+    is_holiday_or_non_kbm: false,
+    is_full_holiday: false,
+    holiday_title: null,
+    daily_auto_alpa: false,
+    event: matching[0] || null,
+    daily_event: null,
+    events: matching
+  };
 }
 
 function computeYearlyHeb(academicYearId, events = []) {
   const span = parseAcademicYearSpan(academicYearId);
-  const { holidaySet } = buildHolidaySetFromEvents(events);
+  const { holidaySet, dailyActivitySet } = buildHolidaySetFromEvents(events);
 
   const monthsSpec = [
     { year: span.startYear, month: 7, semester: 'GANJIL' },
@@ -230,7 +378,7 @@ function computeYearlyHeb(academicYearId, events = []) {
   ];
 
   const months = monthsSpec.map((spec) => {
-    const base = computeMonthHeb(spec.year, spec.month, holidaySet);
+    const base = computeMonthHeb(spec.year, spec.month, holidaySet, dailyActivitySet);
     const monthPrefix = `${spec.year}-${String(spec.month).padStart(2, '0')}`;
     const monthStart = `${monthPrefix}-01`;
     const monthEnd = `${monthPrefix}-${String(base.total_days).padStart(2, '0')}`;
@@ -251,6 +399,7 @@ function computeYearlyHeb(academicYearId, events = []) {
         acc.total_days += m.total_days;
         acc.friday_days += m.friday_days;
         acc.calendar_holiday_days += m.calendar_holiday_days;
+        acc.daily_activity_days += (m.daily_activity_days || 0);
         acc.non_effective_days += m.non_effective_days;
         acc.effective_days += m.effective_days;
         acc.event_count += m.event_count;
@@ -260,6 +409,7 @@ function computeYearlyHeb(academicYearId, events = []) {
         total_days: 0,
         friday_days: 0,
         calendar_holiday_days: 0,
+        daily_activity_days: 0,
         non_effective_days: 0,
         effective_days: 0,
         event_count: 0
@@ -286,6 +436,9 @@ function mapEventRow(row) {
   const startIso = formatDateIso(row.start_date);
   const endIso = formatDateIso(row.end_date || row.start_date);
   const assessmentType = row.linked_assessment_type ? String(row.linked_assessment_type).toUpperCase() : null;
+  const attendanceMode = resolveEventAttendanceMode(row);
+  const targetRaw = String(row.attendance_target || 'ALL').trim().toUpperCase();
+  const attendanceTarget = VALID_ATTENDANCE_TARGETS.includes(targetRaw) ? targetRaw : 'ALL';
   return {
     event_id: row.event_id,
     academic_year_id: row.academic_year_id,
@@ -301,8 +454,12 @@ function mapEventRow(row) {
     end_time: row.end_time || null,
     location: row.location || '',
     description: row.description || '',
-    disables_kbm: Boolean(row.disables_kbm),
-    is_full_holiday: Boolean(row.is_full_holiday),
+    disables_kbm: attendanceMode !== 'KBM_NORMAL',
+    is_full_holiday: attendanceMode === 'HOLIDAY',
+    attendance_mode: attendanceMode,
+    attendance_target: attendanceTarget,
+    include_fridays: Boolean(row.include_fridays),
+    daily_auto_alpa: Boolean(row.daily_auto_alpa),
     audience: String(row.audience || 'ALL').toUpperCase() === 'STAFF_ONLY' ? 'STAFF_ONLY' : 'ALL',
     linked_assessment_type: assessmentType,
     linked_assessment_label: assessmentType ? (ASSESSMENT_LABELS[assessmentType] || assessmentType) : null,
@@ -358,6 +515,18 @@ class CalendarService {
         await db.query(
           `ALTER TABLE academic_calendar_events ADD COLUMN IF NOT EXISTS custom_category VARCHAR(60)`
         );
+        await db.query(
+          `ALTER TABLE academic_calendar_events ADD COLUMN IF NOT EXISTS attendance_mode VARCHAR(20) NOT NULL DEFAULT 'KBM_NORMAL'`
+        );
+        await db.query(
+          `ALTER TABLE academic_calendar_events ADD COLUMN IF NOT EXISTS attendance_target VARCHAR(20) NOT NULL DEFAULT 'ALL'`
+        );
+        await db.query(
+          `ALTER TABLE academic_calendar_events ADD COLUMN IF NOT EXISTS include_fridays BOOLEAN NOT NULL DEFAULT FALSE`
+        );
+        await db.query(
+          `ALTER TABLE academic_calendar_events ADD COLUMN IF NOT EXISTS daily_auto_alpa BOOLEAN NOT NULL DEFAULT FALSE`
+        );
       } catch (_) {
         // Ignore in lightweight unit-test DB mocks or when migration already created schema
       }
@@ -393,12 +562,12 @@ class CalendarService {
     try {
       await this.ensureSchemaReady();
       const res = await db.query(
-        `SELECT start_date, end_date
+        `SELECT start_date, end_date, include_fridays, attendance_mode, is_full_holiday, category
          FROM academic_calendar_events
-         WHERE disables_kbm = TRUE`
+         WHERE COALESCE(attendance_mode, CASE WHEN is_full_holiday = TRUE OR category = 'LIBUR' THEN 'HOLIDAY' ELSE 'KBM_NORMAL' END) = 'HOLIDAY'`
       );
       (res.rows || []).forEach((row) => {
-        const dates = expandDateRange(row.start_date, row.end_date);
+        const dates = expandDateRange(row.start_date, row.end_date, 366, Boolean(row.include_fridays));
         dates.forEach((d) => holidaySet.add(d));
       });
     } catch (_) {
@@ -415,24 +584,37 @@ class CalendarService {
       const e = formatDateIso(endIso || startIso);
       if (!s || !e) return holidayMap;
       const res = await db.query(
-        `SELECT event_id, title, category, start_date, end_date, is_full_holiday
+        `SELECT event_id, title, category, start_date, end_date, start_time, end_time,
+                is_full_holiday, disables_kbm, attendance_mode, attendance_target,
+                include_fridays, daily_auto_alpa
          FROM academic_calendar_events
-         WHERE disables_kbm = TRUE
+         WHERE (disables_kbm = TRUE OR COALESCE(attendance_mode, 'KBM_NORMAL') IN ('HOLIDAY', 'DAILY_ONCE'))
            AND start_date <= $2
            AND end_date >= $1
          ORDER BY is_full_holiday DESC, start_date ASC`,
         [s, e]
       );
       (res.rows || []).forEach((row) => {
-        const dates = expandDateRange(row.start_date, row.end_date);
+        const mode = resolveEventAttendanceMode(row);
+        if (mode === 'KBM_NORMAL') return;
+        const dates = expandDateRange(row.start_date, row.end_date, 366, Boolean(row.include_fridays));
         dates.forEach((d) => {
-          if (d >= s && d <= e && !holidayMap.has(d)) {
-            holidayMap.set(d, {
-              event_id: row.event_id,
-              title: row.title,
-              category: row.category,
-              is_full_holiday: Boolean(row.is_full_holiday)
-            });
+          if (d >= s && d <= e) {
+            const existing = holidayMap.get(d);
+            if (!existing || (existing.attendance_mode !== 'HOLIDAY' && mode === 'HOLIDAY')) {
+              holidayMap.set(d, {
+                event_id: row.event_id,
+                title: row.title,
+                category: row.category,
+                attendance_mode: mode,
+                attendance_target: row.attendance_target || 'ALL',
+                start_time: row.start_time || null,
+                end_time: row.end_time || null,
+                daily_auto_alpa: Boolean(row.daily_auto_alpa),
+                include_fridays: Boolean(row.include_fridays),
+                is_full_holiday: mode === 'HOLIDAY'
+              });
+            }
           }
         });
       });
@@ -442,14 +624,58 @@ class CalendarService {
     return holidayMap;
   }
 
+  async getDayPolicy(isoDate = null) {
+    const target = formatDateIso(isoDate) || getTodayISODate();
+    try {
+      await this.ensureSchemaReady();
+      const res = await db.query(
+        `SELECT e.*, u.full_name AS created_by_name
+         FROM academic_calendar_events e
+         LEFT JOIN users u ON u.user_id = e.created_by_user_id
+         WHERE e.start_date <= $1 AND e.end_date >= $1
+         ORDER BY e.is_full_holiday DESC, COALESCE(e.start_time, '00:00') ASC, e.created_at ASC`,
+        [target]
+      );
+      const mapped = (res.rows || []).map(mapEventRow);
+      return resolveDayPolicyFromEvents(target, mapped);
+    } catch (_) {
+      return resolveDayPolicyFromEvents(target, []);
+    }
+  }
+
+  async getDayPolicyMapForRange(startIso, endIso) {
+    const map = new Map();
+    const s = formatDateIso(startIso);
+    const e = formatDateIso(endIso || startIso);
+    if (!s || !e) return map;
+    try {
+      await this.ensureSchemaReady();
+      const res = await db.query(
+        `SELECT e.*, u.full_name AS created_by_name
+         FROM academic_calendar_events e
+         LEFT JOIN users u ON u.user_id = e.created_by_user_id
+         WHERE e.start_date <= $2 AND e.end_date >= $1
+         ORDER BY e.is_full_holiday DESC, COALESCE(e.start_time, '00:00') ASC, e.created_at ASC`,
+        [s, e]
+      );
+      const mapped = (res.rows || []).map(mapEventRow);
+      const dates = expandDateRange(s, e, 366, true);
+      dates.forEach((d) => {
+        map.set(d, resolveDayPolicyFromEvents(d, mapped));
+      });
+    } catch (_) {}
+    return map;
+  }
+
   async getUpcomingRemindersForDate(targetDate, maxDaysAhead = 3) {
     try {
       await this.ensureSchemaReady();
       const today = formatDateIso(targetDate) || getTodayISODate();
       const maxDate = addDaysIso(today, Math.max(0, Number(maxDaysAhead) || 3));
       const res = await db.query(
-        `SELECT event_id, academic_year_id, title, category, start_date, end_date, start_time, end_time,
-                location, description, disables_kbm, is_full_holiday, audience, linked_assessment_type
+        `SELECT event_id, academic_year_id, title, category, custom_category, start_date, end_date, start_time, end_time,
+                location, description, disables_kbm, is_full_holiday, attendance_mode, attendance_target,
+                include_fridays, daily_auto_alpa, audience, linked_assessment_type
          FROM academic_calendar_events
          WHERE start_date >= $1
            AND start_date <= $2
@@ -549,8 +775,8 @@ class CalendarService {
       }
     }
 
-    const { holidaySet, holidayMetaMap } = buildHolidaySetFromEvents(allYearEvents);
-    const monthHeb = computeMonthHeb(viewYear, viewMonth, holidaySet);
+    const { holidaySet, holidayMetaMap, dailyActivityMetaMap, dailyActivitySet } = buildHolidaySetFromEvents(allYearEvents);
+    const monthHeb = computeMonthHeb(viewYear, viewMonth, holidaySet, dailyActivitySet);
     const yearlyHeb = computeYearlyHeb(selectedYearId, allYearEvents);
 
     const monthPrefix = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
@@ -603,21 +829,7 @@ class CalendarService {
       : null;
 
     // Today's global status banner for Dashboard, Jadwal, Responder
-    const todayEvents = allYearEvents.filter(
-      (ev) => ev.start_date <= todayIso && ev.end_date >= todayIso
-    );
-    const [ty, tm, td] = todayIso.split('-').map((n) => parseInt(n, 10));
-    const isTodayFriday = new Date(Date.UTC(ty, tm - 1, td)).getUTCDay() === 5;
-    const todayHolidayMeta = holidayMetaMap.get(todayIso) || null;
-    const todayStatus = {
-      date: todayIso,
-      is_friday: isTodayFriday,
-      is_holiday_or_non_kbm: Boolean(isTodayFriday || todayHolidayMeta),
-      holiday_title: todayHolidayMeta
-        ? todayHolidayMeta.title
-        : (isTodayFriday ? 'Libur Mingguan (Hari Jumat)' : null),
-      events: todayEvents
-    };
+    const todayStatus = resolveDayPolicyFromEvents(todayIso, allYearEvents);
 
     // Exam & Rapor banners for Menu Nilai
     const examBanners = allYearEvents
@@ -633,12 +845,19 @@ class CalendarService {
         days_until: Math.max(0, diffDaysIso(todayIso, ev.start_date))
       }));
 
-    // Holiday map for the active viewed month (consumed by Buku Absensi Siswa)
+    // Holiday & Daily Activity maps for the active viewed month (consumed by Buku Absensi Siswa)
     const holidayDatesInMonth = {};
     monthHeb.holiday_dates.forEach((d) => {
       const meta = holidayMetaMap.get(d);
       if (meta) {
         holidayDatesInMonth[d] = meta;
+      }
+    });
+    const dailyActivityDatesInMonth = {};
+    (monthHeb.daily_activity_dates || []).forEach((d) => {
+      const meta = dailyActivityMetaMap.get(d);
+      if (meta) {
+        dailyActivityDatesInMonth[d] = meta;
       }
     });
 
@@ -655,11 +874,13 @@ class CalendarService {
         holiday_non_kbm_days: monthHeb.non_effective_days,
         friday_days: monthHeb.friday_days,
         calendar_holiday_days: monthHeb.calendar_holiday_days,
+        daily_activity_days: monthHeb.daily_activity_days,
         month_event_count: monthCalendarEvents.length,
         next_countdown: nextCountdown
       },
       today_status: todayStatus,
       holiday_dates_in_month: holidayDatesInMonth,
+      daily_activity_dates_in_month: dailyActivityDatesInMonth,
       yearly_heb: yearlyHeb,
       events: combinedEvents,
       upcoming_events: upcomingEvents.slice(0, 8),
@@ -715,15 +936,40 @@ class CalendarService {
       throw new BadRequestError('Jenis penilaian terhubung tidak valid.');
     }
 
-    const disablesKbm =
-      payload.disables_kbm !== undefined
-        ? Boolean(payload.disables_kbm === true || payload.disables_kbm === 'true')
-        : category === 'LIBUR';
+    // Resolve 3 Attendance Modes cleanly (keeping backwards compatibility with disables_kbm / is_full_holiday)
+    let attendanceMode = String(payload.attendance_mode || '').trim().toUpperCase();
+    if (!VALID_ATTENDANCE_MODES.includes(attendanceMode)) {
+      const flagFull = payload.is_full_holiday === true || payload.is_full_holiday === 'true';
+      const flagDisables = payload.disables_kbm === true || payload.disables_kbm === 'true';
+      if (flagFull || (category === 'LIBUR' && payload.is_full_holiday === undefined && payload.attendance_mode === undefined)) {
+        attendanceMode = 'HOLIDAY';
+      } else if (flagDisables) {
+        attendanceMode = 'DAILY_ONCE';
+      } else {
+        attendanceMode = 'KBM_NORMAL';
+      }
+    }
 
-    const isFullHoliday =
-      payload.is_full_holiday !== undefined
-        ? Boolean(payload.is_full_holiday === true || payload.is_full_holiday === 'true')
-        : category === 'LIBUR';
+    const disablesKbm = attendanceMode !== 'KBM_NORMAL';
+    const isFullHoliday = attendanceMode === 'HOLIDAY';
+
+    let attendanceTargetRaw = String(payload.attendance_target || '').trim().toUpperCase();
+    let attendanceTarget = VALID_ATTENDANCE_TARGETS.includes(attendanceTargetRaw)
+      ? attendanceTargetRaw
+      : (category === 'RAPAT' && attendanceMode === 'DAILY_ONCE' ? 'TEACHERS_ONLY' : 'ALL');
+    if (attendanceMode !== 'DAILY_ONCE') {
+      attendanceTarget = 'ALL';
+    }
+
+    const includeFridays =
+      payload.include_fridays !== undefined
+        ? Boolean(payload.include_fridays === true || payload.include_fridays === 'true')
+        : (startDate === endDate && isIsoDateFriday(startDate));
+
+    const dailyAutoAlpa =
+      attendanceMode === 'DAILY_ONCE'
+        ? Boolean(payload.daily_auto_alpa === true || payload.daily_auto_alpa === 'true')
+        : false;
 
     const location = String(payload.location || '').trim().slice(0, 120);
     const description = String(payload.description || '').trim();
@@ -740,6 +986,10 @@ class CalendarService {
       description,
       disables_kbm: disablesKbm,
       is_full_holiday: isFullHoliday,
+      attendance_mode: attendanceMode,
+      attendance_target: attendanceTarget,
+      include_fridays: includeFridays,
+      daily_auto_alpa: dailyAutoAlpa,
       audience,
       linked_assessment_type: linkedAssessmentType
     };
@@ -755,9 +1005,10 @@ class CalendarService {
       `INSERT INTO academic_calendar_events (
          event_id, academic_year_id, title, category, custom_category, start_date, end_date,
          start_time, end_time, location, description, disables_kbm, is_full_holiday,
+         attendance_mode, attendance_target, include_fridays, daily_auto_alpa,
          audience, linked_assessment_type, created_by_user_id
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
        RETURNING *`,
       [
         eventId,
@@ -773,6 +1024,10 @@ class CalendarService {
         data.description,
         data.disables_kbm,
         data.is_full_holiday,
+        data.attendance_mode,
+        data.attendance_target,
+        data.include_fridays,
+        data.daily_auto_alpa,
         data.audience,
         data.linked_assessment_type,
         user?.user_id || null
@@ -810,6 +1065,10 @@ class CalendarService {
       description: payload.description !== undefined ? payload.description : existing.description,
       disables_kbm: payload.disables_kbm !== undefined ? payload.disables_kbm : existing.disables_kbm,
       is_full_holiday: payload.is_full_holiday !== undefined ? payload.is_full_holiday : existing.is_full_holiday,
+      attendance_mode: payload.attendance_mode !== undefined ? payload.attendance_mode : existing.attendance_mode,
+      attendance_target: payload.attendance_target !== undefined ? payload.attendance_target : existing.attendance_target,
+      include_fridays: payload.include_fridays !== undefined ? payload.include_fridays : existing.include_fridays,
+      daily_auto_alpa: payload.daily_auto_alpa !== undefined ? payload.daily_auto_alpa : existing.daily_auto_alpa,
       audience: payload.audience !== undefined ? payload.audience : existing.audience,
       linked_assessment_type:
         payload.linked_assessment_type !== undefined
@@ -835,8 +1094,12 @@ class CalendarService {
            description = $11,
            disables_kbm = $12,
            is_full_holiday = $13,
-           audience = $14,
-           linked_assessment_type = $15,
+           attendance_mode = $14,
+           attendance_target = $15,
+           include_fridays = $16,
+           daily_auto_alpa = $17,
+           audience = $18,
+           linked_assessment_type = $19,
            updated_at = CURRENT_TIMESTAMP
        WHERE event_id = $1
        RETURNING *`,
@@ -854,12 +1117,44 @@ class CalendarService {
         data.description,
         data.disables_kbm,
         data.is_full_holiday,
+        data.attendance_mode,
+        data.attendance_target,
+        data.include_fridays,
+        data.daily_auto_alpa,
         data.audience,
         data.linked_assessment_type
       ]
     );
 
     return mapEventRow((res.rows && res.rows[0]) || { event_id: cleanId, academic_year_id: academicYearId, ...data });
+  }
+
+  async quickDailyOverride(payload = {}, user = null) {
+    const targetDate = payload.date ? normalizeIsoDateStrict(payload.date, 'Tanggal') : getTodayISODate();
+    const title = String(payload.title || 'Kegiatan Madrasah (Presensi 1×)').trim().slice(0, 160);
+    const category = VALID_CATEGORIES.includes(String(payload.category || '').toUpperCase())
+      ? String(payload.category).toUpperCase()
+      : 'KEGIATAN';
+    return this.createEvent(
+      {
+        academic_year_id: payload.academic_year_id,
+        title,
+        category,
+        custom_category: category === 'LAINNYA' ? (payload.custom_category || 'Kegiatan Khusus') : null,
+        start_date: targetDate,
+        end_date: targetDate,
+        start_time: payload.start_time || '07:30',
+        end_time: payload.end_time || '12:00',
+        location: payload.location || 'Area Madrasah',
+        description: payload.description || 'Dialihkan ke Mode Presensi Harian (1×) melalui Override Cepat Admin.',
+        attendance_mode: 'DAILY_ONCE',
+        attendance_target: payload.attendance_target || 'ALL',
+        include_fridays: isIsoDateFriday(targetDate),
+        daily_auto_alpa: Boolean(payload.daily_auto_alpa === true || payload.daily_auto_alpa === 'true'),
+        audience: payload.audience || 'ALL'
+      },
+      user
+    );
   }
 
   async deleteEvent(eventId) {

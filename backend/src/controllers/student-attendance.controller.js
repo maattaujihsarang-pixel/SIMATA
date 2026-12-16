@@ -21,9 +21,12 @@ class StudentAttendanceController {
         req.user.user_id,
         req.user?.role || 'ADMIN'
       );
+      const msg = result.is_daily_mode
+        ? `Presensi harian kegiatan (1×) berhasil disimpan untuk ${result.records?.length || 0} siswa`
+        : `Presensi batch berhasil dicatat (${result.total_inserted} rekaman tersimpan)`;
       return res.status(201).json({
         status: 'success',
-        message: `Presensi batch berhasil dicatat (${result.total_inserted} rekaman tersimpan)`,
+        message: msg,
         data: result
       });
     } catch (error) {
@@ -47,17 +50,32 @@ class StudentAttendanceController {
   async list(req, res, next) {
     try {
       const { date, class_id, student_id, period, status, academic_year_id, academicYear } = req.query;
+      const parsedPeriodFilter = (period !== undefined && period !== null && period !== '')
+        ? parseInt(period, 10)
+        : null;
       const attendances = await studentAttendanceService.getAttendanceList({
         date,
         classId: class_id,
         studentId: student_id,
-        period: period ? parseInt(period, 10) : null,
+        period: !isNaN(parsedPeriodFilter) ? parsedPeriodFilter : null,
         status: status || null,
         academicYearId: academic_year_id || academicYear || null
       });
       return res.status(200).json({
         status: 'success',
         data: attendances
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getDailyProgress(req, res, next) {
+    try {
+      const data = await studentAttendanceService.getDailyProgress(req.query?.date || null);
+      return res.status(200).json({
+        status: 'success',
+        data
       });
     } catch (error) {
       next(error);

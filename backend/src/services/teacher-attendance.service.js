@@ -6,7 +6,8 @@ const attendanceEvidenceRepository = require('../repositories/attendance-evidenc
 const evidenceService = require('./evidence.service');
 const schedulesService = require('./schedules.service');
 const calendarService = require('./calendar.service');
-const { withTransaction } = require('../config/database');
+const db = require('../config/database');
+const { withTransaction } = db;
 const { generateUUID } = require('../utils/id-generator.util');
 const { getTodayISODate, getCurrentISOTime } = require('../utils/date.util');
 const { BadRequestError, NotFoundError, ConflictError, ForbiddenError } = require('../errors');
@@ -106,35 +107,7 @@ class TeacherAttendanceService {
       }
     }
 
-    if (!teacher_id || !class_id || !subject) {
-      throw new BadRequestError('teacher_id, class_id, dan subject wajib diisi');
-    }
-
-    const hasPhoto = Boolean(file && file.buffer);
-    const isNonTeachingStatus = ['Izin', 'Sakit', 'Alpa', 'TugasLuar'].includes(status);
-
-    if (status === 'Hadir' && !hasPhoto && !isAdminManual) {
-      throw new BadRequestError('Foto bukti verifikasi kamera wajib diambil untuk status Hadir');
-    }
-
-    if (hasPhoto && !session_id) {
-      throw new BadRequestError('session_id wajib diisi bila mengunggah bukti foto presensi guru');
-    }
-
-    const cleanMateri = materi ? String(materi).trim() : '';
-    const cleanNote = note ? String(note).trim() : '';
-    const defaultMateriByStatus = {
-      Izin: 'Izin (Tanpa Tatap Muka)',
-      Sakit: 'Sakit (Tanpa Tatap Muka)',
-      Alpa: 'Alpa (Tanpa Keterangan)',
-      TugasLuar: 'Izin / Tugas Kedinasan'
-    };
-    const effectiveMateri = cleanMateri || (isNonTeachingStatus ? (cleanNote || defaultMateriByStatus[status] || status) : '');
-    if (!effectiveMateri) {
-      throw new BadRequestError('materi pembelajaran wajib diisi untuk status Hadir');
-    }
-
-    // Parse periods
+    // Parse periods first so we know if this is Daily Activity Mode (period 0)
     let parsedPeriods = [];
     if (Array.isArray(periods)) {
       parsedPeriods = periods.map(p => parseInt(p, 10));
@@ -149,12 +122,87 @@ class TeacherAttendanceService {
       parsedPeriods = [periods];
     }
 
-    if (parsedPeriods.length === 0 || parsedPeriods.some(p => isNaN(p) || p < 1 || p > 10)) {
-      throw new BadRequestError('Jam pelajaran (periods) harus berupa array angka 1 sampai 10');
+    if (parsedPeriods.length === 0 || parsedPeriods.some(p => isNaN(p) || p < 0 || p > 10)) {
+      throw new BadRequestError('Jam pelajaran (periods) harus berupa array angka 0 (Kegiatan Harian 1×) atau 1 sampai 10');
     }
 
-    // Deduplicate periods array if duplicates passed
+    if (parsedPeriods.includes(0) && parsedPeriods.length > 1) {
+      throw new BadRequestError('Presensi Harian Kegiatan (period 0) tidak dapat digabung dengan jam pelajaran (1-10)');
+    }
+
     parsedPeriods = [...new Set(parsedPeriods)].sort((a, b) => a - b);
+    const isDailyMode = parsedPeriods.length === 1 && parsedPeriods[0] === 0;
+    const cleanClassId = class_id && String(class_id).trim() ? String(class_id).trim() : null;
+
+    if (!teacher_id) {
+      throw new BadRequestError('teacher_id wajib diisi');
+    }
+    if (!isDailyMode && (!cleanClassId || !subject)) {
+      throw new BadRequestError('teacher_id, class_id, dan subject wajib diisi');
+    }
+
+    let dayPolicy = null;
+    if (isDailyMode) {
+      try {
+        dayPolicy = await calendarService.getDayPolicy(targetDate);
+      } catch (_) {
+        dayPolicy = null;
+      }
+    }
+
+    const hasPhoto = Boolean(file && file.buffer);
+    const isNonTeachingStatus = ['Izin', 'Sakit', 'Alpa', 'TugasLuar'].includes(status);
+
+    // Photo camera is mandatory on KBM normal Hadir, OPTIONAL in Daily Activity Mode (1x)
+    if (status === 'Hadir' && !hasPhoto && !isAdminManual && !isDailyMode) {
+      throw new BadRequestError('Foto bukti verifikasi kamera wajib diambil untuk status Hadir');
+    }
+
+    if (hasPhoto && !session_id) {
+      throw new BadRequestError('session_id wajib diisi bila mengunggah bukti foto presensi guru');
+    }
+
+    const effectiveSubject = (subject && String(subject).trim())
+      || (isDailyMode && dayPolicy && dayPolicy.holiday_title)
+      || (isDailyMode ? 'Kegiatan Madrasah' : '');
+
+    if (!effectiveSubject) {
+      throw new BadRequestError('subject wajib diisi');
+    }
+
+    const cleanMateri = materi ? String(materi).trim() : '';
+    let cleanNote = note ? String(note).trim() : '';
+
+    // Auto-late detection for Daily 1x Mode based on calendar event start_time (+15m tolerance)
+    if (isDailyMode && status === 'Hadir' && targetDate === todayIso && dayPolicy?.event?.start_time) {
+      const startMin = parseMinutesHHMM(dayPolicy.event.start_time);
+      const nowWib = getCurrentWibHHMM();
+      const nowMin = parseMinutesHHMM(nowWib);
+      if (startMin !== null && nowMin !== null && nowMin > startMin + 15) {
+        if (!cleanNote.toLowerCase().includes('terlambat')) {
+          cleanNote = cleanNote
+            ? `Terlambat (${nowWib} WIB) • ${cleanNote}`
+            : `Terlambat (${nowWib} WIB)`;
+        }
+      }
+    }
+
+    const defaultMateriByStatus = {
+      Izin: 'Izin (Tanpa Tatap Muka)',
+      Sakit: 'Sakit (Tanpa Tatap Muka)',
+      Alpa: 'Alpa (Tanpa Keterangan)',
+      TugasLuar: 'Izin / Tugas Kedinasan'
+    };
+    const effectiveMateri = cleanMateri
+      || (isNonTeachingStatus
+        ? (cleanNote || defaultMateriByStatus[status] || status)
+        : (isDailyMode
+          ? (dayPolicy?.holiday_title ? `Kehadiran Harian: ${dayPolicy.holiday_title}` : 'Presensi Harian Kegiatan (1×)')
+          : ''));
+
+    if (!effectiveMateri) {
+      throw new BadRequestError('materi pembelajaran wajib diisi untuk status Hadir');
+    }
 
     if (!VALID_STATUSES.includes(status)) {
       throw new BadRequestError(`Status tidak valid. Nilai yang diperbolehkan: ${VALID_STATUSES.join(', ')}`);
@@ -166,9 +214,12 @@ class TeacherAttendanceService {
       throw new NotFoundError(`Guru dengan ID '${teacher_id}' tidak ditemukan`);
     }
 
-    const cls = await classRepository.findById(class_id);
-    if (!cls) {
-      throw new NotFoundError(`Kelas dengan ID '${class_id}' tidak ditemukan`);
+    let cls = null;
+    if (cleanClassId) {
+      cls = await classRepository.findById(cleanClassId);
+      if (!cls) {
+        throw new NotFoundError(`Kelas dengan ID '${cleanClassId}' tidak ditemukan`);
+      }
     }
 
     const activeYear = await academicYearRepository.getActiveYear();
@@ -184,7 +235,11 @@ class TeacherAttendanceService {
     );
 
     if (existingDuplicates.length > 0) {
-      const dupPeriods = existingDuplicates.map(d => `Jam ke-${d.period}${d.class_name ? ` (${d.class_name})` : ''}`).join(', ');
+      const dupPeriods = existingDuplicates.map(d =>
+        Number(d.period) === 0
+          ? `Kegiatan Harian (1×)${d.class_name ? ` (${d.class_name})` : ''}`
+          : `Jam ke-${d.period}${d.class_name ? ` (${d.class_name})` : ''}`
+      ).join(', ');
       throw new ConflictError(
         `Presensi guru ${teacher.name} untuk tanggal ${targetDate} pada ${dupPeriods} sudah tercatat. Tidak ada perubahan yang disimpan.`,
         'DUPLICATE_TEACHER_ATTENDANCE',
@@ -192,30 +247,32 @@ class TeacherAttendanceService {
       );
     }
 
-    // Check if target class + date + period slot is already occupied by another teacher
-    const classDuplicates = await teacherAttendanceRepository.findClassPeriodDuplicates(
-      class_id,
-      targetDate,
-      parsedPeriods
-    );
-
-    if (classDuplicates.length > 0) {
-      const conflictDetails = classDuplicates
-        .map(d => `Jam ke-${d.period} (${d.teacher_name}${d.subject ? ` - ${d.subject}` : ''})`)
-        .join(', ');
-      throw new ConflictError(
-        `Presensi pada kelas ${cls.class_name} tanggal ${targetDate} untuk [${conflictDetails}] sudah terisi. Tidak dapat menyimpan data presensi ganda pada jam pelajaran yang sama.`,
-        'DUPLICATE_TEACHER_ATTENDANCE',
-        {
-          duplicate_periods: classDuplicates.map(d => d.period),
-          conflicts: classDuplicates.map(d => ({
-            period: d.period,
-            teacher_id: d.teacher_id,
-            teacher_name: d.teacher_name,
-            subject: d.subject
-          }))
-        }
+    // Check if target class + date + period slot is already occupied by another teacher (skip in Daily 1x mode)
+    if (!isDailyMode && cleanClassId) {
+      const classDuplicates = await teacherAttendanceRepository.findClassPeriodDuplicates(
+        cleanClassId,
+        targetDate,
+        parsedPeriods
       );
+
+      if (classDuplicates.length > 0) {
+        const conflictDetails = classDuplicates
+          .map(d => `Jam ke-${d.period} (${d.teacher_name}${d.subject ? ` - ${d.subject}` : ''})`)
+          .join(', ');
+        throw new ConflictError(
+          `Presensi pada kelas ${cls.class_name} tanggal ${targetDate} untuk [${conflictDetails}] sudah terisi. Tidak dapat menyimpan data presensi ganda pada jam pelajaran yang sama.`,
+          'DUPLICATE_TEACHER_ATTENDANCE',
+          {
+            duplicate_periods: classDuplicates.map(d => d.period),
+            conflicts: classDuplicates.map(d => ({
+              period: d.period,
+              teacher_id: d.teacher_id,
+              teacher_name: d.teacher_name,
+              subject: d.subject
+            }))
+          }
+        );
+      }
     }
 
     // 2. Storage Write (1 physical file for all requested periods when photo is provided)
@@ -229,7 +286,9 @@ class TeacherAttendanceService {
 
     const effectiveMethod = method
       ? String(method).trim().slice(0, 30)
-      : (hasPhoto ? 'Camera' : (isAdminManual ? (targetDate < todayIso ? 'Susulan (Admin)' : 'Manual (Admin)') : 'Manual'));
+      : (isDailyMode
+        ? (hasPhoto ? 'Kegiatan 1× (Kamera)' : (isAdminManual ? 'Kegiatan 1× (Admin)' : 'Kegiatan 1× (Harian)'))
+        : (hasPhoto ? 'Camera' : (isAdminManual ? (targetDate < todayIso ? 'Susulan (Admin)' : 'Manual (Admin)') : 'Manual')));
 
     // 3. Database Transaction with Compensating Cleanup Guard
     try {
@@ -243,7 +302,11 @@ class TeacherAttendanceService {
         );
 
         if (txDuplicates.length > 0) {
-          const dupPeriods = txDuplicates.map(d => `Jam ke-${d.period}${d.class_name ? ` (${d.class_name})` : ''}`).join(', ');
+          const dupPeriods = txDuplicates.map(d =>
+            Number(d.period) === 0
+              ? `Kegiatan Harian (1×)${d.class_name ? ` (${d.class_name})` : ''}`
+              : `Jam ke-${d.period}${d.class_name ? ` (${d.class_name})` : ''}`
+          ).join(', ');
           throw new ConflictError(
             `Presensi guru ${teacher.name} untuk tanggal ${targetDate} pada ${dupPeriods} sudah tercatat.`,
             'DUPLICATE_TEACHER_ATTENDANCE',
@@ -251,23 +314,25 @@ class TeacherAttendanceService {
           );
         }
 
-        const txClassDuplicates = await teacherAttendanceRepository.findClassPeriodDuplicates(
-          class_id,
-          targetDate,
-          parsedPeriods,
-          null,
-          client
-        );
-
-        if (txClassDuplicates.length > 0) {
-          const conflictDetails = txClassDuplicates
-            .map(d => `Jam ke-${d.period} (${d.teacher_name}${d.subject ? ` - ${d.subject}` : ''})`)
-            .join(', ');
-          throw new ConflictError(
-            `Presensi pada kelas ${cls.class_name} tanggal ${targetDate} untuk [${conflictDetails}] sudah terisi. Tidak dapat menyimpan data presensi ganda pada jam pelajaran yang sama.`,
-            'DUPLICATE_TEACHER_ATTENDANCE',
-            { duplicate_periods: txClassDuplicates.map(d => d.period) }
+        if (!isDailyMode && cleanClassId) {
+          const txClassDuplicates = await teacherAttendanceRepository.findClassPeriodDuplicates(
+            cleanClassId,
+            targetDate,
+            parsedPeriods,
+            null,
+            client
           );
+
+          if (txClassDuplicates.length > 0) {
+            const conflictDetails = txClassDuplicates
+              .map(d => `Jam ke-${d.period} (${d.teacher_name}${d.subject ? ` - ${d.subject}` : ''})`)
+              .join(', ');
+            throw new ConflictError(
+              `Presensi pada kelas ${cls.class_name} tanggal ${targetDate} untuk [${conflictDetails}] sudah terisi. Tidak dapat menyimpan data presensi ganda pada jam pelajaran yang sama.`,
+              'DUPLICATE_TEACHER_ATTENDANCE',
+              { duplicate_periods: txClassDuplicates.map(d => d.period) }
+            );
+          }
         }
 
         const attendanceRecords = [];
@@ -280,11 +345,11 @@ class TeacherAttendanceService {
           const att = await teacherAttendanceRepository.insertSingle({
             attendance_id: attendanceId,
             teacher_id,
-            class_id,
+            class_id: cleanClassId,
             academic_year_id: activeYear.academic_year_id,
             attendance_date: targetDate,
             period: p,
-            subject,
+            subject: effectiveSubject,
             materi: effectiveMateri,
             status,
             method: effectiveMethod,
@@ -311,9 +376,13 @@ class TeacherAttendanceService {
         }
 
         return {
+          is_daily_mode: isDailyMode,
           total_periods: parsedPeriods.length,
           teacher_id,
-          class_id,
+          teacher_name: teacher.name,
+          class_id: cleanClassId,
+          class_name: cls ? cls.class_name : null,
+          subject: effectiveSubject,
           attendance_date: targetDate,
           periods: parsedPeriods,
           method: effectiveMethod,
@@ -367,8 +436,8 @@ class TeacherAttendanceService {
     let parsedPeriod = existing.period;
     if (period !== undefined && period !== null && period !== '') {
       parsedPeriod = parseInt(period, 10);
-      if (isNaN(parsedPeriod) || parsedPeriod < 1 || parsedPeriod > 10) {
-        throw new BadRequestError('Period (jam pelajaran) harus berupa angka 1 sampai 10');
+      if (isNaN(parsedPeriod) || parsedPeriod < 0 || parsedPeriod > 10) {
+        throw new BadRequestError('Period (jam pelajaran) harus berupa angka 0 (Harian) atau 1 sampai 10');
       }
     }
 
@@ -382,10 +451,12 @@ class TeacherAttendanceService {
     }
 
     const targetDate = attendance_date || existing.attendance_date;
-    const targetClassId = class_id || existing.class_id;
+    const targetClassId = class_id !== undefined
+      ? (class_id && String(class_id).trim() ? String(class_id).trim() : null)
+      : existing.class_id;
 
     let targetClass = null;
-    if (targetClassId !== existing.class_id) {
+    if (targetClassId && targetClassId !== existing.class_id) {
       targetClass = await classRepository.findById(targetClassId);
       if (!targetClass) {
         throw new NotFoundError(`Kelas dengan ID '${targetClassId}' tidak ditemukan`);
@@ -400,24 +471,26 @@ class TeacherAttendanceService {
     );
     if (duplicate && duplicate.attendance_id !== attendanceId) {
       throw new ConflictError(
-        `Presensi guru ${existing.teacher_name} untuk tanggal ${targetDate} pada Jam ke-${parsedPeriod} sudah tercatat.`,
+        `Presensi guru ${existing.teacher_name} untuk tanggal ${targetDate} pada ${parsedPeriod === 0 ? 'Kegiatan Harian (1×)' : `Jam ke-${parsedPeriod}`} sudah tercatat.`,
         'DUPLICATE_TEACHER_ATTENDANCE'
       );
     }
 
-    // Check class-slot conflict (same class + date + period occupied by another record)
-    const classSlotRows = await teacherAttendanceRepository.findByClassDatePeriod(
-      targetClassId,
-      targetDate,
-      parsedPeriod
-    );
-    const classConflict = classSlotRows.find(r => r.attendance_id !== attendanceId);
-    if (classConflict) {
-      const className = (targetClass && targetClass.class_name) || classConflict.class_name || existing.class_name || targetClassId;
-      throw new ConflictError(
-        `Presensi pada kelas ${className} tanggal ${targetDate} untuk Jam ke-${parsedPeriod} sudah terisi oleh ${classConflict.teacher_name}${classConflict.subject ? ` (${classConflict.subject})` : ''}. Tidak dapat menyimpan data presensi ganda pada jam pelajaran yang sama.`,
-        'DUPLICATE_TEACHER_ATTENDANCE'
+    // Check class-slot conflict (same class + date + period occupied by another record; skip for period = 0)
+    if (parsedPeriod > 0 && targetClassId) {
+      const classSlotRows = await teacherAttendanceRepository.findByClassDatePeriod(
+        targetClassId,
+        targetDate,
+        parsedPeriod
       );
+      const classConflict = classSlotRows.find(r => r.attendance_id !== attendanceId);
+      if (classConflict) {
+        const className = (targetClass && targetClass.class_name) || classConflict.class_name || existing.class_name || targetClassId;
+        throw new ConflictError(
+          `Presensi pada kelas ${className} tanggal ${targetDate} untuk Jam ke-${parsedPeriod} sudah terisi oleh ${classConflict.teacher_name}${classConflict.subject ? ` (${classConflict.subject})` : ''}. Tidak dapat menyimpan data presensi ganda pada jam pelajaran yang sama.`,
+          'DUPLICATE_TEACHER_ATTENDANCE'
+        );
+      }
     }
 
     const wasAutoAlpa = String(existing.method || '').toLowerCase().includes('auto-alpa');
@@ -608,11 +681,33 @@ class TeacherAttendanceService {
     const [yy, mm, dd] = targetDate.split('-').map(Number);
     const utcDate = new Date(Date.UTC(yy, mm - 1, dd));
     const dayOfWeek = utcDate.getUTCDay();
-    if (cfg.skip_friday && dayOfWeek === 5) {
-      return { date: targetDate, skipped: true, reason: 'friday_holiday', message: 'Hari Jumat (libur rutin) dilewati.', created_count: 0, records: [] };
+
+    let dayPolicy = null;
+    try {
+      dayPolicy = await calendarService.getDayPolicy(targetDate);
+    } catch (_) {
+      dayPolicy = null;
     }
-    if (cfg.holidayDates.has(targetDate)) {
-      return { date: targetDate, skipped: true, reason: 'custom_holiday', message: `Tanggal ${targetDate} tercatat hari libur / eksepsi.`, created_count: 0, records: [] };
+
+    const isDailyOnceDay = Boolean(dayPolicy && dayPolicy.attendance_mode === 'DAILY_ONCE');
+    if (dayPolicy && dayPolicy.attendance_mode === 'HOLIDAY') {
+      return {
+        date: targetDate,
+        skipped: true,
+        reason: dayOfWeek === 5 ? 'friday_holiday' : 'calendar_holiday',
+        message: `${dayPolicy.holiday_title || 'Hari Libur'} dilewati (Auto-Alpa nonaktif).`,
+        created_count: 0,
+        records: []
+      };
+    }
+
+    if (!isDailyOnceDay) {
+      if (cfg.skip_friday && dayOfWeek === 5) {
+        return { date: targetDate, skipped: true, reason: 'friday_holiday', message: 'Hari Jumat (libur rutin) dilewati.', created_count: 0, records: [] };
+      }
+      if (cfg.holidayDates.has(targetDate)) {
+        return { date: targetDate, skipped: true, reason: 'custom_holiday', message: `Tanggal ${targetDate} tercatat hari libur / eksepsi.`, created_count: 0, records: [] };
+      }
     }
 
     const cutoffMin = parseMinutesHHMM(cfg.cutoff_time) ?? (23 * 60 + 30);
@@ -646,6 +741,76 @@ class TeacherAttendanceService {
           records: []
         };
       }
+    }
+
+    // Branch B: DAILY_ONCE (School Activity 1x Mode) — max 1 Alpa Harian row (period = 0) if saklar daily_auto_alpa active
+    if (isDailyOnceDay) {
+      if (!dayPolicy.daily_auto_alpa || dayPolicy.attendance_target === 'STUDENTS_ONLY') {
+        return {
+          date: targetDate,
+          mode: 'DAILY_ONCE',
+          skipped: true,
+          reason: 'daily_activity_auto_alpa_disabled',
+          message: `Hari Kegiatan 1× (${dayPolicy.holiday_title || 'Non-KBM'}): Auto-Alpa per jam mati & saklar Auto-Alpa Harian tidak aktif.`,
+          created_count: 0,
+          records: []
+        };
+      }
+
+      const teachersRes = await db.query(
+        `SELECT teacher_id, name FROM teachers WHERE status = 'Active' ORDER BY name ASC`
+      );
+      const activeTeachers = teachersRes.rows || [];
+      if (activeTeachers.length === 0) {
+        return { date: targetDate, mode: 'DAILY_ONCE', skipped: true, reason: 'no_active_teachers', message: 'Tidak ada guru aktif.', created_count: 0, records: [] };
+      }
+
+      const existingRows = await teacherAttendanceRepository.findByFilters({ date: targetDate });
+      const recordedTeacherSet = new Set(existingRows.map((r) => String(r.teacher_id)));
+      const activeYear = await academicYearRepository.getActiveYear();
+      const fallbackYearId = activeYear?.academic_year_id || '2026/2027';
+      const createdRecords = [];
+      const nowIso = new Date().toISOString();
+
+      for (const tch of activeTeachers) {
+        if (recordedTeacherSet.has(String(tch.teacher_id))) continue;
+        const attendanceId = generateTeacherAttendanceId(targetDate, 0);
+        try {
+          const inserted = await teacherAttendanceRepository.insertSingle({
+            attendance_id: attendanceId,
+            teacher_id: tch.teacher_id,
+            class_id: null,
+            academic_year_id: fallbackYearId,
+            attendance_date: targetDate,
+            period: 0,
+            subject: dayPolicy.holiday_title || 'Kegiatan Madrasah',
+            materi: 'Alpa otomatis harian kegiatan (1× tidak presensi hingga batas waktu)',
+            status: 'Alpa',
+            method: 'Auto-Alpa Harian (1×)',
+            recorded_at: nowIso,
+            note: `Ditandai Alpa Harian (1×) otomatis pada kegiatan "${dayPolicy.holiday_title || '-'}" (${targetDate}).`,
+            recorded_by_user_id: operatorUserId || null
+          });
+          recordedTeacherSet.add(String(tch.teacher_id));
+          createdRecords.push(inserted);
+        } catch (err) {
+          if (err && err.code === '23505') {
+            recordedTeacherSet.add(String(tch.teacher_id));
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      return {
+        date: targetDate,
+        mode: 'DAILY_ONCE',
+        skipped: false,
+        reason: 'completed_daily',
+        total_kbm_slots: activeTeachers.length,
+        created_count: createdRecords.length,
+        records: createdRecords
+      };
     }
 
     const schedOverview = await schedulesService.getActiveNowForResponder({

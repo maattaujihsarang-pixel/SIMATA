@@ -300,28 +300,40 @@ class NotificationsService {
 
     let calHolidayMap = new Map();
     let calUpcomingReminders = [];
+    let todayPolicy = null;
     try {
-      [calHolidayMap, calUpcomingReminders] = await Promise.all([
+      [calHolidayMap, calUpcomingReminders, todayPolicy] = await Promise.all([
         calendarService.getHolidayMapForRange(targetDate, tomorrowDate),
-        calendarService.getUpcomingRemindersForDate(targetDate, 3)
+        calendarService.getUpcomingRemindersForDate(targetDate, 3),
+        calendarService.getDayPolicy(targetDate)
       ]);
     } catch (_) {
       calHolidayMap = new Map();
       calUpcomingReminders = [];
+      todayPolicy = null;
     }
 
     const customHolidayToday = rules.custom_holidays.find((h) => h.date === targetDate) || null;
     const calHolidayToday = calHolidayMap.get(targetDate) || null;
     const customHolidayTomorrow = rules.custom_holidays.find((h) => h.date === tomorrowDate) || null;
     const calHolidayTomorrow = calHolidayMap.get(tomorrowDate) || null;
-    const isWeeklyHoliday = wib.dayOfWeek === 5; // Jumat libur KBM rutin MA At-Taujih
-    const isHoliday = Boolean(customHolidayToday || calHolidayToday || isWeeklyHoliday);
+    const isDailyOnceDay = Boolean(todayPolicy && todayPolicy.attendance_mode === 'DAILY_ONCE');
+    const isWeeklyHoliday = wib.dayOfWeek === 5 && !isDailyOnceDay; // Jumat libur KBM rutin MA At-Taujih
+    const isFullHolidayToday = Boolean(
+      customHolidayToday ||
+      (calHolidayToday && calHolidayToday.attendance_mode === 'HOLIDAY') ||
+      (todayPolicy && todayPolicy.attendance_mode === 'HOLIDAY') ||
+      isWeeklyHoliday
+    );
+    const isHoliday = Boolean(isFullHolidayToday || isDailyOnceDay);
     const holidayTitle = customHolidayToday
       ? customHolidayToday.title
-      : (calHolidayToday
-          ? calHolidayToday.title
-          : (isWeeklyHoliday ? 'Libur Mingguan (Hari Jumat)' : null));
-    const holidayTomorrowObj = customHolidayTomorrow || calHolidayTomorrow;
+      : (todayPolicy && todayPolicy.holiday_title
+          ? todayPolicy.holiday_title
+          : (calHolidayToday
+              ? calHolidayToday.title
+              : (isWeeklyHoliday ? 'Libur Mingguan (Hari Jumat)' : null)));
+    const holidayTomorrowObj = customHolidayTomorrow || (calHolidayTomorrow && calHolidayTomorrow.attendance_mode === 'HOLIDAY' ? calHolidayTomorrow : null);
 
     // Fetch core domain entities cleanly in parallel
     const [
@@ -437,7 +449,26 @@ class NotificationsService {
       });
     }
 
-    // 1b. Agenda Kalender Akademik Terdekat (H-3 s.d. Hari H)
+    // 1b. Agenda Kalender Akademik Terdekat (H-3 s.d. Hari H) + Mode Kegiatan 1x Banner
+    if (isDailyOnceDay && todayPolicy) {
+      const targetText = todayPolicy.attendance_target === 'TEACHERS_ONLY'
+        ? 'Khusus Guru (1×)'
+        : (todayPolicy.attendance_target === 'STUDENTS_ONLY' ? 'Khusus Siswa (QR Kelas 1×)' : 'Guru & Siswa via QR Kelas (1×)');
+      feed.push({
+        id: `daily-mode-active-${targetDate}`,
+        category: 'presensi',
+        priority: 'info',
+        title: `Mode Presensi Harian (1×): ${todayPolicy.holiday_title || 'Kegiatan Madrasah'}`,
+        message: `Hari ini menerapkan presensi 1× (${targetText}) tanpa Jam Pelajaran 1–10. Pengingat KBM per jam dinonaktifkan otomatis.`,
+        timestamp: `${wib.timeWib} WIB • Kalender Akademik`,
+        created_at: new Date().toISOString(),
+        resolved: false,
+        action_label: 'Buka Sesi Responder \u2192',
+        action_menu: 'menu-responder',
+        snoozable: false
+      });
+    }
+
     if (Array.isArray(calUpcomingReminders) && calUpcomingReminders.length > 0) {
       const roleUpper = String(user?.role || '').toUpperCase();
       calUpcomingReminders.slice(0, 4).forEach((ev) => {

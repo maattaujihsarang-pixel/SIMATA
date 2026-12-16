@@ -2,12 +2,18 @@ const studentAttendanceRepository = require('../repositories/student-attendance.
 const studentRepository = require('../repositories/student.repository');
 const classRepository = require('../repositories/class.repository');
 const academicYearRepository = require('../repositories/academic-year.repository');
-const { withTransaction } = require('../config/database');
+const calendarService = require('./calendar.service');
+const db = require('../config/database');
+const { withTransaction } = db;
 const { generateUUID } = require('../utils/id-generator.util');
 const { getTodayISODate, getCurrentISOTime } = require('../utils/date.util');
 const { BadRequestError, NotFoundError, ConflictError, ForbiddenError } = require('../errors');
 
 const VALID_STATUSES = ['Hadir', 'Izin', 'Sakit', 'Alpa'];
+
+function formatPeriodText(p) {
+  return Number(p) === 0 ? 'Kegiatan Harian (1×)' : `Jam ke-${p}`;
+}
 
 function generateStudentAttendanceId(attendanceDate, period) {
   const dateCompact = attendanceDate.replace(/-/g, '');
@@ -29,8 +35,8 @@ class StudentAttendanceService {
     }
 
     const periodNum = parseInt(period, 10);
-    if (isNaN(periodNum) || periodNum < 1 || periodNum > 10) {
-      throw new BadRequestError('Period (jam pelajaran) harus berupa angka 1 sampai 10');
+    if (isNaN(periodNum) || periodNum < 0 || periodNum > 10) {
+      throw new BadRequestError('Period harus berupa angka 0 (Harian Kegiatan 1×) atau 1 sampai 10');
     }
 
     const student = await studentRepository.findById(student_id);
@@ -47,7 +53,7 @@ class StudentAttendanceService {
     const existing = await studentAttendanceRepository.findByBusinessKey(student_id, attendance_date, periodNum);
     if (existing) {
       throw new ConflictError(
-        `Presensi siswa '${student.name}' pada tanggal ${attendance_date} untuk Jam ke-${periodNum} sudah tercatat. Tidak ada perubahan yang disimpan.`,
+        `Presensi siswa '${student.name}' pada tanggal ${attendance_date} untuk ${formatPeriodText(periodNum)} sudah tercatat. Tidak ada perubahan yang disimpan.`,
         'DUPLICATE_STUDENT_ATTENDANCE',
         { duplicate_periods: [periodNum], student_id, student_name: student.name }
       );
@@ -100,11 +106,18 @@ class StudentAttendanceService {
 
     const parsedPeriods = [...new Set(periods.map(p => {
       const num = parseInt(p, 10);
-      if (isNaN(num) || num < 1 || num > 10) {
-        throw new BadRequestError(`Period '${p}' tidak valid. Harus angka 1-10.`);
+      if (isNaN(num) || num < 0 || num > 10) {
+        throw new BadRequestError(`Period '${p}' tidak valid. Harus angka 0 (Harian) atau 1-10.`);
       }
       return num;
     }))];
+
+    if (parsedPeriods.includes(0) && parsedPeriods.length > 1) {
+      throw new BadRequestError('Mode presensi Harian Kegiatan (period 0) tidak dapat digabung dengan Jam Pelajaran (1-10).');
+    }
+
+    const isDailyMode = parsedPeriods.length === 1 && parsedPeriods[0] === 0;
+    const allowUpsertDaily = isDailyMode && Boolean(payload.allow_upsert_daily || payload.daily_mode);
 
     const uniqueAttendancesMap = new Map();
     for (const item of attendances) {
@@ -118,24 +131,26 @@ class StudentAttendanceService {
 
     // Atomic All-or-Nothing Transaction
     return withTransaction(async (client) => {
-      // 1. Atomic pre-check duplicate across all requested students and periods
-      const duplicates = await studentAttendanceRepository.findExistingDuplicates(
-        studentIds,
-        attendance_date,
-        parsedPeriods,
-        client
-      );
-
-      if (duplicates.length > 0) {
-        const dupDescriptions = duplicates.map(d => `${d.student_name} (Jam ke-${d.period})`).join(', ');
-        throw new ConflictError(
-          `Presensi siswa sudah tercatat untuk: ${dupDescriptions}. Tidak ada perubahan yang disimpan.`,
-          'DUPLICATE_STUDENT_ATTENDANCE',
-          { duplicates }
+      if (!allowUpsertDaily) {
+        // 1. Atomic pre-check duplicate across all requested students and periods
+        const duplicates = await studentAttendanceRepository.findExistingDuplicates(
+          studentIds,
+          attendance_date,
+          parsedPeriods,
+          client
         );
+
+        if (duplicates.length > 0) {
+          const dupDescriptions = duplicates.map(d => `${d.student_name} (${formatPeriodText(d.period)})`).join(', ');
+          throw new ConflictError(
+            `Presensi siswa sudah tercatat untuk: ${dupDescriptions}. Tidak ada perubahan yang disimpan.`,
+            'DUPLICATE_STUDENT_ATTENDANCE',
+            { duplicates }
+          );
+        }
       }
 
-      // 2. Insert records atomically
+      // 2. Insert or upsert (in daily QR Kelas mode) records atomically
       const inserted = [];
       for (const item of uniqueAttendances) {
         if (!VALID_STATUSES.includes(item.status)) {
@@ -144,7 +159,7 @@ class StudentAttendanceService {
 
         for (const periodNum of parsedPeriods) {
           const attendanceId = generateStudentAttendanceId(attendance_date, periodNum);
-          const record = await studentAttendanceRepository.insertSingle({
+          const recPayload = {
             attendance_id: attendanceId,
             student_id: item.student_id,
             class_id,
@@ -152,16 +167,20 @@ class StudentAttendanceService {
             attendance_date,
             period: periodNum,
             status: item.status,
-            method: method || 'QR_BATCH',
+            method: method || (isDailyMode ? 'QR_KELAS_HARIAN' : 'QR_BATCH'),
             note: item.note || null,
             recorded_by_user_id: recordedByUserId
-          }, client);
+          };
+          const record = allowUpsertDaily
+            ? await studentAttendanceRepository.upsertSingle(recPayload, client)
+            : await studentAttendanceRepository.insertSingle(recPayload, client);
           inserted.push(record);
         }
       }
 
       return {
         total_inserted: inserted.length,
+        is_daily_mode: isDailyMode,
         class_id,
         attendance_date,
         periods: parsedPeriods,
@@ -184,8 +203,11 @@ class StudentAttendanceService {
 
     const rawPeriods = hasPeriodsArray ? periods : [period];
     const cleanPeriods = [...new Set(rawPeriods.map(p => parseInt(p, 10)))];
-    if (cleanPeriods.length === 0 || cleanPeriods.some(p => isNaN(p) || p < 1 || p > 10)) {
-      throw new BadRequestError('Period (jam pelajaran) harus berupa angka 1 sampai 10');
+    if (cleanPeriods.length === 0 || cleanPeriods.some(p => isNaN(p) || p < 0 || p > 10)) {
+      throw new BadRequestError('Period harus berupa angka 0 (Harian) atau 1 sampai 10');
+    }
+    if (cleanPeriods.includes(0) && cleanPeriods.length > 1) {
+      throw new BadRequestError('Mode presensi Harian (period 0) tidak dapat digabung dengan Jam 1-10');
     }
     cleanPeriods.sort((a, b) => a - b);
 
@@ -210,7 +232,7 @@ class StudentAttendanceService {
       );
 
       if (duplicates.length > 0) {
-        const dupPeriods = duplicates.map(d => `Jam ke-${d.period}`).join(', ');
+        const dupPeriods = duplicates.map(d => formatPeriodText(d.period)).join(', ');
         throw new ConflictError(
           `Presensi siswa '${student.name}' pada tanggal ${today} untuk ${dupPeriods} sudah tercatat. Tidak ada perubahan yang disimpan.`,
           'DUPLICATE_STUDENT_ATTENDANCE',
@@ -281,8 +303,8 @@ class StudentAttendanceService {
     let parsedPeriod = existing.period;
     if (period !== undefined && period !== null && period !== '') {
       parsedPeriod = parseInt(period, 10);
-      if (isNaN(parsedPeriod) || parsedPeriod < 1 || parsedPeriod > 10) {
-        throw new BadRequestError('Period (jam pelajaran) harus berupa angka 1 sampai 10');
+      if (isNaN(parsedPeriod) || parsedPeriod < 0 || parsedPeriod > 10) {
+        throw new BadRequestError('Period harus berupa angka 0 (Kegiatan 1×) atau 1 sampai 10');
       }
     }
 
@@ -297,7 +319,7 @@ class StudentAttendanceService {
       );
       if (duplicate && duplicate.attendance_id !== attendanceId) {
         throw new ConflictError(
-          `Presensi siswa '${existing.student_name}' pada tanggal ${targetDate} untuk Jam ke-${parsedPeriod} sudah tercatat.`,
+          `Presensi siswa '${existing.student_name}' pada tanggal ${targetDate} untuk ${formatPeriodText(parsedPeriod)} sudah tercatat.`,
           'DUPLICATE_STUDENT_ATTENDANCE'
         );
       }
@@ -310,6 +332,156 @@ class StudentAttendanceService {
       attendance_date: targetDate,
       recorded_by_user_id: updatedByUserId
     });
+  }
+
+  async getDailyProgress(date = null) {
+    const targetDate = date && /^\d{4}-\d{2}-\d{2}$/.test(String(date).trim())
+      ? String(date).trim()
+      : getTodayISODate();
+
+    const policy = await calendarService.getDayPolicy(targetDate);
+    const isDailyOnce = policy.attendance_mode === 'DAILY_ONCE';
+
+    const [classesRes, studentsRes, studentAttRes, teachersRes, teacherAttRes] = await Promise.all([
+      db.query(
+        `SELECT class_id, class_name, level
+         FROM classes
+         WHERE status = 'Active'
+         ORDER BY level ASC, class_name ASC`
+      ),
+      db.query(
+        `SELECT student_id, class_id, name, nis
+         FROM students
+         WHERE status = 'Active'
+         ORDER BY name ASC`
+      ),
+      db.query(
+        isDailyOnce
+          ? `SELECT student_id, class_id, status, note
+             FROM student_attendance
+             WHERE attendance_date = $1 AND period = 0`
+          : `SELECT DISTINCT ON (student_id) student_id, class_id, status, note
+             FROM student_attendance
+             WHERE attendance_date = $1
+             ORDER BY student_id, period ASC`,
+        [targetDate]
+      ),
+      db.query(
+        `SELECT teacher_id, name, position, subject
+         FROM teachers
+         WHERE status = 'Active'
+         ORDER BY name ASC`
+      ),
+      db.query(
+        isDailyOnce
+          ? `SELECT teacher_id, class_id, status, method, note, recorded_at
+             FROM teacher_attendance
+             WHERE attendance_date = $1 AND period = 0`
+          : `SELECT DISTINCT ON (teacher_id) teacher_id, class_id, status, method, note, recorded_at
+             FROM teacher_attendance
+             WHERE attendance_date = $1
+             ORDER BY teacher_id, period ASC`,
+        [targetDate]
+      )
+    ]);
+
+    const studentsByClass = new Map();
+    (studentsRes.rows || []).forEach((s) => {
+      if (!studentsByClass.has(s.class_id)) studentsByClass.set(s.class_id, []);
+      studentsByClass.get(s.class_id).push(s);
+    });
+
+    const recordedStudentMap = new Map();
+    (studentAttRes.rows || []).forEach((r) => {
+      recordedStudentMap.set(r.student_id, r);
+    });
+
+    let completedClasses = 0;
+    let recordedStudentsTotal = 0;
+    let activeStudentsTotal = 0;
+
+    const classesProgress = (classesRes.rows || []).map((cls) => {
+      const roster = studentsByClass.get(cls.class_id) || [];
+      const totalSt = roster.length;
+      activeStudentsTotal += totalSt;
+      const missingStudents = [];
+      let recordedCount = 0;
+      let hadirCount = 0;
+      let izinSakitCount = 0;
+      let alpaCount = 0;
+
+      roster.forEach((st) => {
+        const rec = recordedStudentMap.get(st.student_id);
+        if (rec) {
+          recordedCount++;
+          recordedStudentsTotal++;
+          if (rec.status === 'Hadir') hadirCount++;
+          else if (rec.status === 'Izin' || rec.status === 'Sakit') izinSakitCount++;
+          else if (rec.status === 'Alpa') alpaCount++;
+        } else {
+          missingStudents.push({
+            student_id: st.student_id,
+            name: st.name,
+            nis: st.nis || '-'
+          });
+        }
+      });
+
+      const isComplete = totalSt > 0 && recordedCount >= totalSt;
+      if (isComplete) completedClasses++;
+
+      return {
+        class_id: cls.class_id,
+        class_name: cls.class_name,
+        level: cls.level,
+        total_students: totalSt,
+        recorded_students: recordedCount,
+        missing_students_count: missingStudents.length,
+        hadir_count: hadirCount,
+        izin_sakit_count: izinSakitCount,
+        alpa_count: alpaCount,
+        is_complete: isComplete,
+        missing_students: missingStudents
+      };
+    });
+
+    const recordedTeacherMap = new Map();
+    (teacherAttRes.rows || []).forEach((t) => {
+      recordedTeacherMap.set(t.teacher_id, t);
+    });
+
+    const missingTeachers = [];
+    let recordedTeachersCount = 0;
+    (teachersRes.rows || []).forEach((t) => {
+      if (recordedTeacherMap.has(t.teacher_id)) {
+        recordedTeachersCount++;
+      } else {
+        missingTeachers.push({
+          teacher_id: t.teacher_id,
+          name: t.name,
+          position: t.position || '',
+          subject: t.subject || ''
+        });
+      }
+    });
+
+    return {
+      date: targetDate,
+      policy,
+      summary: {
+        total_classes: classesProgress.length,
+        completed_classes: completedClasses,
+        pending_classes: Math.max(0, classesProgress.length - completedClasses),
+        total_students: activeStudentsTotal,
+        recorded_students: recordedStudentsTotal,
+        missing_students_count: Math.max(0, activeStudentsTotal - recordedStudentsTotal),
+        total_teachers: (teachersRes.rows || []).length,
+        recorded_teachers: recordedTeachersCount,
+        missing_teachers_count: missingTeachers.length
+      },
+      classes: classesProgress,
+      missing_teachers: missingTeachers
+    };
   }
 }
 
