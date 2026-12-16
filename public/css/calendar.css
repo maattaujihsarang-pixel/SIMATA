@@ -527,6 +527,7 @@
 .cal-ev-pill--RAPAT { background: #2563eb; }
 .cal-ev-pill--PONDOK { background: #d97706; }
 .cal-ev-pill--PRESTASI { background: #0d9488; }
+.cal-ev-pill--LAINNYA { background: #475569; }
 
 .cal-more-count {
   font-size: 10px;
@@ -692,6 +693,7 @@
 .cal-dot--RAPAT { background: #2563eb; }
 .cal-dot--PONDOK { background: #d97706; }
 .cal-dot--PRESTASI { background: #0d9488; }
+.cal-dot--LAINNYA { background: #475569; }
 
 .cal-filter-label {
   white-space: nowrap;
@@ -834,6 +836,7 @@
 .cal-cat-badge--RAPAT { background: #dbeafe; color: #1d4ed8; }
 .cal-cat-badge--PONDOK { background: #fef3c7; color: #b45309; }
 .cal-cat-badge--PRESTASI { background: #ccfbf1; color: #0f766e; }
+.cal-cat-badge--LAINNYA { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 
 .cal-heb-summary-strip {
   display: grid;
@@ -961,6 +964,7 @@
 .dash-cal-item--KEGIATAN { border-left-color: #10b981; }
 .dash-cal-item--RAPAT { border-left-color: #2563eb; }
 .dash-cal-item--PONDOK { border-left-color: #d97706; }
+.dash-cal-item--LAINNYA { border-left-color: #475569; }
 
 /* Cross-Menu Banners (Jadwal, Responder, Nilai) */
 .cal-cross-banner {
@@ -1308,6 +1312,7 @@
   .cal-mob-agenda-card--RAPAT { border-left-color: #2563eb; }
   .cal-mob-agenda-card--PONDOK { border-left-color: #d97706; }
   .cal-mob-agenda-card--PRESTASI { border-left-color: #0d9488; }
+  .cal-mob-agenda-card--LAINNYA { border-left-color: #475569; }
 
   .cal-mob-datebox {
     min-width: 48px;
@@ -1325,6 +1330,7 @@
   .cal-mob-datebox--RAPAT { background: #dbeafe; color: #1d4ed8; }
   .cal-mob-datebox--PONDOK { background: #fef3c7; color: #b45309; }
   .cal-mob-datebox--PRESTASI { background: #ccfbf1; color: #0f766e; }
+  .cal-mob-datebox--LAINNYA { background: #f1f5f9; color: #334155; }
 
   .cal-mob-datebox-num {
     font-size: 12.5px;

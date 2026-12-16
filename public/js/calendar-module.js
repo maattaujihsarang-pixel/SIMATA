@@ -34,8 +34,17 @@
     KEGIATAN: { code: 'KEGIATAN', label: 'Kegiatan Madrasah', short: 'Kegiatan', color: '#10b981' },
     RAPAT: { code: 'RAPAT', label: 'Rapat Guru', short: 'Rapat', color: '#2563eb' },
     PONDOK: { code: 'PONDOK', label: 'Pondok / Non-KBM', short: 'Pondok', color: '#d97706' },
+    LAINNYA: { code: 'LAINNYA', label: 'Lainnya', short: 'Lainnya', color: '#475569' },
     PRESTASI: { code: 'PRESTASI', label: 'Prestasi Siswa', short: 'Prestasi', color: '#0d9488' }
   };
+
+  function getEventCategoryBadgeText(ev) {
+    if (!ev) return '-';
+    if (ev.category === 'LAINNYA' && ev.custom_category) {
+      return String(ev.custom_category).trim();
+    }
+    return (CATEGORY_META[ev.category] || {}).short || ev.category;
+  }
 
   const monthHolidayCache = new Map(); // 'YYYY-MM' -> { [dateIso]: meta }
 
@@ -55,6 +64,7 @@
       KEGIATAN: true,
       RAPAT: true,
       PONDOK: true,
+      LAINNYA: true,
       PRESTASI: true
     },
     mobCategoryFilter: 'ALL',
@@ -526,7 +536,7 @@
               <div class="cal-detail-item">
                 <div class="cal-detail-item-top">
                   <div class="cal-detail-item-title">${esc(ev.title)}</div>
-                  <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc((CATEGORY_META[ev.category] || {}).short || ev.category)}</span>
+                  <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}" title="${esc(ev.category_label || getEventCategoryBadgeText(ev))}">${esc(getEventCategoryBadgeText(ev))}</span>
                 </div>
                 <div class="cal-detail-meta">${esc(timeLabel)}${esc(locText)}</div>
                 ${ev.description ? `<div class="cal-detail-meta">${esc(ev.description)}</div>` : ''}
@@ -598,7 +608,7 @@
         const dateRange = ev.start_date === ev.end_date
           ? formatDateIdShort(ev.start_date)
           : `${formatDateIdShort(ev.start_date)} – ${formatDateIdShort(ev.end_date)}`;
-        const shortCat = (CATEGORY_META[ev.category] || {}).short || ev.category;
+        const shortCat = getEventCategoryBadgeText(ev);
         const kbmText = ev.disables_kbm
           ? `<span class="cal-sync-badge" title="KBM &amp; Auto-Alpa Guru otomatis nonaktif">Non-KBM</span>`
           : `<span class="cal-kbm-badge">KBM Aktif</span>`;
@@ -776,7 +786,7 @@
                 ? `${ev.start_time}${ev.end_time ? ` - ${ev.end_time}` : ''} WIB`
                 : (ev.disables_kbm ? 'Seharian • Presensi Nonaktif' : 'Agenda Madrasah');
               const metaLoc = ev.location ? ` • ${ev.location}` : '';
-              const shortCat = (CATEGORY_META[ev.category] || {}).short || ev.category;
+              const shortCat = getEventCategoryBadgeText(ev);
               const adminBtns = state.canManage && !ev.is_overlay
                 ? `<div class="cal-mob-card-actions">
                      <button type="button" class="cal-mini-btn" data-cal-edit="${esc(ev.event_id)}">Edit</button>
@@ -942,6 +952,19 @@
     loadOverview();
   }
 
+  function syncCustomCategoryField(shouldFocus = false) {
+    const sel = document.getElementById('calFormCategorySelect');
+    const grp = document.getElementById('calFormCustomCategoryGroup');
+    const inp = document.getElementById('calFormCustomCategoryInput');
+    if (!sel || !grp || !inp) return;
+    const isCustom = sel.value === 'LAINNYA';
+    grp.style.display = isCustom ? '' : 'none';
+    inp.required = isCustom;
+    if (isCustom && shouldFocus) {
+      setTimeout(() => { try { inp.focus(); } catch (_) {} }, 30);
+    }
+  }
+
   function openEventModal(eventObj = null, defaultDate = '') {
     const modal = document.getElementById('calEventFormModal');
     const titleEl = document.getElementById('calFormModalTitle');
@@ -955,6 +978,11 @@
     const baseDate = defaultDate || state.selectedDate || getWibToday();
     document.getElementById('calFormTitleInput').value = eventObj ? eventObj.title : '';
     document.getElementById('calFormCategorySelect').value = eventObj ? eventObj.category : 'KEGIATAN';
+    const customCatInp = document.getElementById('calFormCustomCategoryInput');
+    if (customCatInp) {
+      customCatInp.value = eventObj && eventObj.custom_category ? eventObj.custom_category : '';
+    }
+    syncCustomCategoryField(false);
     document.getElementById('calFormStartDateInput').value = eventObj ? eventObj.start_date : baseDate;
     document.getElementById('calFormEndDateInput').value = eventObj ? eventObj.end_date : baseDate;
     document.getElementById('calFormStartTimeInput').value = eventObj && eventObj.start_time ? eventObj.start_time : '';
@@ -980,10 +1008,15 @@
 
   async function submitEventForm(e) {
     e.preventDefault();
+    const categoryVal = document.getElementById('calFormCategorySelect').value;
+    const customCatVal = document.getElementById('calFormCustomCategoryInput')
+      ? document.getElementById('calFormCustomCategoryInput').value.trim()
+      : '';
     const payload = {
       academic_year_id: state.academicYearId || '2026/2027',
       title: document.getElementById('calFormTitleInput').value.trim(),
-      category: document.getElementById('calFormCategorySelect').value,
+      category: categoryVal,
+      custom_category: categoryVal === 'LAINNYA' ? customCatVal : null,
       start_date: document.getElementById('calFormStartDateInput').value,
       end_date: document.getElementById('calFormEndDateInput').value || document.getElementById('calFormStartDateInput').value,
       start_time: document.getElementById('calFormStartTimeInput').value.trim(),
@@ -998,6 +1031,10 @@
 
     if (!payload.title || !payload.start_date) {
       showToast('Judul agenda dan tanggal mulai wajib diisi.', true);
+      return;
+    }
+    if (payload.category === 'LAINNYA' && !payload.custom_category) {
+      showToast('Nama kategori kustom wajib diisi saat memilih Lainnya.', true);
       return;
     }
 
@@ -1269,7 +1306,7 @@
             <div class="dash-cal-item dash-cal-item--${esc(ev.category)}" onclick="if(typeof showCalendarView==='function')showCalendarView({date:'${esc(ev.start_date)}'});">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <span style="font-size:11px;font-weight:700;color:#475569;">${esc(formatDateIdShort(ev.start_date))}</span>
-                <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc((CATEGORY_META[ev.category] || {}).short || ev.category)}</span>
+                <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc(getEventCategoryBadgeText(ev))}</span>
               </div>
               <div style="font-size:13px;font-weight:700;color:#0f172a;">${esc(ev.title)}</div>
               <div style="font-size:11.5px;color:#64748b;">${ev.location ? esc(ev.location) : (ev.disables_kbm ? 'Presensi & Auto-Alpa Nonaktif' : 'Agenda Madrasah')}</div>
@@ -1517,10 +1554,11 @@
       });
     }
 
-    // Auto-check disables_kbm when user switches category to LIBUR
+    // Toggle custom category field & auto-check disables_kbm when user switches category
     const catSelect = document.getElementById('calFormCategorySelect');
     if (catSelect) {
       catSelect.addEventListener('change', () => {
+        syncCustomCategoryField(true);
         if (catSelect.value === 'LIBUR') {
           document.getElementById('calFormDisablesKbmCheck').checked = true;
           document.getElementById('calFormFullHolidayCheck').checked = true;

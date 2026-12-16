@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt016">
   <link rel="stylesheet" href="/css/achievements.css?v=smt017">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt020">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt021">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -834,7 +834,7 @@ html, body {
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt018"></script>
   <script src="/js/achievements-module.js?v=smt014"></script>
-  <script src="/js/calendar-module.js?v=smt020"></script></script>
+  <script src="/js/calendar-module.js?v=smt021"></script></script></script>
 </head>
 
 
@@ -4597,6 +4597,7 @@ html, body {
                     <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="PONDOK" checked /><span class="cal-dot cal-dot--PONDOK"></span><span class="cal-filter-label">Pondok/Non-KBM</span></label>
                     <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="KEGIATAN" checked /><span class="cal-dot cal-dot--KEGIATAN"></span><span class="cal-filter-label">Kegiatan Madrasah</span></label>
                     <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="PRESTASI" checked /><span class="cal-dot cal-dot--PRESTASI"></span><span class="cal-filter-label">Prestasi</span></label>
+                    <label class="cal-filter-opt"><input type="checkbox" data-cal-filter-cat="LAINNYA" checked /><span class="cal-dot cal-dot--LAINNYA"></span><span class="cal-filter-label">Lainnya</span></label>
                   </div>
                 </div>
 
@@ -4619,6 +4620,7 @@ html, body {
                   <option value="RAPAT">Rapat Guru</option>
                   <option value="PONDOK">Pondok / Non-KBM</option>
                   <option value="PRESTASI">Prestasi Siswa</option>
+                  <option value="LAINNYA">Lainnya</option>
                 </select>
               </div>
               <div class="cal-table-wrap">
@@ -4685,6 +4687,7 @@ html, body {
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="RAPAT">Rapat</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="PONDOK">Pondok</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="PRESTASI">Prestasi</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="LAINNYA">Lainnya</button>
             </div>
 
             <div id="calMobAgendaTitle" class="cal-mob-agenda-head"></div>
@@ -4716,6 +4719,7 @@ html, body {
                           <option value="UJIAN">Ujian ASTS / ASAS</option>
                           <option value="RAPAT">Rapat Guru</option>
                           <option value="PONDOK">Pondok / Non-KBM</option>
+                          <option value="LAINNYA">Lainnya (Isi Sendiri)</option>
                         </select>
                       </div>
                       <div class="student-form-group">
@@ -4724,6 +4728,10 @@ html, body {
                           <option value="ALL">Semua (Admin, Guru, Wali Murid)</option>
                           <option value="STAFF_ONLY">Internal Staf (Admin &amp; Guru saja)</option>
                         </select>
+                      </div>
+                      <div id="calFormCustomCategoryGroup" class="student-form-group student-col-span-2" style="display:none;">
+                        <label for="calFormCustomCategoryInput" class="student-form-label">Nama Kategori Kustom <span class="field-required">*</span></label>
+                        <input id="calFormCustomCategoryInput" type="text" class="input-box" maxlength="60" placeholder="Contoh: Wisuda, Ekstrakurikuler, Bakti Sosial, Studi Tour..." />
                       </div>
                       <div class="student-form-group">
                         <label for="calFormStartDateInput" class="student-form-label">Tanggal Mulai <span class="field-required">*</span></label>

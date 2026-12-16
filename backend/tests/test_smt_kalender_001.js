@@ -59,6 +59,7 @@ function reqJson(server, method, urlPath, body, headers = {}) {
 
   const rootDir = path.resolve(__dirname, '../..');
   const migrationSql = fs.readFileSync(path.join(rootDir, 'backend/migrations/017_academic_calendar.sql'), 'utf8');
+  const migration018Sql = fs.readFileSync(path.join(rootDir, 'backend/migrations/018_academic_calendar_custom_category.sql'), 'utf8');
   const html = fs.readFileSync(path.join(rootDir, 'public/dashboard.html'), 'utf8');
   const calCss = fs.readFileSync(path.join(rootDir, 'public/css/calendar.css'), 'utf8');
   const styleCss = fs.readFileSync(path.join(rootDir, 'public/css/style.css'), 'utf8');
@@ -70,6 +71,7 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS academic_calendar_events'), 'Missing migration 017 table');
   assert.ok(migrationSql.includes('disables_kbm BOOLEAN NOT NULL DEFAULT FALSE'), 'Missing disables_kbm column');
   assert.ok(migrationSql.includes('chk_academic_calendar_date_range'), 'Missing date range check constraint');
+  assert.ok(migration018Sql.includes("'LAINNYA'") && migration018Sql.includes('custom_category VARCHAR(60)'), 'Missing migration 018 LAINNYA constraint or custom_category column');
 
   let m;
   let inlineCount = 0;
@@ -80,8 +82,9 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt020'), 'Missing calendar.css?v=smt020');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt020'), 'Missing calendar-module.js?v=smt020');
+  assert.ok(html.includes('/css/calendar.css?v=smt021'), 'Missing calendar.css?v=smt021');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt021'), 'Missing calendar-module.js?v=smt021');
+  assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
   assert.ok(html.includes('/js/simata-client.js?v=smt018'), 'Missing simata-client.js?v=smt018');
   assert.ok(html.includes('/js/grades-module.js?v=smt018'), 'Missing grades-module.js?v=smt018');
   assert.ok(html.includes('/css/style.css?v=smt018'), 'Missing style.css?v=smt018');
@@ -141,17 +144,18 @@ function reqJson(server, method, urlPath, body, headers = {}) {
         academic_year_id: params[1],
         title: params[2],
         category: params[3],
-        start_date: params[4],
-        end_date: params[5],
-        start_time: params[6],
-        end_time: params[7],
-        location: params[8],
-        description: params[9],
-        disables_kbm: Boolean(params[10]),
-        is_full_holiday: Boolean(params[11]),
-        audience: params[12] || 'ALL',
-        linked_assessment_type: params[13] || null,
-        created_by_user_id: params[14] || null,
+        custom_category: params[4] || null,
+        start_date: params[5],
+        end_date: params[6],
+        start_time: params[7],
+        end_time: params[8],
+        location: params[9],
+        description: params[10],
+        disables_kbm: Boolean(params[11]),
+        is_full_holiday: Boolean(params[12]),
+        audience: params[13] || 'ALL',
+        linked_assessment_type: params[14] || null,
+        created_by_user_id: params[15] || null,
         created_by_name: 'Admin Tester',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -172,16 +176,17 @@ function reqJson(server, method, urlPath, body, headers = {}) {
         academic_year_id: params[1],
         title: params[2],
         category: params[3],
-        start_date: params[4],
-        end_date: params[5],
-        start_time: params[6],
-        end_time: params[7],
-        location: params[8],
-        description: params[9],
-        disables_kbm: Boolean(params[10]),
-        is_full_holiday: Boolean(params[11]),
-        audience: params[12] || 'ALL',
-        linked_assessment_type: params[13] || null,
+        custom_category: params[4] || null,
+        start_date: params[5],
+        end_date: params[6],
+        start_time: params[7],
+        end_time: params[8],
+        location: params[9],
+        description: params[10],
+        disables_kbm: Boolean(params[11]),
+        is_full_holiday: Boolean(params[12]),
+        audience: params[13] || 'ALL',
+        linked_assessment_type: params[14] || null,
         updated_at: new Date().toISOString()
       });
       return { rows: [{ ...calendarEvents[idx] }], rowCount: 1 };
@@ -347,6 +352,37 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     const delRes = await reqJson(server, 'DELETE', `/api/v1/calendar/${createdId}`, null, adminHdr);
     assert.strictEqual(delRes.status, 200);
     console.log('5. PASS: Auto-Alpa holiday sync, Notifications holiday suppression + H-3/H-1 reminders, & delete verified.');
+
+    // 9. Verify LAINNYA custom category validation, create, and update (SMT-KALENDER-004)
+    const badCustom = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Agenda Tanpa Label Kustom',
+      category: 'LAINNYA',
+      custom_category: '',
+      start_date: '2026-12-28',
+      end_date: '2026-12-28'
+    }, adminHdr);
+    assert.strictEqual(badCustom.status, 400, 'LAINNYA with blank custom_category must return 400');
+
+    const okCustom = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Wisuda Akbar Tahfidz',
+      category: 'LAINNYA',
+      custom_category: 'Wisuda Tahfidz',
+      start_date: '2026-12-28',
+      end_date: '2026-12-28'
+    }, adminHdr);
+    assert.strictEqual(okCustom.status, 201);
+    assert.strictEqual(okCustom.body.data.custom_category, 'Wisuda Tahfidz');
+    assert.strictEqual(okCustom.body.data.category_label, 'Wisuda Tahfidz');
+
+    const updCustom = await reqJson(server, 'PUT', `/api/v1/calendar/${okCustom.body.data.event_id}`, {
+      custom_category: 'Haflah & Wisuda'
+    }, adminHdr);
+    assert.strictEqual(updCustom.status, 200);
+    assert.strictEqual(updCustom.body.data.category_label, 'Haflah & Wisuda');
+    await reqJson(server, 'DELETE', `/api/v1/calendar/${okCustom.body.data.event_id}`, null, adminHdr);
+    console.log('6. PASS: Custom category (LAINNYA) validation, create, update, and label verified.');
 
     console.log('\nALL SMT-KALENDER-001 TESTS PASSED CLEANLY.');
   } finally {

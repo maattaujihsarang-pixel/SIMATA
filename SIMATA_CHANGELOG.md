@@ -67,9 +67,28 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-004` — Opsi Kategori "Lainnya" & Input Kategori Kustom pada Kalender Akademik
+- **Tanggal**: 2026-12-16
+- **Tag Cache Aset**: `?v=smt021` (`calendar.css`, `calendar-module.js`)
+- **Migrasi Database**: `backend/migrations/018_academic_calendar_custom_category.sql` (`custom_category VARCHAR(60)` & constraint `LAINNYA`)
+- **Ringkasan**:
+  - Menambahkan opsi `Lainnya (Isi Sendiri)` (`LAINNYA`) di dropdown kategori `#calFormCategorySelect` disertai input dinamis `#calFormCustomCategoryInput` (wajib diisi ketika `LAINNYA` dipilih) di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html) dan [calendar-module.js](file:///d:/PROJECT/SIMATA/public/js/calendar-module.js).
+  - Memperbarui [calendar.service.js](file:///d:/PROJECT/SIMATA/backend/src/services/calendar.service.js) untuk memvalidasi, menyimpan, dan menampilkan `custom_category` sebagai `category_label` pada kalender bulanan, detail tanggal, tabel daftar agenda, widget dashboard, dan tampilan mobile, sekaligus menambah filter kategori `Lainnya`.
+- **File Terkait**:
+  - `backend/migrations/018_academic_calendar_custom_category.sql`
+  - `backend/src/services/calendar.service.js`
+  - `public/dashboard.html`
+  - `public/css/calendar.css`
+  - `public/js/calendar-module.js`
+  - `backend/tests/test_smt_kalender_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-KALENDER-003` — Pill Kategori & Status KBM 1 Baris Rapi di Tabel Daftar Agenda
 - **Tanggal**: 2026-12-14
 - **Tag Cache Aset**: `?v=smt020` (`calendar.css`, `calendar-module.js`)
+- **Commit**: `839e466`
 - **Ringkasan**:
   - Menambahkan `white-space: nowrap`, `line-height: 1.25`, `.cal-kbm-badge`, serta `.cal-col-nowrap` pada kolom `Tanggal`, `Kategori`, `Status KBM`, dan `Aksi` tabel *Daftar Agenda* di [calendar.css](file:///d:/PROJECT/SIMATA/public/css/calendar.css) dan [calendar-module.js](file:///d:/PROJECT/SIMATA/public/js/calendar-module.js) sehingga pill/highlight tidak lagi bertumpuk 2 baris.
 - **File Terkait**:

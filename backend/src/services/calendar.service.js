@@ -4,7 +4,7 @@ const { BadRequestError, NotFoundError } = require('../errors');
 const { generateUUID } = require('../utils/id-generator.util');
 const { getTodayISODate } = require('../utils/date.util');
 
-const VALID_CATEGORIES = ['LIBUR', 'UJIAN', 'KEGIATAN', 'RAPAT', 'PONDOK'];
+const VALID_CATEGORIES = ['LIBUR', 'UJIAN', 'KEGIATAN', 'RAPAT', 'PONDOK', 'LAINNYA'];
 const VALID_AUDIENCES = ['ALL', 'STAFF_ONLY'];
 const VALID_ASSESSMENT_TYPES = ['ASTS_GANJIL', 'ASAS_GANJIL', 'ASTS_GENAP', 'ASAS_GENAP', 'RAPOR'];
 
@@ -14,6 +14,7 @@ const CATEGORY_META = {
   KEGIATAN: { code: 'KEGIATAN', label: 'Kegiatan Madrasah', tone: 'emerald', color: '#059669' },
   RAPAT: { code: 'RAPAT', label: 'Rapat Guru', tone: 'blue', color: '#2563eb' },
   PONDOK: { code: 'PONDOK', label: 'Pondok / Non-KBM', tone: 'amber', color: '#d97706' },
+  LAINNYA: { code: 'LAINNYA', label: 'Lainnya', tone: 'slate', color: '#475569' },
   PRESTASI: { code: 'PRESTASI', label: 'Prestasi Siswa', tone: 'teal', color: '#0d9488' }
 };
 
@@ -281,6 +282,7 @@ function computeYearlyHeb(academicYearId, events = []) {
 function mapEventRow(row) {
   const cat = String(row.category || 'KEGIATAN').toUpperCase();
   const catMeta = CATEGORY_META[cat] || CATEGORY_META.KEGIATAN;
+  const customCat = cat === 'LAINNYA' && row.custom_category ? String(row.custom_category).trim() : null;
   const startIso = formatDateIso(row.start_date);
   const endIso = formatDateIso(row.end_date || row.start_date);
   const assessmentType = row.linked_assessment_type ? String(row.linked_assessment_type).toUpperCase() : null;
@@ -289,7 +291,8 @@ function mapEventRow(row) {
     academic_year_id: row.academic_year_id,
     title: row.title,
     category: cat,
-    category_label: catMeta.label,
+    custom_category: customCat,
+    category_label: customCat || catMeta.label,
     category_tone: catMeta.tone,
     category_color: catMeta.color,
     start_date: startIso,
@@ -325,7 +328,8 @@ class CalendarService {
             event_id VARCHAR(64) PRIMARY KEY,
             academic_year_id VARCHAR(20) NOT NULL,
             title VARCHAR(160) NOT NULL,
-            category VARCHAR(30) NOT NULL CHECK (category IN ('LIBUR', 'UJIAN', 'KEGIATAN', 'RAPAT', 'PONDOK')),
+            category VARCHAR(30) NOT NULL CHECK (category IN ('LIBUR', 'UJIAN', 'KEGIATAN', 'RAPAT', 'PONDOK', 'LAINNYA')),
+            custom_category VARCHAR(60),
             start_date DATE NOT NULL,
             end_date DATE NOT NULL,
             start_time VARCHAR(10),
@@ -350,6 +354,9 @@ class CalendarService {
         );
         await db.query(
           `CREATE INDEX IF NOT EXISTS idx_cal_events_category ON academic_calendar_events (category)`
+        );
+        await db.query(
+          `ALTER TABLE academic_calendar_events ADD COLUMN IF NOT EXISTS custom_category VARCHAR(60)`
         );
       } catch (_) {
         // Ignore in lightweight unit-test DB mocks or when migration already created schema
@@ -566,7 +573,8 @@ class CalendarService {
         (ev) =>
           String(ev.title || '').toLowerCase().includes(searchFilter) ||
           String(ev.location || '').toLowerCase().includes(searchFilter) ||
-          String(ev.description || '').toLowerCase().includes(searchFilter)
+          String(ev.description || '').toLowerCase().includes(searchFilter) ||
+          String(ev.custom_category || '').toLowerCase().includes(searchFilter)
       );
     }
 
@@ -672,7 +680,15 @@ class CalendarService {
 
     const category = String(payload.category || '').trim().toUpperCase();
     if (!VALID_CATEGORIES.includes(category)) {
-      throw new BadRequestError('Kategori agenda tidak valid. Pilih LIBUR, UJIAN, KEGIATAN, RAPAT, atau PONDOK.');
+      throw new BadRequestError('Kategori agenda tidak valid. Pilih LIBUR, UJIAN, KEGIATAN, RAPAT, PONDOK, atau LAINNYA.');
+    }
+
+    let customCategory = null;
+    if (category === 'LAINNYA') {
+      customCategory = String(payload.custom_category || '').trim();
+      if (!customCategory || customCategory.length > 60) {
+        throw new BadRequestError('Nama kategori kustom wajib diisi saat memilih Lainnya (maksimal 60 karakter).');
+      }
     }
 
     const startDate = normalizeIsoDateStrict(payload.start_date, 'Tanggal mulai');
@@ -715,6 +731,7 @@ class CalendarService {
     return {
       title,
       category,
+      custom_category: customCategory,
       start_date: startDate,
       end_date: endDate,
       start_time: startTime,
@@ -736,17 +753,18 @@ class CalendarService {
 
     const res = await db.query(
       `INSERT INTO academic_calendar_events (
-         event_id, academic_year_id, title, category, start_date, end_date,
+         event_id, academic_year_id, title, category, custom_category, start_date, end_date,
          start_time, end_time, location, description, disables_kbm, is_full_holiday,
          audience, linked_assessment_type, created_by_user_id
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        RETURNING *`,
       [
         eventId,
         selectedYearId,
         data.title,
         data.category,
+        data.custom_category,
         data.start_date,
         data.end_date,
         data.start_time,
@@ -783,6 +801,7 @@ class CalendarService {
     const merged = {
       title: payload.title !== undefined ? payload.title : existing.title,
       category: payload.category !== undefined ? payload.category : existing.category,
+      custom_category: payload.custom_category !== undefined ? payload.custom_category : existing.custom_category,
       start_date: payload.start_date !== undefined ? payload.start_date : formatDateIso(existing.start_date),
       end_date: payload.end_date !== undefined ? payload.end_date : formatDateIso(existing.end_date),
       start_time: payload.start_time !== undefined ? payload.start_time : existing.start_time,
@@ -807,16 +826,17 @@ class CalendarService {
        SET academic_year_id = $2,
            title = $3,
            category = $4,
-           start_date = $5,
-           end_date = $6,
-           start_time = $7,
-           end_time = $8,
-           location = $9,
-           description = $10,
-           disables_kbm = $11,
-           is_full_holiday = $12,
-           audience = $13,
-           linked_assessment_type = $14,
+           custom_category = $5,
+           start_date = $6,
+           end_date = $7,
+           start_time = $8,
+           end_time = $9,
+           location = $10,
+           description = $11,
+           disables_kbm = $12,
+           is_full_holiday = $13,
+           audience = $14,
+           linked_assessment_type = $15,
            updated_at = CURRENT_TIMESTAMP
        WHERE event_id = $1
        RETURNING *`,
@@ -825,6 +845,7 @@ class CalendarService {
         academicYearId,
         data.title,
         data.category,
+        data.custom_category,
         data.start_date,
         data.end_date,
         data.start_time,
