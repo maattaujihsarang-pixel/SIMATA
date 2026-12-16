@@ -1065,7 +1065,7 @@
         materi: data.materi,
         note: data.note,
         period: data.period !== undefined ? parseInt(data.period, 10) : undefined,
-        class_id: data.classId || data.class_id,
+        class_id: data.classId !== undefined ? (data.classId || null) : (data.class_id !== undefined ? (data.class_id || null) : undefined),
         attendance_date: data.date || data.attendance_date,
         apply_to_same_day_auto_alpa: Boolean(data.apply_to_same_day_auto_alpa || data.applyToSameDayAutoAlpa)
       };

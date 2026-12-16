@@ -67,6 +67,21 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-006` — Prioritas Baris `Kegiatan (1×)` di Tabel Presensi, Tombol Filter Cepat 1-Klik & Perbaikan Modal `period = 0`
+- **Tanggal**: 2026-12-16
+- **Tag Cache Aset**: `?v=smt026` (`calendar.css`, `calendar-module.js`, `simata-client.js`)
+- **Ringkasan**:
+  - **Prioritas Urutan Tabel Presensi (`sortStudentAttendanceRecords` & `sortTeacherAttendanceRecords`)**: pada tanggal yang sama (`Tanggal ↓` / `Tanggal ↑`), baris `period = 0` (`Kegiatan (1×)`) kini diprioritaskan di posisi teratas tanggalnya (diikuti urutan nama siswa/guru secara alfabetis), sehingga tidak lagi terlempar ke halaman paling belakang di belakang Jam ke-1 s.d. 10.
+  - **Tombol Filter Cepat 1-Klik (`#studentDailyQuickFilterBtn` & `#teacherDailyQuickFilterBtn`)**: pill ungu interaktif di toolbar tabel Presensi Siswa & Presensi Guru yang otomatis muncul menampilkan jumlah entri `Kegiatan (1×)` pada daftar termuat dan memfilter khusus `period = 0` dalam 1 klik (atau melepas filter dengan 1 klik lagi).
+  - **Perbaikan Modal & Chip Filter `period = 0`**:
+    - Memperbaiki bug falsy `a.period ? ...` / `a.period || ''` pada `openAttendanceModal` dan `openTeacherAttendanceModal` sehingga baris `Kegiatan (1×)` (`0`) terbaca dengan benar saat dibuka untuk Edit/Detail.
+    - Menambahkan opsi `Kegiatan (1×)` (`value="0"`) di modal Tambah/Edit Presensi Siswa (`#sa_period_container`) dan Guru (`#ta_period` & `#ta_period_container`) beserta logika eksklusivitas agar `0` tidak tercampur dengan Jam ke-1 s.d. 10 (termasuk tombol `Pilih Semua` & `toggleAllTaModalPeriods`).
+    - Mengizinkan `class_id` kosong (`Kegiatan Umum`) pada simpan/edit `period = 0` di modal Presensi Guru (`saveTeacherAttendanceFromModal` & `simata-client.js` `updateTeacherAttendance`) dan mencegah bentrok palsu antarguru yang sama-sama tanpa kelas.
+    - Memperlebar kolom `Jam ke-` menjadi `122px`, menambahkan penanda `Kegiatan (1×)` di ringkasan tabel mobile, dan memperbaiki teks chip filter aktif menjadi `Mode: Kegiatan (1×)` (bukan `Jam: Ke-0`).
+- **File Terkait**: `public/dashboard.html`, `public/css/calendar.css`, `public/js/simata-client.js`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-KALENDER-005` — Mode Presensi Harian 1× (Non-KBM), Fokus QR Kelas, Aturan Hari Jumat & Highlight Menu Rekap
 - **Tanggal**: 2026-12-16
 - **Tag Cache Aset**: `?v=smt025` (`calendar.css`, `calendar-module.js`, `simata-client.js`)

@@ -82,11 +82,73 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt025'), 'Missing calendar.css?v=smt025');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt025'), 'Missing calendar-module.js?v=smt025');
+  assert.ok(html.includes('/css/calendar.css?v=smt026'), 'Missing calendar.css?v=smt026');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt026'), 'Missing calendar-module.js?v=smt026');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
   assert.ok(html.includes('id="calFormAttendanceModeSelect"') && html.includes('id="respDailyProgressCard"') && html.includes('id="batchDailyModeBanner"'), 'Missing SMT-KALENDER-005 3-mode & Responder daily anchors');
-  assert.ok(html.includes('/js/simata-client.js?v=smt025'), 'Missing simata-client.js?v=smt025');
+  assert.ok(html.includes('/js/simata-client.js?v=smt026'), 'Missing simata-client.js?v=smt026');
+
+  // Revision assertions (SMT-KALENDER-006): Kegiatan (1x) sorting, 1-click quick filter pill, & period=0 modals
+  assert.ok(html.includes('id="studentDailyQuickFilterBtn"') && html.includes('id="teacherDailyQuickFilterBtn"'), 'Missing SMT-KALENDER-006 quick filter pill buttons');
+  assert.ok(html.includes('name="sa_period" class="sa-period-checkbox" value="0"'), 'Missing Kegiatan (1x) checkbox in #sa_period_container');
+  assert.ok(html.includes('name="ta_period_cb" class="ta-period-checkbox" value="0"'), 'Missing Kegiatan (1x) checkbox in #ta_period_container');
+  assert.ok(html.includes('<option value="0">Kegiatan (1×)</option>'), 'Missing Kegiatan (1x) option in #ta_period');
+  assert.ok(html.includes("Mode: <strong>Kegiatan (1×)</strong>"), 'Active filter chip must display Kegiatan (1x) instead of Ke-0');
+  assert.ok(html.includes('const currentPeriod = (a.period !== undefined && a.period !== null'), 'openAttendanceModal must handle period=0 without falsy bug');
+  assert.ok(html.includes('pField.value = (a.period !== undefined && a.period !== null'), 'openTeacherAttendanceModal must handle period=0 without falsy bug');
+  assert.ok(calCss.includes('.btn-daily-quick-filter') && calCss.includes('.period-checkbox-daily'), 'Missing SMT-KALENDER-006 quick filter & daily checkbox CSS');
+  assert.ok(clientJs.includes('data.classId !== undefined ? (data.classId || null)'), 'simata-client updateTeacherAttendance must support nullable class_id');
+
+  // Dynamic VM unit test for sortStudentAttendanceRecords & sortTeacherAttendanceRecords (SMT-KALENDER-006)
+  {
+    const stSortMatch = html.match(/function sortStudentAttendanceRecords\([\s\S]*?\n\}/);
+    const teSortMatch = html.match(/function sortTeacherAttendanceRecords\([\s\S]*?\n\}/);
+    assert.ok(stSortMatch && teSortMatch, 'Could not extract attendance sort functions from dashboard.html');
+    const sortCtx = vm.createContext({
+      attendanceStudentLookup: {
+        S1: { name: 'Zaid', nis: '001' },
+        S2: { name: 'Ahmad', nis: '002' },
+        S3: { name: 'Budi', nis: '003' }
+      },
+      attendanceTeacherLookup: {
+        T1: 'Ustadz Zaid',
+        T2: 'Ustadz Ahmad'
+      },
+      attendanceClassLookup: {
+        C1: 'Kelas 10'
+      }
+    });
+    vm.runInContext(`${stSortMatch[0]}\n${teSortMatch[0]}`, sortCtx);
+
+    const stSample = [
+      { studentId: 'S1', date: '2026-12-16', period: 10, classId: 'C1', status: 'Hadir' },
+      { studentId: 'S2', date: '2026-12-16', period: 2, classId: 'C1', status: 'Hadir' },
+      { studentId: 'S1', date: '2026-12-16', period: 0, classId: 'C1', status: 'Hadir' },
+      { studentId: 'S2', date: '2026-12-16', period: 0, classId: 'C1', status: 'Hadir' },
+      { studentId: 'S3', date: '2026-12-15', period: 0, classId: 'C1', status: 'Hadir' }
+    ];
+    const stDesc = sortCtx.sortStudentAttendanceRecords(stSample, 'date', 'desc');
+    assert.strictEqual(stDesc[0].date, '2026-12-16');
+    assert.strictEqual(stDesc[0].period, 0, 'period=0 must float to top row on date DESC');
+    assert.strictEqual(stDesc[0].studentId, 'S2', 'Within same date & period=0, student names must sort ascending (Ahmad before Zaid)');
+    assert.strictEqual(stDesc[1].period, 0);
+    assert.strictEqual(stDesc[1].studentId, 'S1');
+    assert.strictEqual(stDesc[2].period, 10);
+    assert.strictEqual(stDesc[4].date, '2026-12-15');
+
+    const stAsc = sortCtx.sortStudentAttendanceRecords(stSample, 'date', 'asc');
+    assert.strictEqual(stAsc[0].date, '2026-12-15');
+    assert.strictEqual(stAsc[1].period, 0, 'period=0 must also stay at top of its date on date ASC');
+
+    const teSample = [
+      { teacherId: 'T1', date: '2026-12-16', period: 8, classId: 'C1', subject: 'Fiqih' },
+      { teacherId: 'T1', date: '2026-12-16', period: 0, classId: null, subject: 'Ngaji Kitab' },
+      { teacherId: 'T2', date: '2026-12-16', period: 0, classId: null, subject: 'Ngaji Kitab' }
+    ];
+    const teDesc = sortCtx.sortTeacherAttendanceRecords(teSample, 'date', 'desc');
+    assert.strictEqual(teDesc[0].period, 0, 'Teacher period=0 must float to top row on date DESC');
+    assert.strictEqual(teDesc[0].teacherId, 'T2', 'Teacher names on period=0 must sort ascending');
+  }
   assert.ok(/\/js\/grades-module\.js\?v=smt0\d+/.test(html), 'Missing versioned grades-module.js');
   assert.ok(html.includes('/css/style.css?v=smt018'), 'Missing style.css?v=smt018');
 

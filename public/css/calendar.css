@@ -1563,3 +1563,38 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.btn-daily-quick-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #c4b5fd;
+  background: #f5f3ff;
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-daily-quick-filter:hover {
+  background: #ede9fe;
+  border-color: #a78bfa;
+}
+
+.btn-daily-quick-filter.is-active {
+  background: #7c3aed;
+  border-color: #6d28d9;
+  color: #ffffff;
+}
+
+.period-checkbox-label.period-checkbox-daily {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+  font-weight: 700;
+}

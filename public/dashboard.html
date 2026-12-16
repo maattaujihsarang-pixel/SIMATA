@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt025">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt026">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt025"></script>
+  <script src="/js/simata-client.js?v=smt026"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt025"></script>
+  <script src="/js/calendar-module.js?v=smt026"></script>
 </head>
 
 
@@ -2467,6 +2467,7 @@ html, body {
                   <option value="all">Semua</option>
                 </select>
               </div>
+              <button type="button" id="studentDailyQuickFilterBtn" class="btn-daily-quick-filter" style="display:none;" onclick="toggleStudentDailyQuickFilter()" title="Tampilkan khusus presensi Kegiatan Harian (1×)"></button>
             </div>
             <div class="table-toolbar-right">
               <div class="table-search-group">
@@ -2601,6 +2602,10 @@ html, body {
                   <div class="student-form-group student-col-span-2">
                     <label class="student-form-label">Jam Pelajaran <span id="a_period_label_hint" class="field-hint">(Pilih 1 atau lebih jam)</span> <span class="field-required">*</span></label>
                     <div id="sa_period_container" class="period-checkbox-container">
+                      <label class="period-checkbox-label period-checkbox-daily">
+                        <input type="checkbox" name="sa_period" class="sa-period-checkbox" value="0" style="width:15px;height:15px;accent-color:#7c3aed;cursor:pointer;" />
+                        <span>Kegiatan (1×)</span>
+                      </label>
                       <label class="period-checkbox-label">
                         <input type="checkbox" name="sa_period" class="sa-period-checkbox" value="1" style="width:15px;height:15px;accent-color:var(--primary,#166534);cursor:pointer;" />
                         <span>Jam ke-1</span>
@@ -2792,6 +2797,7 @@ html, body {
                   <option value="all">Semua</option>
                 </select>
               </div>
+              <button type="button" id="teacherDailyQuickFilterBtn" class="btn-daily-quick-filter" style="display:none;" onclick="toggleTeacherDailyQuickFilter()" title="Tampilkan khusus presensi Kegiatan Harian (1×)"></button>
             </div>
             <div class="table-toolbar-right">
               <div class="table-search-group">
@@ -2931,6 +2937,7 @@ html, body {
                     <label for="ta_period" class="student-form-label">Jam ke- <span class="field-required">*</span></label>
                     <select id="ta_period" class="input-box">
                       <option value="">(Pilih Jam)</option>
+                      <option value="0">Kegiatan (1×)</option>
                       <option value="1">Jam ke-1</option>
                       <option value="2">Jam ke-2</option>
                       <option value="3">Jam ke-3</option>
@@ -2952,6 +2959,7 @@ html, body {
                       </div>
                     </div>
                     <div id="ta_period_container" class="period-checkbox-container">
+                      <label class="period-checkbox-label period-checkbox-daily"><input type="checkbox" name="ta_period_cb" class="ta-period-checkbox" value="0" style="width:15px;height:15px;accent-color:#7c3aed;cursor:pointer;" /><span>Kegiatan (1×)</span></label>
                       <label class="period-checkbox-label"><input type="checkbox" name="ta_period_cb" class="ta-period-checkbox" value="1" style="width:15px;height:15px;accent-color:#166534;cursor:pointer;" /><span>Jam ke-1</span></label>
                       <label class="period-checkbox-label"><input type="checkbox" name="ta_period_cb" class="ta-period-checkbox" value="2" style="width:15px;height:15px;accent-color:#166534;cursor:pointer;" /><span>Jam ke-2</span></label>
                       <label class="period-checkbox-label"><input type="checkbox" name="ta_period_cb" class="ta-period-checkbox" value="3" style="width:15px;height:15px;accent-color:#166534;cursor:pointer;" /><span>Jam ke-3</span></label>
@@ -15148,6 +15156,10 @@ function toggleAllBatchPeriods(selectAll) {
     const hasKbmChoices = cbs.some(function(cb) { return !cb.disabled && cb.dataset.nonKbm !== '1'; });
     cbs.forEach(function(cb) {
         if (cb.disabled) return;
+        if (cb.value === '0') {
+            cb.checked = false;
+            return;
+        }
         if (selectAll && hasKbmChoices && cb.dataset.nonKbm === '1') {
             cb.checked = false;
         } else {
@@ -19488,7 +19500,7 @@ const studentAttendanceColumnDefs = [
     { key: 'nis', label: 'NIS / No Induk', defaultVisible: true, sortable: true, width: '110px', align: 'center' },
     { key: 'name', label: 'Nama', defaultVisible: true, sortable: true, width: 'auto', align: 'left' },
     { key: 'class', label: 'Kelas', defaultVisible: true, sortable: true, width: '100px', align: 'center' },
-    { key: 'period', label: 'Jam ke-', defaultVisible: true, sortable: true, width: '95px', align: 'center' },
+    { key: 'period', label: 'Jam ke-', defaultVisible: true, sortable: true, width: '122px', align: 'center' },
     { key: 'status', label: 'Status', defaultVisible: true, sortable: true, width: '95px', align: 'center' },
     { key: 'time', label: 'Waktu', defaultVisible: true, sortable: true, width: '80px', align: 'center' },
     { key: 'note', label: 'Catatan', defaultVisible: false, sortable: true, width: '140px', align: 'left' },
@@ -19584,6 +19596,11 @@ function getFilteredStudentAttendanceList() {
 
 function sortStudentAttendanceRecords(records, sortField, sortDirection) {
     const dir = sortDirection === 'asc' ? 1 : -1;
+    const parseAttPeriod = function(rec) {
+        return (rec.period !== undefined && rec.period !== null && String(rec.period).trim() !== '')
+            ? parseInt(rec.period, 10)
+            : -1;
+    };
     return records.slice().sort(function(a, b) {
         let valA = '', valB = '';
         const studentA = attendanceStudentLookup[a.studentId] || {};
@@ -19594,21 +19611,29 @@ function sortStudentAttendanceRecords(records, sortField, sortDirection) {
             case 'date':
                 valA = a.date || ''; valB = b.date || '';
                 if (valA === valB) {
-                    return ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) * dir;
+                    const pA = parseAttPeriod(a);
+                    const pB = parseAttPeriod(b);
+                    if ((pA === 0) !== (pB === 0)) return pA === 0 ? -1 : 1;
+                    if (pA !== pB) return (pA - pB) * dir;
+                    return String(studentA.name || a.studentId || '').localeCompare(String(studentB.name || b.studentId || ''), undefined, { numeric: true, sensitivity: 'base' });
                 }
                 break;
             case 'nis': valA = studentA.nis || ''; valB = studentB.nis || ''; break;
             case 'name': valA = studentA.name || a.studentId || ''; valB = studentB.name || b.studentId || ''; break;
             case 'class': valA = attendanceClassLookup[a.classId] || a.classId || ''; valB = attendanceClassLookup[b.classId] || b.classId || ''; break;
             case 'period':
-                return ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) * dir;
+                return (parseAttPeriod(a) - parseAttPeriod(b)) * dir;
             case 'status': valA = a.status || ''; valB = b.status || ''; break;
             case 'time': valA = a.timestamp || a.recorded_at || ''; valB = b.timestamp || b.recorded_at || ''; break;
             case 'note': valA = a.note || ''; valB = b.note || ''; break;
             default:
                 valA = a.date || ''; valB = b.date || '';
                 if (valA === valB) {
-                    return ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) * dir;
+                    const pA = parseAttPeriod(a);
+                    const pB = parseAttPeriod(b);
+                    if ((pA === 0) !== (pB === 0)) return pA === 0 ? -1 : 1;
+                    if (pA !== pB) return (pA - pB) * dir;
+                    return String(studentA.name || a.studentId || '').localeCompare(String(studentB.name || b.studentId || ''), undefined, { numeric: true, sensitivity: 'base' });
                 }
         }
         return String(valA).localeCompare(String(valB), undefined, { numeric: true, sensitivity: 'base' }) * dir;
@@ -19662,6 +19687,7 @@ function renderStudentAttendanceTbody() {
     const totalVisibleColCount = visibleCols.length;
 
     renderStudentActiveFilterChips();
+    syncStudentDailyQuickFilterBtn();
 
     const total = sorted.length;
     const pageSize = studentAttendanceTableState.pageSize;
@@ -19771,7 +19797,8 @@ function renderStudentAttendanceTbody() {
         }
 
         // Mobile Opsi 2: 3 compact columns matching mockup + expandable detail row
-        const studentInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className;
+        const studentInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className +
+            (isDailyRow ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1×)</span>' : '');
         cells.push(renderMobileAttendanceSummaryCells('student', idx, studentName, studentInfoSummary, statusBadge, 'Buka detail presensi siswa'));
 
         const detailRowHtml = renderMobileAttendanceDetailRow('student', idx, [
@@ -19792,6 +19819,35 @@ function goToStudentAttendancePage(page) {
     renderStudentAttendanceTbody();
     const tableWrapper = document.querySelector('#attendanceContent .attendance-table-wrapper');
     if (tableWrapper) tableWrapper.scrollTop = 0;
+}
+
+function syncStudentDailyQuickFilterBtn() {
+    const btn = document.getElementById('studentDailyQuickFilterBtn');
+    if (!btn) return;
+    const periodEl = document.getElementById('attendancePeriodFilter');
+    const isActive = Boolean(periodEl && String(periodEl.value || '').trim() === '0');
+    const dailyCount = Array.isArray(studentAttendanceMasterList)
+        ? studentAttendanceMasterList.filter(function(a) { return Number(a.period) === 0; }).length
+        : 0;
+    if (dailyCount === 0 && !isActive) {
+        btn.style.display = 'none';
+        btn.classList.remove('is-active');
+        btn.textContent = '';
+        return;
+    }
+    btn.style.display = 'inline-flex';
+    btn.classList.toggle('is-active', isActive);
+    btn.textContent = isActive
+        ? ('✓ Khusus Kegiatan (1×) (' + dailyCount + ') ×')
+        : ('Kegiatan (1×): ' + dailyCount + ' data');
+}
+
+function toggleStudentDailyQuickFilter() {
+    const periodEl = document.getElementById('attendancePeriodFilter');
+    if (!periodEl) return;
+    const isActive = String(periodEl.value || '').trim() === '0';
+    periodEl.value = isActive ? '' : '0';
+    loadStudentAttendance();
 }
 
 function renderStudentActiveFilterChips() {
@@ -19858,7 +19914,7 @@ function renderStudentActiveFilterChips() {
     if (periodVal) {
         chips.push({
             id: 'period',
-            label: 'Jam: <strong>Ke-' + periodVal + '</strong>',
+            label: periodVal === '0' ? 'Mode: <strong>Kegiatan (1×)</strong>' : ('Jam: <strong>Ke-' + escapeHtml(periodVal) + '</strong>'),
             clear: function() {
                 const el = document.getElementById('attendancePeriodFilter');
                 if (el) el.value = '';
@@ -20007,6 +20063,19 @@ function initAttendanceModule() {
     if (resetBtn) resetBtn.addEventListener('click', resetAllStudentAttendanceFilters);
 
     const periodFilter = document.getElementById('attendancePeriodFilter'); if (periodFilter) periodFilter.addEventListener('change', function(){ loadStudentAttendance(); });
+    document.querySelectorAll('input[name="sa_period"]').forEach(function(cb) {
+        if (cb.dataset.dailyExclusiveBound) return;
+        cb.dataset.dailyExclusiveBound = '1';
+        cb.addEventListener('change', function() {
+            if (!this.checked) return;
+            const isZero = (this.value === '0');
+            document.querySelectorAll('input[name="sa_period"]').forEach(function(other) {
+                if (other !== cb && (isZero ? other.value !== '0' : other.value === '0')) {
+                    other.checked = false;
+                }
+            });
+        });
+    });
     const printBtn = document.getElementById('printAttendanceButton'); if (printBtn) printBtn.addEventListener('click', printStudentAttendanceReport);
     const cancelBtn = document.getElementById('attendanceCancelBtn'); if (cancelBtn) cancelBtn.addEventListener('click', closeAttendanceModal);
     const saveBtn = document.getElementById('attendanceSaveBtn'); if (saveBtn) saveBtn.addEventListener('click', saveAttendanceFromModal);
@@ -20223,7 +20292,7 @@ function openAttendanceModal(mode, attendanceId) {
         const statusEl = document.getElementById('a_status'); if (statusEl) { statusEl.value = a.status || 'Hadir'; statusEl.disabled = isView; }
         const noteEl = document.getElementById('a_note'); if (noteEl) { noteEl.value = a.note || ''; noteEl.disabled = isView; }
 
-        const currentPeriod = a.period ? String(a.period) : '';
+        const currentPeriod = (a.period !== undefined && a.period !== null && String(a.period).trim() !== '') ? String(parseInt(a.period, 10)) : '';
         document.querySelectorAll('input[name="sa_period"]').forEach(function(cb){
             cb.checked = (cb.value === currentPeriod);
             cb.disabled = isView;
@@ -20295,8 +20364,13 @@ function saveAttendanceFromModal() {
 
     const targetDateNorm = (typeof normalizeDateValue === 'function' ? normalizeDateValue(date) : '') || date;
     const selectedPeriods = Array.from(new Set(
-        checkedPeriods.map(function(p) { return parseInt(p, 10); }).filter(function(p) { return !isNaN(p); })
+        checkedPeriods.map(function(p) { return parseInt(p, 10); }).filter(function(p) { return !isNaN(p) && p >= 0 && p <= 10; })
     )).sort(function(a, b) { return a - b; });
+
+    if (selectedPeriods.includes(0) && selectedPeriods.length > 1) {
+        alert('Mode Kegiatan (1×) tidak dapat digabung dengan Jam ke-1 s.d. 10.');
+        return;
+    }
 
     if (isEdit) {
         const targetPeriod = selectedPeriods[0];
@@ -20308,7 +20382,7 @@ function saveAttendanceFromModal() {
                 Number(a.period) === targetPeriod;
         });
         if (cachedConflict) {
-            alert('Data ganda diblokir: Presensi siswa ' + (cachedConflict.studentName || studentId) + ' pada tanggal ' + targetDateNorm + ' untuk Jam ke-' + targetPeriod + ' sudah tercatat.');
+            alert('Data ganda diblokir: Presensi siswa ' + (cachedConflict.studentName || studentId) + ' pada tanggal ' + targetDateNorm + ' untuk ' + formatAttendancePeriod(targetPeriod) + ' sudah tercatat.');
             return;
         }
     } else {
@@ -20319,7 +20393,7 @@ function saveAttendanceFromModal() {
                 selectedPeriods.includes(Number(a.period));
         });
         if (cachedConflicts.length > 0) {
-            const dupPeriods = Array.from(new Set(cachedConflicts.map(function(d) { return 'Jam ke-' + d.period; }))).join(', ');
+            const dupPeriods = Array.from(new Set(cachedConflicts.map(function(d) { return formatAttendancePeriod(d.period); }))).join(', ');
             const studentName = cachedConflicts[0].studentName || studentId;
             alert('Data ganda diblokir: Presensi siswa ' + studentName + ' pada tanggal ' + targetDateNorm + ' untuk ' + dupPeriods + ' sudah tercatat. Tidak ada data yang disimpan.');
             return;
@@ -20396,11 +20470,11 @@ function saveAttendanceFromModal() {
                 hideModalProcessing('attendanceModal');
                 setButtonLoading(saveBtn, false, '', 'Simpan');
                 loadStudentAttendance();
-                const errMsg = (err && err.message) ? err.message : 'Gagal menyimpan presensi pada jam ke-' + pNum;
+                const errMsg = (err && err.message) ? err.message : ('Gagal menyimpan presensi pada ' + formatAttendancePeriod(pNum));
                 if (typeof showToast === 'function' && err && err.status === 409) {
                     showToast('warning', 'Data Ganda Diblokir', errMsg);
                 }
-                alert(errMsg + (successCount > 0 ? '\n(' + successCount + ' jam sebelumnya telah tersimpan).' : ''));
+                alert(errMsg + (successCount > 0 ? '\n(' + successCount + ' entri sebelumnya telah tersimpan).' : ''));
             }).createStudentAttendance(createPayload);
         }
 
@@ -20415,7 +20489,7 @@ function saveAttendanceFromModal() {
             if (liveConflicts.length > 0) {
                 hideModalProcessing('attendanceModal');
                 setButtonLoading(saveBtn, false, '', 'Simpan');
-                const dupPeriods = Array.from(new Set(liveConflicts.map(function(d) { return 'Jam ke-' + d.period; }))).join(', ');
+                const dupPeriods = Array.from(new Set(liveConflicts.map(function(d) { return formatAttendancePeriod(d.period); }))).join(', ');
                 const studentName = liveConflicts[0].studentName || studentId;
                 const msg = 'Data ganda diblokir: Presensi siswa ' + studentName + ' pada tanggal ' + targetDateNorm + ' untuk ' + dupPeriods + ' sudah tercatat. Tidak ada data yang disimpan.';
                 if (typeof showToast === 'function') {
@@ -21066,7 +21140,7 @@ const teacherAttendanceColumnDefs = [
     { key: 'date', label: 'Tanggal', defaultVisible: true, sortable: true, width: '115px', align: 'center' },
     { key: 'teacher', label: 'Guru', defaultVisible: true, sortable: true, width: 'auto', align: 'left' },
     { key: 'class', label: 'Kelas', defaultVisible: true, sortable: true, width: '100px', align: 'center' },
-    { key: 'period', label: 'Jam ke-', defaultVisible: true, sortable: true, width: '95px', align: 'center' },
+    { key: 'period', label: 'Jam ke-', defaultVisible: true, sortable: true, width: '122px', align: 'center' },
     { key: 'subject', label: 'Mata Pelajaran', defaultVisible: true, sortable: true, width: '140px', align: 'left' },
     { key: 'materi', label: 'Materi', defaultVisible: true, sortable: true, width: 'auto', align: 'left' },
     { key: 'status', label: 'Status', defaultVisible: true, sortable: true, width: '95px', align: 'center' },
@@ -21177,23 +21251,34 @@ function getFilteredTeacherAttendanceList() {
 
 function sortTeacherAttendanceRecords(records, sortField, sortDirection) {
     const dir = sortDirection === 'asc' ? 1 : -1;
+    const parseAttPeriod = function(rec) {
+        return (rec.period !== undefined && rec.period !== null && String(rec.period).trim() !== '')
+            ? parseInt(rec.period, 10)
+            : -1;
+    };
     return records.slice().sort(function(a, b) {
         let valA = '', valB = '';
+        const teacherNameA = attendanceTeacherLookup[a.teacherId] || a.teacherName || a.teacherId || '';
+        const teacherNameB = attendanceTeacherLookup[b.teacherId] || b.teacherName || b.teacherId || '';
         switch (sortField) {
             case 'id': valA = a.attendanceId || ''; valB = b.attendanceId || ''; break;
             case 'date':
                 valA = a.date || ''; valB = b.date || '';
                 if (valA === valB) {
-                    return ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) * dir;
+                    const pA = parseAttPeriod(a);
+                    const pB = parseAttPeriod(b);
+                    if ((pA === 0) !== (pB === 0)) return pA === 0 ? -1 : 1;
+                    if (pA !== pB) return (pA - pB) * dir;
+                    return String(teacherNameA).localeCompare(String(teacherNameB), undefined, { numeric: true, sensitivity: 'base' });
                 }
                 break;
             case 'teacher':
-                valA = attendanceTeacherLookup[a.teacherId] || a.teacherName || a.teacherId || '';
-                valB = attendanceTeacherLookup[b.teacherId] || b.teacherName || b.teacherId || '';
+                valA = teacherNameA;
+                valB = teacherNameB;
                 break;
             case 'class': valA = attendanceClassLookup[a.classId] || a.classId || ''; valB = attendanceClassLookup[b.classId] || b.classId || ''; break;
             case 'period':
-                return ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) * dir;
+                return (parseAttPeriod(a) - parseAttPeriod(b)) * dir;
             case 'subject': valA = a.subject || ''; valB = b.subject || ''; break;
             case 'materi': valA = a.materi || ''; valB = b.materi || ''; break;
             case 'status': valA = a.status || ''; valB = b.status || ''; break;
@@ -21202,7 +21287,11 @@ function sortTeacherAttendanceRecords(records, sortField, sortDirection) {
             default:
                 valA = a.date || ''; valB = b.date || '';
                 if (valA === valB) {
-                    return ((parseInt(a.period, 10) || 0) - (parseInt(b.period, 10) || 0)) * dir;
+                    const pA = parseAttPeriod(a);
+                    const pB = parseAttPeriod(b);
+                    if ((pA === 0) !== (pB === 0)) return pA === 0 ? -1 : 1;
+                    if (pA !== pB) return (pA - pB) * dir;
+                    return String(teacherNameA).localeCompare(String(teacherNameB), undefined, { numeric: true, sensitivity: 'base' });
                 }
         }
         return String(valA).localeCompare(String(valB), undefined, { numeric: true, sensitivity: 'base' }) * dir;
@@ -21256,6 +21345,7 @@ function renderTeacherAttendanceTbody() {
     const totalVisibleColCount = visibleCols.length;
 
     renderTeacherActiveFilterChips();
+    syncTeacherDailyQuickFilterBtn();
 
     const total = sorted.length;
     const pageSize = teacherAttendanceTableState.pageSize;
@@ -21382,7 +21472,8 @@ function renderTeacherAttendanceTbody() {
         }
 
         // Mobile Opsi 2: 3 compact columns matching mockup + expandable detail row
-        const teacherInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className + ' &bull; ' + escapeHtml(a.subject || '-');
+        const teacherInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className + ' &bull; ' + escapeHtml(a.subject || '-') +
+            (isDailyRow ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1×)</span>' : '');
         cells.push(renderMobileAttendanceSummaryCells('teacher', idx, teacherName, teacherInfoSummary, statusBadge, 'Buka detail presensi guru'));
 
         const teacherDetailItems = [
@@ -21410,6 +21501,35 @@ function goToTeacherAttendancePage(page) {
     renderTeacherAttendanceTbody();
     const tableWrapper = document.querySelector('#teacherAttendanceContent .attendance-table-wrapper');
     if (tableWrapper) tableWrapper.scrollTop = 0;
+}
+
+function syncTeacherDailyQuickFilterBtn() {
+    const btn = document.getElementById('teacherDailyQuickFilterBtn');
+    if (!btn) return;
+    const periodEl = document.getElementById('teacherAttendancePeriodFilter');
+    const isActive = Boolean(periodEl && String(periodEl.value || '').trim() === '0');
+    const dailyCount = Array.isArray(teacherAttendanceMasterList)
+        ? teacherAttendanceMasterList.filter(function(a) { return Number(a.period) === 0; }).length
+        : 0;
+    if (dailyCount === 0 && !isActive) {
+        btn.style.display = 'none';
+        btn.classList.remove('is-active');
+        btn.textContent = '';
+        return;
+    }
+    btn.style.display = 'inline-flex';
+    btn.classList.toggle('is-active', isActive);
+    btn.textContent = isActive
+        ? ('✓ Khusus Kegiatan (1×) (' + dailyCount + ') ×')
+        : ('Kegiatan (1×): ' + dailyCount + ' data');
+}
+
+function toggleTeacherDailyQuickFilter() {
+    const periodEl = document.getElementById('teacherAttendancePeriodFilter');
+    if (!periodEl) return;
+    const isActive = String(periodEl.value || '').trim() === '0';
+    periodEl.value = isActive ? '' : '0';
+    loadTeacherAttendance();
 }
 
 function renderTeacherActiveFilterChips() {
@@ -21476,7 +21596,7 @@ function renderTeacherActiveFilterChips() {
     if (periodVal) {
         chips.push({
             id: 'period',
-            label: 'Jam: <strong>Ke-' + periodVal + '</strong>',
+            label: periodVal === '0' ? 'Mode: <strong>Kegiatan (1×)</strong>' : ('Jam: <strong>Ke-' + escapeHtml(periodVal) + '</strong>'),
             clear: function() {
                 const el = document.getElementById('teacherAttendancePeriodFilter');
                 if (el) el.value = '';
@@ -21651,6 +21771,19 @@ function initTeacherAttendanceModule() {
         if (resetBtn) resetBtn.addEventListener('click', resetAllTeacherAttendanceFilters);
 
         const periodFilter = document.getElementById('teacherAttendancePeriodFilter'); if (periodFilter) periodFilter.addEventListener('change', function(){ loadTeacherAttendance(); });
+        document.querySelectorAll('input[name="ta_period_cb"]').forEach(function(cb) {
+            if (cb.dataset.dailyExclusiveBound) return;
+            cb.dataset.dailyExclusiveBound = '1';
+            cb.addEventListener('change', function() {
+                if (!this.checked) return;
+                const isZero = (this.value === '0');
+                document.querySelectorAll('input[name="ta_period_cb"]').forEach(function(other) {
+                    if (other !== cb && (isZero ? other.value !== '0' : other.value === '0')) {
+                        other.checked = false;
+                    }
+                });
+            });
+        });
         const classFilter = document.getElementById('teacherAttendanceClassFilter'); if (classFilter) classFilter.addEventListener('change', function(){ loadTeacherAttendance(); });
         const subjectFilter = document.getElementById('teacherAttendanceSubjectFilter'); if (subjectFilter) subjectFilter.addEventListener('change', function(){ loadTeacherAttendance(); });
 
@@ -21883,6 +22016,10 @@ function toggleAllTaModalPeriods(selectAll) {
     const hasKbmChoices = cbs.some(function(cb) { return !cb.disabled && cb.dataset.nonKbm !== '1'; });
     cbs.forEach(function(cb) {
         if (cb.disabled) return;
+        if (cb.value === '0') {
+            cb.checked = false;
+            return;
+        }
         if (selectAll && hasKbmChoices && cb.dataset.nonKbm === '1') {
             cb.checked = false;
         } else {
@@ -22139,7 +22276,7 @@ function openTeacherAttendanceModal(mode, attendanceId) {
 
         const pField = document.getElementById('ta_period');
         if (pField) {
-            pField.value = String(a.period || '');
+            pField.value = (a.period !== undefined && a.period !== null && String(a.period).trim() !== '') ? String(parseInt(a.period, 10)) : '';
             if (window.simataNonKbmHelper && a.date) {
                 window.simataNonKbmHelper.ensureDate(a.date).then(function() {
                     if (window.simataNonKbmHelper) {
@@ -22243,7 +22380,6 @@ function saveTeacherAttendanceFromModal() {
     if (!isCreate && !id) { alert('Data ID presensi tidak valid.'); return; }
     if (!teacherId) { alert('Nama Guru wajib dipilih.'); return; }
     if (!date) { alert('Tanggal Presensi wajib diisi.'); return; }
-    if (!classId) { alert('Kelas yang Diajar wajib dipilih.'); return; }
     if (!status) { alert('Status Kehadiran wajib dipilih.'); return; }
     if (!subject) { alert('Mata Pelajaran wajib diisi.'); return; }
     if (status === 'Hadir' && !materi) { alert('Materi Pembelajaran wajib diisi untuk status Hadir.'); return; }
@@ -22252,27 +22388,37 @@ function saveTeacherAttendanceFromModal() {
     const targetDateNorm = (typeof normalizeDateValue === 'function' ? normalizeDateValue(date) : '') || date;
 
     if (isCreate) {
-        const checkedPeriods = Array.from(document.querySelectorAll('input[name="ta_period_cb"]:checked, .ta-period-checkbox:checked'))
-            .map(function(cb) { return parseInt(cb.value, 10); })
-            .filter(function(n) { return !isNaN(n) && n >= 1 && n <= 10; });
+        const checkedPeriods = Array.from(new Set(
+            Array.from(document.querySelectorAll('input[name="ta_period_cb"]:checked, .ta-period-checkbox:checked'))
+                .map(function(cb) { return parseInt(cb.value, 10); })
+                .filter(function(n) { return !isNaN(n) && n >= 0 && n <= 10; })
+        )).sort(function(a, b) { return a - b; });
 
         if (checkedPeriods.length === 0) {
             alert('Pilih minimal 1 Jam ke- terlebih dahulu.');
             return;
         }
+        if (checkedPeriods.includes(0) && checkedPeriods.length > 1) {
+            alert('Mode Kegiatan (1×) tidak dapat digabung dengan Jam ke-1 s.d. 10.');
+            return;
+        }
+
+        const isDailyTarget = checkedPeriods.includes(0);
+        if (!classId && !isDailyTarget) { alert('Kelas yang Diajar wajib dipilih.'); return; }
 
         const cachedDup = (Array.isArray(teacherAttendanceMasterList) ? teacherAttendanceMasterList : []).find(function(a) {
             const aDate = (typeof normalizeDateValue === 'function' ? normalizeDateValue(a.date) : '') || a.date;
             return aDate === targetDateNorm &&
                 checkedPeriods.includes(Number(a.period)) &&
-                (a.teacherId === teacherId || a.classId === classId);
+                (a.teacherId === teacherId || (classId && !isDailyTarget && a.classId === classId));
         });
         if (cachedDup) {
             const classLabel = (attendanceClassLookup && attendanceClassLookup[classId]) || cachedDup.className || classId;
             const teacherLabel = (attendanceTeacherLookup && attendanceTeacherLookup[cachedDup.teacherId]) || cachedDup.teacherName || cachedDup.teacherId;
+            const periodLabel = formatAttendancePeriod(cachedDup.period);
             const conflictMsg = (cachedDup.teacherId === teacherId)
-                ? ('Data ganda diblokir: Presensi guru ' + teacherLabel + ' pada tanggal ' + targetDateNorm + ' untuk Jam ke-' + cachedDup.period + ' sudah tercatat.')
-                : ('Data ganda diblokir: Presensi pada kelas ' + classLabel + ' tanggal ' + targetDateNorm + ' untuk Jam ke-' + cachedDup.period + ' sudah terisi oleh ' + teacherLabel + '.');
+                ? ('Data ganda diblokir: Presensi guru ' + teacherLabel + ' pada tanggal ' + targetDateNorm + ' untuk ' + periodLabel + ' sudah tercatat.')
+                : ('Data ganda diblokir: Presensi pada kelas ' + classLabel + ' tanggal ' + targetDateNorm + ' untuk ' + periodLabel + ' sudah terisi oleh ' + teacherLabel + '.');
             if (typeof showToast === 'function') showToast('warning', 'Data Ganda Diblokir', conflictMsg);
             alert(conflictMsg);
             return;
@@ -22324,23 +22470,26 @@ function saveTeacherAttendanceFromModal() {
         return;
     }
 
-    if (!period) { alert('Jam ke- wajib dipilih.'); return; }
+    if (period === '') { alert('Jam ke- wajib dipilih.'); return; }
     const targetPeriod = parseInt(period, 10);
+    const isDailyTarget = (targetPeriod === 0);
+    if (!classId && !isDailyTarget) { alert('Kelas yang Diajar wajib dipilih.'); return; }
 
     const cachedConflict = (Array.isArray(teacherAttendanceMasterList) ? teacherAttendanceMasterList : []).find(function(a) {
         const aDate = (typeof normalizeDateValue === 'function' ? normalizeDateValue(a.date) : '') || a.date;
         return a.attendanceId !== id &&
             aDate === targetDateNorm &&
             Number(a.period) === targetPeriod &&
-            (a.teacherId === teacherId || a.classId === classId);
+            (a.teacherId === teacherId || (classId && !isDailyTarget && a.classId === classId));
     });
 
     if (cachedConflict) {
         const classLabel = (attendanceClassLookup && attendanceClassLookup[classId]) || cachedConflict.className || classId;
         const teacherLabel = (attendanceTeacherLookup && attendanceTeacherLookup[cachedConflict.teacherId]) || cachedConflict.teacherName || cachedConflict.teacherId;
+        const periodLabel = formatAttendancePeriod(targetPeriod);
         const conflictMsg = (cachedConflict.teacherId === teacherId)
-            ? ('Data ganda diblokir: Presensi guru ' + teacherLabel + ' pada tanggal ' + targetDateNorm + ' untuk Jam ke-' + targetPeriod + ' sudah tercatat.')
-            : ('Data ganda diblokir: Presensi pada kelas ' + classLabel + ' tanggal ' + targetDateNorm + ' untuk Jam ke-' + targetPeriod + ' sudah terisi oleh ' + teacherLabel + (cachedConflict.subject ? ' (' + cachedConflict.subject + ')' : '') + '.');
+            ? ('Data ganda diblokir: Presensi guru ' + teacherLabel + ' pada tanggal ' + targetDateNorm + ' untuk ' + periodLabel + ' sudah tercatat.')
+            : ('Data ganda diblokir: Presensi pada kelas ' + classLabel + ' tanggal ' + targetDateNorm + ' untuk ' + periodLabel + ' sudah terisi oleh ' + teacherLabel + (cachedConflict.subject ? ' (' + cachedConflict.subject + ')' : '') + '.');
         if (typeof showToast === 'function') {
             showToast('warning', 'Data Ganda Diblokir', conflictMsg);
         }
@@ -25524,6 +25673,10 @@ function toggleAllStudentPeriods(selectAll) {
     const hasKbmChoices = cbs.some(function(cb) { return !cb.disabled && cb.dataset.nonKbm !== '1'; });
     cbs.forEach(function(cb) {
         if (cb.disabled) return;
+        if (cb.value === '0') {
+            cb.checked = false;
+            return;
+        }
         if (selectAll && hasKbmChoices && cb.dataset.nonKbm === '1') {
             cb.checked = false;
         } else {
