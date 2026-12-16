@@ -67,9 +67,24 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESTASI-008` — Perapihan Card Unggah Sertifikat / Piagam Prestasi
+- **Tanggal**: 2026-12-16
+- **Tag Cache Aset**: `?v=smt022` (`achievements.css`, `achievements-module.js`)
+- **Ringkasan**:
+  - Merapikan card **Unggah Sertifikat / Piagam** di modal form Prestasi (`#achFormModal`) dengan mengganti input file native berbingkai ganda menjadi dropzone/card standar SIMATA: ikon unggah di kiri, nama berkas & ukuran/petunjuk di tengah (`#achFormCertFileName`, `#achFormCertInfo`), serta tombol `Pilih Berkas` / `Ganti Berkas` (`#achFormPickCertBtn`) dan `Hapus Berkas` di kanan ([dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html), [achievements.css](file:///d:/PROJECT/SIMATA/public/css/achievements.css), [achievements-module.js](file:///d:/PROJECT/SIMATA/public/js/achievements-module.js)).
+- **File Terkait**:
+  - `public/dashboard.html`
+  - `public/css/achievements.css`
+  - `public/js/achievements-module.js`
+  - `backend/tests/test_smt_prestasi_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-KALENDER-004` — Opsi Kategori "Lainnya" & Input Kategori Kustom pada Kalender Akademik
 - **Tanggal**: 2026-12-16
 - **Tag Cache Aset**: `?v=smt021` (`calendar.css`, `calendar-module.js`)
+- **Commit**: `a685398`
 - **Migrasi Database**: `backend/migrations/018_academic_calendar_custom_category.sql` (`custom_category VARCHAR(60)` & constraint `LAINNYA`)
 - **Ringkasan**:
   - Menambahkan opsi `Lainnya (Isi Sendiri)` (`LAINNYA`) di dropdown kategori `#calFormCategorySelect` disertai input dinamis `#calFormCustomCategoryInput` (wajib diisi ketika `LAINNYA` dipilih) di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html) dan [calendar-module.js](file:///d:/PROJECT/SIMATA/public/js/calendar-module.js).

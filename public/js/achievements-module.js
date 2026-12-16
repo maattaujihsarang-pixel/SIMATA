@@ -683,8 +683,6 @@
     const fDesc = document.getElementById('achFormDescription');
     const fYr = document.getElementById('achFormYear');
     const fFile = document.getElementById('achFormCertFile');
-    const certInfo = document.getElementById('achFormCertInfo');
-    const rmCertBtn = document.getElementById('achFormRemoveCertBtn');
 
     if (fFile) fFile.value = '';
     if (editItem) {
@@ -697,12 +695,13 @@
       if (fCoach) fCoach.value = editItem.coach_teacher_id || '';
       if (fDesc) fDesc.value = editItem.description || '';
       if (fYr) fYr.value = editItem.academic_year_id || '2026/2027';
-      if (certInfo) {
-        certInfo.textContent = editItem.has_certificate
-          ? `Berkas tersimpan: ${editItem.certificate_original_name || 'Sertifikat'}`
-          : 'Belum ada berkas sertifikat (opsional, JPG/PNG/PDF maks 5 MB)';
-      }
-      if (rmCertBtn) rmCertBtn.style.display = editItem.has_certificate ? 'inline-flex' : 'none';
+      syncCertUploadUi({
+        fileName: editItem.has_certificate ? (editItem.certificate_original_name || 'Sertifikat tersimpan') : 'Belum ada berkas dipilih',
+        hintText: editItem.has_certificate
+          ? 'Berkas tersimpan. Klik "Ganti Berkas" untuk memperbarui.'
+          : 'Opsional: JPG, PNG, atau PDF (maks. 5 MB)',
+        hasFile: Boolean(editItem.has_certificate)
+      });
     } else {
       if (fTitle) fTitle.value = '';
       if (fCat) fCat.value = 'AKADEMIK';
@@ -712,11 +711,35 @@
       if (fDate) fDate.value = getWibToday();
       if (fCoach) fCoach.value = '';
       if (fDesc) fDesc.value = '';
-      if (certInfo) certInfo.textContent = 'Opsional: Unggah foto piagam / scan sertifikat PDF (maks. 5 MB)';
-      if (rmCertBtn) rmCertBtn.style.display = 'none';
+      syncCertUploadUi({
+        fileName: 'Belum ada berkas dipilih',
+        hintText: 'Opsional: JPG, PNG, atau PDF (maks. 5 MB)',
+        hasFile: false
+      });
     }
 
     modal.style.display = 'flex';
+  }
+
+  function formatCertFileSize(bytes) {
+    const num = Number(bytes || 0);
+    if (!Number.isFinite(num) || num <= 0) return '';
+    if (num >= 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+    return `${Math.max(1, Math.round(num / 1024))} KB`;
+  }
+
+  function syncCertUploadUi({ fileName, hintText, hasFile }) {
+    const box = document.getElementById('achFormFileBox');
+    const nameEl = document.getElementById('achFormCertFileName');
+    const infoEl = document.getElementById('achFormCertInfo');
+    const pickBtn = document.getElementById('achFormPickCertBtn');
+    const rmBtn = document.getElementById('achFormRemoveCertBtn');
+
+    if (box) box.classList.toggle('is-has-file', Boolean(hasFile));
+    if (nameEl) nameEl.textContent = fileName || 'Belum ada berkas dipilih';
+    if (infoEl) infoEl.textContent = hintText || 'Opsional: JPG, PNG, atau PDF (maks. 5 MB)';
+    if (pickBtn) pickBtn.textContent = hasFile ? 'Ganti Berkas' : 'Pilih Berkas';
+    if (rmBtn) rmBtn.style.display = hasFile ? 'inline-flex' : 'none';
   }
 
   function closeFormModal() {
@@ -1209,13 +1232,34 @@
       formCls.addEventListener('change', () => renderFormStudentOptions(formCls.value, ''));
     }
 
+    const fFileInput = document.getElementById('achFormCertFile');
+    if (fFileInput) {
+      fFileInput.addEventListener('change', () => {
+        const picked = fFileInput.files && fFileInput.files[0];
+        if (picked) {
+          state.removeCertFlag = false;
+          const sizeTxt = formatCertFileSize(picked.size);
+          syncCertUploadUi({
+            fileName: picked.name,
+            hintText: `${sizeTxt ? `${sizeTxt} • ` : ''}Siap diunggah saat disimpan`,
+            hasFile: true
+          });
+        }
+      });
+    }
+
     const rmCertBtn = document.getElementById('achFormRemoveCertBtn');
     if (rmCertBtn) {
       rmCertBtn.addEventListener('click', () => {
-        state.removeCertFlag = true;
-        const info = document.getElementById('achFormCertInfo');
-        if (info) info.textContent = 'Sertifikat lama akan dihapus saat disimpan.';
-        rmCertBtn.style.display = 'none';
+        if (fFileInput) fFileInput.value = '';
+        state.removeCertFlag = Boolean(state.editingId);
+        syncCertUploadUi({
+          fileName: 'Belum ada berkas dipilih',
+          hintText: state.editingId
+            ? 'Sertifikat lama akan dihapus saat disimpan.'
+            : 'Opsional: JPG, PNG, atau PDF (maks. 5 MB)',
+          hasFile: false
+        });
       });
     }
 
