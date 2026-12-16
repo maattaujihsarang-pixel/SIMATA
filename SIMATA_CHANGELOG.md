@@ -67,9 +67,26 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-012` — Kembalikan Kontrol Dialog Cetak Chrome & Kompresi 1 Halaman Leger Sekelas
+- **Tanggal**: 2026-12-16
+- **Tag Cache Aset**: `?v=smt024` (`grades.css`, `print-helper.js`, `grades-module.js`)
+- **Ringkasan**:
+  - Menghapus penguncian `@page { size: ... }` dari `getPageCss()` ([print-helper.js](file:///d:/PROJECT/SIMATA/public/js/print-helper.js)) dan `triggerPrintSheet()` ([grades-module.js](file:///d:/PROJECT/SIMATA/public/js/grades-module.js)) serta menghapus modal `#grdLegerPrintPaperModal` di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html) agar kontrol bawaan dialog cetak Chrome (**Tata letak / Orientasi**, **Ukuran kertas**, **Skala**, dan **Margin**) kembali tampil utuh dan fleksibel.
+  - Merapatkan tipografi & padding cetakan `.grd-print-leger` (`font-size: 6.8pt`, padding `1.8px 2px`, baris meta sejajar, tinggi ruang tanda tangan `38px`) di [grades.css](file:///d:/PROJECT/SIMATA/public/css/grades.css) agar seluruh 23+ mata pelajaran beserta tanda tangan Wali Kelas & Kepala Madrasah muat rapi dalam 1 halaman Lanskap.
+- **File Terkait**:
+  - `public/js/print-helper.js`
+  - `public/js/grades-module.js`
+  - `public/css/grades.css`
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_nilai_009_audit.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-NILAI-011` — Pilihan Ukuran Kertas F4 / Folio (`330 × 215 mm`) pada Cetak Leger Sekelas
 - **Tanggal**: 2026-12-16
 - **Tag Cache Aset**: `?v=smt023` (`grades.css`, `print-helper.js`, `grades-module.js`)
+- **Commit**: `cc606d3`
 - **Ringkasan**:
   - Menambahkan modal pemilihan ukuran kertas `#grdLegerPrintPaperModal` sebelum dialog cetak browser saat mencetak Daftar Nilai / Leger sekelas (`#grdTopPrintLegerBtn` / `#grdPrintLegerMatrixBtn`) di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html) dan [grades-module.js](file:///d:/PROJECT/SIMATA/public/js/grades-module.js), dengan pilihan default **F4 / Folio Lanskap (`330 × 215 mm`)** dan opsi **A4 Lanskap (`297 × 210 mm`)**.
   - Memperbarui `getPageCss()` di [print-helper.js](file:///d:/PROJECT/SIMATA/public/js/print-helper.js) untuk mendukung parameter `paperSizeOverride` (`F4` -> `330mm 215mm` landscape / `215mm 330mm` portrait) dan menambahkan styling kepadatan khusus `.grd-print-leger.is-f4-paper` di [grades.css](file:///d:/PROJECT/SIMATA/public/css/grades.css) agar 23+ mapel beserta tanda tangan Wali Kelas & Kepala Madrasah muat utuh dalam 1 halaman.

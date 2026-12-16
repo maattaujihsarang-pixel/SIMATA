@@ -677,18 +677,12 @@
     '</div>';
   }
 
-  function getPageCss(orientation, cfgOverride, explicitOverride, paperSizeOverride) {
+  function getPageCss(orientation, cfgOverride, explicitOverride) {
     const cfg = getMergedSettings(cfgOverride);
     const margin = Number.isFinite(Number(cfg.margin_mm)) ? Number(cfg.margin_mm) : 10;
     const exp = (explicitOverride === 'landscape' || explicitOverride === 'portrait')
       ? explicitOverride
       : '';
-    const orient = exp || ((orientation === 'landscape' || orientation === 'portrait') ? orientation : '');
-    const paperSize = String(paperSizeOverride || cfg.default_paper_size || 'A4').toUpperCase();
-    if (paperSize === 'F4') {
-      const f4Size = orient === 'portrait' ? '215mm 330mm' : '330mm 215mm';
-      return '@page { size: ' + f4Size + '; margin: ' + margin + 'mm; }';
-    }
     if (!exp) {
       return '@page { margin: ' + margin + 'mm; }';
     }
