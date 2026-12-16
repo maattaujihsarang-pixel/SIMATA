@@ -67,9 +67,27 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-011` — Pilihan Ukuran Kertas F4 / Folio (`330 × 215 mm`) pada Cetak Leger Sekelas
+- **Tanggal**: 2026-12-16
+- **Tag Cache Aset**: `?v=smt023` (`grades.css`, `print-helper.js`, `grades-module.js`)
+- **Ringkasan**:
+  - Menambahkan modal pemilihan ukuran kertas `#grdLegerPrintPaperModal` sebelum dialog cetak browser saat mencetak Daftar Nilai / Leger sekelas (`#grdTopPrintLegerBtn` / `#grdPrintLegerMatrixBtn`) di [dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html) dan [grades-module.js](file:///d:/PROJECT/SIMATA/public/js/grades-module.js), dengan pilihan default **F4 / Folio Lanskap (`330 × 215 mm`)** dan opsi **A4 Lanskap (`297 × 210 mm`)**.
+  - Memperbarui `getPageCss()` di [print-helper.js](file:///d:/PROJECT/SIMATA/public/js/print-helper.js) untuk mendukung parameter `paperSizeOverride` (`F4` -> `330mm 215mm` landscape / `215mm 330mm` portrait) dan menambahkan styling kepadatan khusus `.grd-print-leger.is-f4-paper` di [grades.css](file:///d:/PROJECT/SIMATA/public/css/grades.css) agar 23+ mapel beserta tanda tangan Wali Kelas & Kepala Madrasah muat utuh dalam 1 halaman.
+- **File Terkait**:
+  - `public/js/print-helper.js`
+  - `public/js/grades-module.js`
+  - `public/css/grades.css`
+  - `public/dashboard.html`
+  - `backend/tests/test_smt_nilai_009_audit.js`
+  - `backend/tests/test_smt_kalender_001.js`
+  - `SIMATA_CHANGELOG.md`
+
+---
+
 ### `SMT-PRESTASI-008` — Perapihan Card Unggah Sertifikat / Piagam Prestasi
 - **Tanggal**: 2026-12-16
 - **Tag Cache Aset**: `?v=smt022` (`achievements.css`, `achievements-module.js`)
+- **Commit**: `3383cb8`
 - **Ringkasan**:
   - Merapikan card **Unggah Sertifikat / Piagam** di modal form Prestasi (`#achFormModal`) dengan mengganti input file native berbingkai ganda menjadi dropzone/card standar SIMATA: ikon unggah di kiri, nama berkas & ukuran/petunjuk di tengah (`#achFormCertFileName`, `#achFormCertInfo`), serta tombol `Pilih Berkas` / `Ganti Berkas` (`#achFormPickCertBtn`) dan `Hapus Berkas` di kanan ([dashboard.html](file:///d:/PROJECT/SIMATA/public/dashboard.html), [achievements.css](file:///d:/PROJECT/SIMATA/public/css/achievements.css), [achievements-module.js](file:///d:/PROJECT/SIMATA/public/js/achievements-module.js)).
 - **File Terkait**:

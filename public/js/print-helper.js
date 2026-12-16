@@ -677,19 +677,22 @@
     '</div>';
   }
 
-  function getPageCss(orientation, cfgOverride, explicitOverride) {
+  function getPageCss(orientation, cfgOverride, explicitOverride, paperSizeOverride) {
     const cfg = getMergedSettings(cfgOverride);
     const margin = Number.isFinite(Number(cfg.margin_mm)) ? Number(cfg.margin_mm) : 10;
     const exp = (explicitOverride === 'landscape' || explicitOverride === 'portrait')
       ? explicitOverride
       : '';
+    const orient = exp || ((orientation === 'landscape' || orientation === 'portrait') ? orientation : '');
+    const paperSize = String(paperSizeOverride || cfg.default_paper_size || 'A4').toUpperCase();
+    if (paperSize === 'F4') {
+      const f4Size = orient === 'portrait' ? '215mm 330mm' : '330mm 215mm';
+      return '@page { size: ' + f4Size + '; margin: ' + margin + 'mm; }';
+    }
     if (!exp) {
       return '@page { margin: ' + margin + 'mm; }';
     }
-    const sizeExpr = cfg.default_paper_size === 'F4'
-      ? (exp === 'landscape' ? '330mm 215mm' : '215mm 330mm')
-      : ('A4 ' + exp);
-    return '@page { size: ' + sizeExpr + '; margin: ' + margin + 'mm; }';
+    return '@page { size: A4 ' + exp + '; margin: ' + margin + 'mm; }';
   }
 
   async function exportFormattedExcel(opts) {

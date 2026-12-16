@@ -3980,7 +3980,7 @@
     }).join('');
   }
 
-  function triggerPrintSheet(htmlContent, pageOrientation) {
+  function triggerPrintSheet(htmlContent, pageOrientation, paperSize) {
     let sheet = document.getElementById('gradesPrintSheet');
     if (!sheet) {
       sheet = document.createElement('div');
@@ -3994,11 +3994,22 @@
       document.head.appendChild(pageStyle);
     }
     const prt = window.SimataPrint;
-    const pageRule = (prt && typeof prt.getPageCss === 'function')
-      ? prt.getPageCss(pageOrientation)
-      : (pageOrientation === 'landscape'
-        ? '@page { size: landscape; margin: 8mm; }'
-        : '@page { size: portrait; margin: 10mm; }');
+    let pageRule = '';
+    if (paperSize === 'F4') {
+      pageRule = (prt && typeof prt.getPageCss === 'function')
+        ? prt.getPageCss(pageOrientation, { margin_mm: 6 }, pageOrientation, 'F4')
+        : '@page { size: 330mm 215mm; margin: 6mm; }';
+    } else if (paperSize === 'A4') {
+      pageRule = (prt && typeof prt.getPageCss === 'function')
+        ? prt.getPageCss(pageOrientation, { margin_mm: 7 }, pageOrientation, 'A4')
+        : '@page { size: A4 landscape; margin: 7mm; }';
+    } else {
+      pageRule = (prt && typeof prt.getPageCss === 'function')
+        ? prt.getPageCss(pageOrientation)
+        : (pageOrientation === 'landscape'
+          ? '@page { size: landscape; margin: 8mm; }'
+          : '@page { size: portrait; margin: 10mm; }');
+    }
     const sharedPrintCss = (prt && typeof prt.getSharedPrintCss === 'function')
       ? prt.getSharedPrintCss()
       : '';
@@ -4019,10 +4030,25 @@
     }, 80);
   }
 
+  function openLegerPrintPaperModal() {
+    const modal = document.getElementById('grdLegerPrintPaperModal');
+    if (!modal) {
+      printMadrasahLegerMatrix('F4');
+      return;
+    }
+    modal.style.display = 'flex';
+  }
+
+  function closeLegerPrintPaperModal() {
+    const modal = document.getElementById('grdLegerPrintPaperModal');
+    if (modal) modal.style.display = 'none';
+  }
+
   // Official Madrasah Excel Matrix Print (matches attached Excel layout 100%)
-  function printMadrasahLegerMatrix() {
+  function printMadrasahLegerMatrix(paperSize) {
     const ov = state.overview;
     if (!ov || !ov.selected_class) return;
+    const chosenSize = (String(paperSize || 'F4').toUpperCase() === 'A4') ? 'A4' : 'F4';
 
     const prt = window.SimataPrint;
     const cls = ov.selected_class;
@@ -4071,7 +4097,7 @@
       : '';
 
     const html =
-      '<div class="grd-print-leger">' +
+      '<div class="grd-print-leger' + (chosenSize === 'F4' ? ' is-f4-paper' : '') + '">' +
         kopHtml +
         '<div class="grd-print-leger-meta">' +
           '<div>Kelas : ' + esc(romanClassLevel(cls)) + '</div>' +
@@ -4124,7 +4150,7 @@
         footerHtml +
       '</div>';
 
-    triggerPrintSheet(html, 'landscape');
+    triggerPrintSheet(html, 'landscape', chosenSize);
   }
 
   function printStudentKhsSheet() {
@@ -4495,7 +4521,20 @@
 
       const prtLegerBtn = e.target.closest('#grdPrintLegerMatrixBtn, #grdTopPrintLegerBtn');
       if (prtLegerBtn) {
-        printMadrasahLegerMatrix();
+        openLegerPrintPaperModal();
+        return;
+      }
+
+      if (e.target.closest('#grdLegerPrintCloseBtn') || e.target.closest('#grdLegerPrintCancelBtn') || e.target.id === 'grdLegerPrintPaperModal') {
+        closeLegerPrintPaperModal();
+        return;
+      }
+
+      if (e.target.closest('#grdLegerPrintConfirmBtn')) {
+        const checked = document.querySelector('input[name="grdLegerPaperSize"]:checked');
+        const sizeVal = checked ? checked.value : 'F4';
+        closeLegerPrintPaperModal();
+        printMadrasahLegerMatrix(sizeVal);
         return;
       }
 

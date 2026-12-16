@@ -816,7 +816,7 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=smt016">
+  <link rel="stylesheet" href="/css/grades.css?v=smt023">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt021">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
@@ -830,9 +830,9 @@ html, body {
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="/js/simata-client.js?v=smt018"></script>
-  <script src="/js/print-helper.js?v=bug74w"></script>
+  <script src="/js/print-helper.js?v=smt023"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt018"></script>
+  <script src="/js/grades-module.js?v=smt023"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
   <script src="/js/calendar-module.js?v=smt021"></script>
 </head>
@@ -4104,6 +4104,46 @@ html, body {
               </div>
             </form>
           </dialog>
+
+          <!-- MODAL PILIH UKURAN KERTAS CETAK LEGER NILAI (SMT-NILAI-011) -->
+          <div id="grdLegerPrintPaperModal" class="student-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);align-items:center;justify-content:center;z-index:10055;" role="dialog" aria-modal="true" aria-labelledby="grdLegerPrintModalTitle">
+            <div class="student-modal-card" style="max-width:480px;">
+              <div class="student-modal-header">
+                <h3 id="grdLegerPrintModalTitle" class="student-modal-title">Pilih Ukuran Kertas Cetak</h3>
+                <button type="button" id="grdLegerPrintCloseBtn" class="student-modal-close-btn" aria-label="Tutup">&times;</button>
+              </div>
+              <div class="student-modal-body">
+                <div class="grd-paper-opt-list" role="radiogroup" aria-label="Ukuran Kertas Cetak Daftar Nilai">
+                  <label class="grd-paper-opt-card">
+                    <input type="radio" name="grdLegerPaperSize" value="F4" checked />
+                    <div class="grd-paper-opt-body">
+                      <div class="grd-paper-opt-head">
+                        <strong>F4 / Folio Lanskap (330 &times; 215 mm)</strong>
+                        <span class="grd-paper-rec-pill">Direkomendasikan</span>
+                      </div>
+                      <div class="grd-paper-opt-desc">Lebar ekstra 33 mm &mdash; seluruh mapel, Rangking, &amp; tanda tangan muat utuh 1 halaman.</div>
+                    </div>
+                  </label>
+                  <label class="grd-paper-opt-card">
+                    <input type="radio" name="grdLegerPaperSize" value="A4" />
+                    <div class="grd-paper-opt-body">
+                      <div class="grd-paper-opt-head">
+                        <strong>A4 Lanskap (297 &times; 210 mm)</strong>
+                      </div>
+                      <div class="grd-paper-opt-desc">Ukuran standar A4 (dapat disesuaikan di dialog cetak browser).</div>
+                    </div>
+                  </label>
+                </div>
+                <p style="margin:12px 0 0;font-size:12px;color:#64748b;line-height:1.45;">
+                  Saat memilih <strong>F4 / Folio</strong>, kanvas PDF/cetak browser otomatis terkunci ke ukuran presisi <strong>330 &times; 215 mm</strong> meskipun daftar dropdown bawaan Chrome tidak menampilkan F4.
+                </p>
+              </div>
+              <div class="student-modal-footer">
+                <button type="button" id="grdLegerPrintCancelBtn" class="login-button student-btn-cancel">Batal</button>
+                <button type="button" id="grdLegerPrintConfirmBtn" class="login-button student-btn-save">Cetak Sekarang</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- ACHIEVEMENTS CONTENT (Pusat Prestasi Siswa - SMT-PRESTASI-001) -->

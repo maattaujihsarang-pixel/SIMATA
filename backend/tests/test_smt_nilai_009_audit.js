@@ -56,9 +56,10 @@ function reqJson(server, method, urlPath, body, headers = {}) {
 
   // 1. Static assertions
   assert.ok(migSql.includes('CREATE TABLE IF NOT EXISTS grade_audit_logs'), 'Missing migration 016 table');
-  assert.ok(dashHtml.includes('/css/grades.css?v=smt016'), 'dashboard.html must reference grades.css?v=smt016');
+  assert.ok(/\/css\/grades\.css\?v=smt0\d+/.test(dashHtml), 'dashboard.html must reference versioned grades.css');
   assert.ok(/\/js\/grades-module\.js\?v=smt0\d+/.test(dashHtml), 'dashboard.html must reference versioned grades-module.js');
   assert.ok(/\/js\/simata-client\.js\?v=smt0\d+/.test(dashHtml), 'dashboard.html must reference versioned simata-client.js');
+  assert.ok(dashHtml.includes('id="grdLegerPrintPaperModal"') && gradesJs.includes('330mm 215mm') && gradesCss.includes('is-f4-paper'), 'Missing F4 (330x215mm) paper size selection & Leger CSS');
   assert.ok(dashHtml.includes('id="grdEditReasonModal"'), 'dashboard.html must contain #grdEditReasonModal');
   assert.ok(dashHtml.includes('id="grdOpenAuditLogBtn"'), 'dashboard.html must contain #grdOpenAuditLogBtn emblem button');
   assert.ok(dashHtml.includes('id="grdMobOpenAuditItem"'), 'dashboard.html must contain #grdMobOpenAuditItem mobile menu item');

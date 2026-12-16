@@ -86,7 +86,7 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   assert.ok(html.includes('/js/calendar-module.js?v=smt021'), 'Missing calendar-module.js?v=smt021');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
   assert.ok(html.includes('/js/simata-client.js?v=smt018'), 'Missing simata-client.js?v=smt018');
-  assert.ok(html.includes('/js/grades-module.js?v=smt018'), 'Missing grades-module.js?v=smt018');
+  assert.ok(/\/js\/grades-module\.js\?v=smt0\d+/.test(html), 'Missing versioned grades-module.js');
   assert.ok(html.includes('/css/style.css?v=smt018'), 'Missing style.css?v=smt018');
 
   // Revision assertions (SMT-KALENDER-002 & SMT-KALENDER-003): single-line pills & proportional layout
