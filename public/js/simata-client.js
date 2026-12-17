@@ -791,12 +791,19 @@
       if (filters.student_id || filters.studentId) params.append('student_id', filters.student_id || filters.studentId);
       if (filters.class_id || filters.classId) params.append('class_id', filters.class_id || filters.classId);
       if (filters.date || filters.attendance_date) params.append('date', normalizeCalendarDate(filters.date || filters.attendance_date));
+      if (filters.date_from || filters.dateFrom) params.append('date_from', normalizeCalendarDate(filters.date_from || filters.dateFrom));
+      if (filters.date_to || filters.dateTo) params.append('date_to', normalizeCalendarDate(filters.date_to || filters.dateTo));
       if (filters.period !== undefined && filters.period !== null && filters.period !== '') params.append('period', String(filters.period));
       if (filters.status) params.append('status', filters.status);
       if (filters.academic_year_id || filters.academicYear) params.append('academic_year_id', filters.academic_year_id || filters.academicYear);
-      const qs = params.toString();
-      const res = await apiFetch(`/attendance/students${qs ? '?' + qs : ''}`);
-      const list = (res.data || []).map((a) => {
+      if (filters.search) params.append('search', String(filters.search).trim());
+      if (filters.mode) params.append('mode', String(filters.mode).trim());
+      if (filters.page !== undefined && filters.page !== null && filters.page !== '') params.append('page', String(filters.page));
+      if (filters.limit !== undefined && filters.limit !== null && filters.limit !== '') params.append('limit', String(filters.limit));
+      if (filters.sort_field || filters.sortField) params.append('sort_field', filters.sort_field || filters.sortField);
+      if (filters.sort_dir || filters.sortDir) params.append('sort_dir', filters.sort_dir || filters.sortDir);
+
+      const normalizeStudentRecord = (a) => {
         const ay = a.academic_year || a.academic_year_id || '';
         const normDate = normalizeCalendarDate(a.attendance_date || a.date);
         return {
@@ -804,6 +811,7 @@
           attendanceId: a.attendance_id || a.attendanceId,
           studentId: a.student_id || a.studentId,
           studentName: a.student_name || a.name || a.student_id,
+          studentNis: a.student_nis || a.nis || '',
           classId: a.class_id || a.classId,
           className: a.class_name || a.class_id,
           academicYear: ay,
@@ -816,8 +824,46 @@
           note: a.note || '',
           timestamp: a.recorded_at || a.timestamp
         };
-      });
-      return { success: true, attendances: list, data: list };
+      };
+
+      const qs = params.toString();
+      const res = await apiFetch(`/attendance/students${qs ? '?' + qs : ''}`);
+
+      if (String(filters.mode || '').toLowerCase() === 'grouped') {
+        const groupedList = (res.data || []).map((g) => {
+          const ay = g.academic_year_id || g.academic_year || '';
+          const normDate = normalizeCalendarDate(g.attendance_date || g.date);
+          const normRecords = Array.isArray(g.records) ? g.records.map(normalizeStudentRecord) : [];
+          return {
+            ...g,
+            isGrouped: true,
+            date: normDate,
+            attendance_date: normDate,
+            studentId: g.student_id || g.studentId,
+            studentName: g.student_name || g.name || g.student_id,
+            studentNis: g.student_nis || g.nis || '',
+            classId: g.class_id || g.classId,
+            className: g.class_name || g.class_id,
+            academicYear: ay,
+            academic_year_id: ay,
+            isDailyMode: Boolean(g.is_daily_mode),
+            totalPeriods: Number(g.total_periods || normRecords.length || 0),
+            hadirCount: Number(g.hadir_count || 0),
+            izinCount: Number(g.izin_count || 0),
+            sakitCount: Number(g.sakit_count || 0),
+            alpaCount: Number(g.alpa_count || 0),
+            canonicalStatus: g.canonical_status || 'Alpa',
+            lastRecordedAt: g.last_recorded_at || g.first_recorded_at || '',
+            noteSummary: g.note_summary || '',
+            attendanceId: g.primary_attendance_id || (normRecords[0] ? normRecords[0].attendanceId : ''),
+            records: normRecords
+          };
+        });
+        return { success: true, attendances: groupedList, data: groupedList, pagination: res.pagination || null };
+      }
+
+      const list = (res.data || []).map(normalizeStudentRecord);
+      return { success: true, attendances: list, data: list, pagination: res.pagination || null };
     },
 
     // 26. StudentAttendance: getStudentAttendanceById
@@ -994,13 +1040,20 @@
       if (filters.teacher_id || filters.teacherId) params.append('teacher_id', filters.teacher_id || filters.teacherId);
       if (filters.class_id || filters.classId) params.append('class_id', filters.class_id || filters.classId);
       if (filters.date || filters.attendance_date) params.append('date', normalizeCalendarDate(filters.date || filters.attendance_date));
+      if (filters.date_from || filters.dateFrom) params.append('date_from', normalizeCalendarDate(filters.date_from || filters.dateFrom));
+      if (filters.date_to || filters.dateTo) params.append('date_to', normalizeCalendarDate(filters.date_to || filters.dateTo));
       if (filters.period !== undefined && filters.period !== null && filters.period !== '') params.append('period', String(filters.period));
       if (filters.status) params.append('status', filters.status);
       if (filters.subject) params.append('subject', filters.subject);
       if (filters.academic_year_id || filters.academicYear) params.append('academic_year_id', filters.academic_year_id || filters.academicYear);
-      const qs = params.toString();
-      const res = await apiFetch(`/attendance/teachers${qs ? '?' + qs : ''}`);
-      const list = (res.data || []).map((a) => {
+      if (filters.search) params.append('search', String(filters.search).trim());
+      if (filters.mode) params.append('mode', String(filters.mode).trim());
+      if (filters.page !== undefined && filters.page !== null && filters.page !== '') params.append('page', String(filters.page));
+      if (filters.limit !== undefined && filters.limit !== null && filters.limit !== '') params.append('limit', String(filters.limit));
+      if (filters.sort_field || filters.sortField) params.append('sort_field', filters.sort_field || filters.sortField);
+      if (filters.sort_dir || filters.sortDir) params.append('sort_dir', filters.sort_dir || filters.sortDir);
+
+      const normalizeTeacherRecord = (a) => {
         const ay = a.academic_year || a.academic_year_id || '';
         const normDate = normalizeCalendarDate(a.attendance_date || a.date);
         return {
@@ -1023,8 +1076,49 @@
           recordedAt: a.recorded_at || a.recordedAt,
           evidenceUrl: a.evidence_url || a.file_url || ''
         };
-      });
-      return { success: true, attendances: list, data: list };
+      };
+
+      const qs = params.toString();
+      const res = await apiFetch(`/attendance/teachers${qs ? '?' + qs : ''}`);
+
+      if (String(filters.mode || '').toLowerCase() === 'grouped') {
+        const groupedList = (res.data || []).map((g) => {
+          const ay = g.academic_year_id || g.academic_year || '';
+          const normDate = normalizeCalendarDate(g.attendance_date || g.date);
+          const normRecords = Array.isArray(g.records) ? g.records.map(normalizeTeacherRecord) : [];
+          return {
+            ...g,
+            isGrouped: true,
+            date: normDate,
+            attendance_date: normDate,
+            teacherId: g.teacher_id || g.teacherId,
+            teacherName: g.teacher_name || g.name || g.teacher_id,
+            classesSummary: g.classes_summary || '-',
+            subjectsSummary: g.subjects_summary || '-',
+            materiSummary: g.materi_summary || '-',
+            academicYear: ay,
+            academic_year_id: ay,
+            isDailyMode: Boolean(g.is_daily_mode),
+            totalPeriods: Number(g.total_periods || normRecords.length || 0),
+            hadirCount: Number(g.hadir_count || 0),
+            izinCount: Number(g.izin_count || 0),
+            sakitCount: Number(g.sakit_count || 0),
+            alpaCount: Number(g.alpa_count || 0),
+            hasAutoAlpa: Boolean(g.has_auto_alpa),
+            hasKoreksi: Boolean(g.has_koreksi),
+            hasSusulan: Boolean(g.has_susulan),
+            canonicalStatus: g.canonical_status || 'Alpa',
+            lastRecordedAt: g.last_recorded_at || '',
+            noteSummary: g.note_summary || '',
+            attendanceId: g.primary_attendance_id || (normRecords[0] ? normRecords[0].attendanceId : ''),
+            records: normRecords
+          };
+        });
+        return { success: true, attendances: groupedList, data: groupedList, pagination: res.pagination || null };
+      }
+
+      const list = (res.data || []).map(normalizeTeacherRecord);
+      return { success: true, attendances: list, data: list, pagination: res.pagination || null };
     },
 
     // 33. TeacherAttendance: getTeacherAttendanceById

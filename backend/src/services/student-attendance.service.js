@@ -369,6 +369,10 @@ class StudentAttendanceService {
     return studentAttendanceRepository.findByFilters(filters);
   }
 
+  async getPaginatedAttendanceList(filters) {
+    return studentAttendanceRepository.findPaginated(filters);
+  }
+
   async getAttendanceById(attendanceId) {
     const att = await studentAttendanceRepository.findById(attendanceId);
     if (!att) {

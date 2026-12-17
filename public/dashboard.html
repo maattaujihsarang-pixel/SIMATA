@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt028">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt029">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt028"></script>
+  <script src="/js/simata-client.js?v=smt029"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt028"></script>
+  <script src="/js/calendar-module.js?v=smt029"></script>
 </head>
 
 
@@ -2453,6 +2453,21 @@ html, body {
             <button type="button" class="btn-clear-all-filters" id="studentClearAllFiltersBtn" onclick="resetAllStudentAttendanceFilters()">Reset Filter</button>
           </div>
 
+          <!-- SCOPE BAR: DATE PRESETS & VIEW MODE TOGGLE (SMT-PRESENSI-003) -->
+          <div class="att-scope-bar" id="studentAttScopeBar">
+            <div class="att-scope-presets" role="group" aria-label="Rentang tanggal presensi siswa">
+              <span class="att-scope-label">Rentang:</span>
+              <button type="button" class="att-preset-btn" data-preset="today" onclick="setStudentAttendancePreset('today')">Hari Ini</button>
+              <button type="button" class="att-preset-btn is-active" data-preset="7d" onclick="setStudentAttendancePreset('7d')">7 Hari</button>
+              <button type="button" class="att-preset-btn" data-preset="month" onclick="setStudentAttendancePreset('month')">Bulan Ini</button>
+              <button type="button" class="att-preset-btn" data-preset="all" onclick="setStudentAttendancePreset('all')">Semua</button>
+            </div>
+            <div class="att-view-mode-toggle" role="group" aria-label="Mode tampilan presensi siswa">
+              <button type="button" class="att-mode-btn is-active" data-mode="grouped" onclick="setStudentAttendanceViewMode('grouped')">Ringkas Harian</button>
+              <button type="button" class="att-mode-btn" data-mode="detail" onclick="setStudentAttendanceViewMode('detail')">Detail Per Jam</button>
+            </div>
+          </div>
+
           <!-- TABLE CONTROLS TOOLBAR (FEATURE 002) -->
           <div class="attendance-table-toolbar">
             <div class="table-toolbar-left">
@@ -2780,6 +2795,21 @@ html, body {
             <span class="active-filters-label">Filter aktif:</span>
             <div class="active-filter-chips" id="teacherActiveFilterChips"></div>
             <button type="button" class="btn-clear-all-filters" id="teacherClearAllFiltersBtn" onclick="resetAllTeacherAttendanceFilters()">Reset Filter</button>
+          </div>
+
+          <!-- SCOPE BAR: DATE PRESETS & VIEW MODE TOGGLE (SMT-PRESENSI-003) -->
+          <div class="att-scope-bar" id="teacherAttScopeBar">
+            <div class="att-scope-presets" role="group" aria-label="Rentang tanggal presensi guru">
+              <span class="att-scope-label">Rentang:</span>
+              <button type="button" class="att-preset-btn" data-preset="today" onclick="setTeacherAttendancePreset('today')">Hari Ini</button>
+              <button type="button" class="att-preset-btn is-active" data-preset="7d" onclick="setTeacherAttendancePreset('7d')">7 Hari</button>
+              <button type="button" class="att-preset-btn" data-preset="month" onclick="setTeacherAttendancePreset('month')">Bulan Ini</button>
+              <button type="button" class="att-preset-btn" data-preset="all" onclick="setTeacherAttendancePreset('all')">Semua</button>
+            </div>
+            <div class="att-view-mode-toggle" role="group" aria-label="Mode tampilan presensi guru">
+              <button type="button" class="att-mode-btn is-active" data-mode="grouped" onclick="setTeacherAttendanceViewMode('grouped')">Ringkas Harian</button>
+              <button type="button" class="att-mode-btn" data-mode="detail" onclick="setTeacherAttendanceViewMode('detail')">Detail Per Jam</button>
+            </div>
           </div>
 
           <!-- TABLE CONTROLS TOOLBAR (FEATURE 002) -->
@@ -11226,7 +11256,7 @@ function renderMobileAttendanceTheadCols(colSpecs, tableState, sortHandlerName) 
     }).join('');
 }
 
-function renderMobileAttendanceDetailRow(prefix, idx, kvItems, actionButtonsHtml) {
+function renderMobileAttendanceDetailRow(prefix, idx, kvItems, actionButtonsHtml, extraHtml) {
     const ids = getMobileExpandIds(prefix, idx);
     const kvHtml = kvItems.map(function(item) {
         return '<div class="att-mobile-detail-kv">' +
@@ -11234,11 +11264,15 @@ function renderMobileAttendanceDetailRow(prefix, idx, kvItems, actionButtonsHtml
             '<span class="att-mobile-detail-val">' + escapeHtml(item.value || '-') + '</span>' +
         '</div>';
     }).join('');
+    const actionsBlock = actionButtonsHtml
+        ? ('<div class="att-mobile-detail-actions">' + actionButtonsHtml + '</div>')
+        : '';
     return '<tr class="att-mobile-detail-row" id="' + ids.detailId + '" aria-hidden="true">' +
         '<td colspan="3" class="att-mobile-detail-cell">' +
             '<div class="att-mobile-detail-card">' +
                 '<div class="att-mobile-detail-rows">' + kvHtml + '</div>' +
-                '<div class="att-mobile-detail-actions">' + actionButtonsHtml + '</div>' +
+                (extraHtml || '') +
+                actionsBlock +
             '</div>' +
         '</td>' +
     '</tr>';
@@ -19518,6 +19552,219 @@ document.addEventListener('click', function(e) {
 });
 
 /* ==========================================================================
+   SMT-PRESENSI-003: SHARED HELPERS (GROUPED VIEW, PRESETS, MOBILE BREAKDOWN)
+   ========================================================================== */
+
+function resolveAttendancePresetRange(preset) {
+    const todayIso = (typeof getWibTodayISODate === 'function')
+        ? getWibTodayISODate()
+        : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    if (preset === 'today') {
+        return { date_from: todayIso, date_to: todayIso };
+    }
+    if (preset === '7d') {
+        const parts = String(todayIso).split('-').map(Number);
+        let fromIso = todayIso;
+        if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+            const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] - 6));
+            fromIso = dt.toISOString().slice(0, 10);
+        }
+        return { date_from: fromIso, date_to: todayIso };
+    }
+    if (preset === 'month') {
+        return { date_from: todayIso.slice(0, 7) + '-01', date_to: todayIso };
+    }
+    return {};
+}
+
+function syncAttendanceScopeBarUI(scopePrefix, preset, mode, dateOverrideVal) {
+    const bar = document.getElementById(scopePrefix === 'student' ? 'studentAttScopeBar' : 'teacherAttScopeBar');
+    if (!bar) return;
+    const hasOverride = Boolean(dateOverrideVal && String(dateOverrideVal).trim() !== '');
+    bar.querySelectorAll('.att-preset-btn').forEach(function(btn) {
+        const isMatch = !hasOverride && btn.dataset.preset === preset;
+        btn.classList.toggle('is-active', isMatch);
+        btn.classList.toggle('is-date-overridden', hasOverride);
+    });
+    bar.querySelectorAll('.att-mode-btn').forEach(function(btn) {
+        btn.classList.toggle('is-active', btn.dataset.mode === mode);
+    });
+}
+
+function toggleGroupedAttendanceDetail(prefix, idx) {
+    const row = document.getElementById(prefix + 'GroupDetail_' + idx);
+    const btn = document.getElementById(prefix + 'GroupBtn_' + idx);
+    if (!row) return;
+    const isNowExpanded = !row.classList.contains('is-expanded');
+    row.classList.toggle('is-expanded', isNowExpanded);
+    row.setAttribute('aria-hidden', isNowExpanded ? 'false' : 'true');
+    if (btn) {
+        btn.setAttribute('aria-expanded', isNowExpanded ? 'true' : 'false');
+        const chevron = btn.querySelector('.att-expand-chevron');
+        if (chevron) chevron.textContent = isNowExpanded ? '\u25b4' : '\u25be';
+    }
+}
+
+function flattenAttendanceMasterRecords(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function(item) {
+        if (item && item.isGrouped && Array.isArray(item.records)) {
+            item.records.forEach(function(rec) { out.push(rec); });
+        } else if (item) {
+            out.push(item);
+        }
+    });
+    return out;
+}
+
+function formatGroupedPeriodSummary(item) {
+    const recs = Array.isArray(item.records) ? item.records : [];
+    const totalCount = Number(item.totalPeriods || recs.length || 0);
+    if (item.isDailyMode && totalCount <= 1) {
+        return 'Kegiatan (1\u00d7)';
+    }
+    const nums = Array.from(new Set(recs.map(function(r) { return parseInt(r.period, 10); }).filter(function(n) { return !isNaN(n) && n > 0; }))).sort(function(a, b) { return a - b; });
+    if (nums.length === 0) {
+        return item.isDailyMode ? 'Kegiatan (1\u00d7)' : (totalCount + ' Jam');
+    }
+    if (nums.length === 1 && totalCount === 1) {
+        return 'Jam ke-' + nums[0];
+    }
+    const minP = nums[0];
+    const maxP = nums[nums.length - 1];
+    const isContiguous = (maxP - minP + 1) === nums.length;
+    const rangeLabel = isContiguous ? (minP + '\u2013' + maxP) : nums.join(',');
+    return totalCount + ' Jam (' + rangeLabel + ')';
+}
+
+function renderGroupedStatusSummary(item, includeMethodTags) {
+    const total = Number(item.totalPeriods || (item.records ? item.records.length : 0) || 0);
+    const h = Number(item.hadirCount || 0);
+    const i = Number(item.izinCount || 0);
+    const s = Number(item.sakitCount || 0);
+    const a = Number(item.alpaCount || 0);
+    const canonical = item.canonicalStatus || 'Alpa';
+    const countLabel = (total > 1 && !item.isDailyMode) ? (' (' + total + ' Jam)') : '';
+
+    let pillHtml = '';
+    if (h === total && total > 0) {
+        pillHtml = '<span class="att-summary-pill is-full">\u2713 Hadir' + escapeHtml(countLabel) + '</span>';
+    } else if (a === total && total > 0) {
+        pillHtml = '<span class="att-summary-pill is-absent">\u2715 Alpa' + escapeHtml(countLabel) + '</span>';
+    } else if (s === total && total > 0) {
+        pillHtml = '<span class="att-summary-pill is-mixed">Sakit' + escapeHtml(countLabel) + '</span>';
+    } else if (i === total && total > 0) {
+        pillHtml = '<span class="att-summary-pill is-mixed">' + escapeHtml(canonical === 'TugasLuar' ? 'Tugas Luar' : 'Izin') + escapeHtml(countLabel) + '</span>';
+    } else {
+        const parts = [];
+        if (h > 0) parts.push('H:' + h);
+        if (s > 0) parts.push('S:' + s);
+        if (i > 0) parts.push('I:' + i);
+        if (a > 0) parts.push('A:' + a);
+        const text = parts.length > 0 ? parts.join(' \u2022 ') : canonical;
+        pillHtml = '<span class="att-summary-pill is-mixed">' + escapeHtml(text) + '</span>';
+    }
+
+    if (!includeMethodTags) return pillHtml;
+    const tags = [];
+    if (item.hasAutoAlpa) tags.push('<div class="att-method-subtag is-auto"><span class="att-subtag-full">Otomatis Sistem</span><span class="att-subtag-compact">Auto-Alpa</span></div>');
+    else if (item.hasKoreksi) tags.push('<div class="att-method-subtag is-koreksi"><span class="att-subtag-full">Koreksi Admin</span><span class="att-subtag-compact">Koreksi</span></div>');
+    else if (item.hasSusulan) tags.push('<div class="att-method-subtag is-susulan"><span class="att-subtag-full">Susulan Admin</span><span class="att-subtag-compact">Susulan</span></div>');
+
+    return tags.length > 0 ? ('<div class="att-status-stack">' + pillHtml + tags.join('') + '</div>') : pillHtml;
+}
+
+function buildAttendanceRecordActionsHtml(kind, rec) {
+    const attId = escapeAttr(rec.attendanceId || rec.attendance_id || '');
+    if (kind === 'student') {
+        return '<button type="button" class="btn-action btn-action-edit" onclick="openAttendanceModal(\'edit\', \'' + attId + '\')" title="Edit Presensi">' +
+                '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit</span>' +
+            '</button>' +
+            '<button type="button" class="btn-action btn-action-detail" onclick="openAttendanceModal(\'view\', \'' + attId + '\')" title="Detail Presensi">' +
+                '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Detail</span>' +
+            '</button>';
+    }
+    const editBtn = isCurrentUserAdmin
+        ? ('<button type="button" class="btn-action btn-action-edit" onclick="openTeacherAttendanceModal(\'edit\', \'' + attId + '\')" title="Edit Presensi Guru">' +
+               '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit</span>' +
+           '</button>')
+        : '';
+    return editBtn +
+        '<button type="button" class="btn-action btn-action-detail" onclick="openTeacherAttendanceModal(\'view\', \'' + attId + '\')" title="Detail Presensi Guru">' +
+            '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Detail</span>' +
+        '</button>';
+}
+
+function renderGroupedSubRowsHtml(kind, idx, records, totalColSpan) {
+    const subRowsHtml = (records || []).map(function(rec) {
+        const periodLabel = formatAttendancePeriod(rec.period);
+        const timeStr = formatAttendanceTime(rec.recorded_at || rec.timestamp);
+        const statusBadge = renderAttendanceStatusBadge(rec.status);
+        let metaHtml = '';
+        if (kind === 'teacher') {
+            const clsName = rec.classId
+                ? escapeHtml(attendanceClassLookup[rec.classId] || rec.className || rec.classId)
+                : (Number(rec.period) === 0 ? 'Kegiatan Umum' : '-');
+            const subj = escapeHtml(rec.subject || '-');
+            const mat = rec.materi ? (' \u2022 ' + escapeHtml(rec.materi)) : '';
+            const methodStr = String(rec.method || '');
+            const methodTag = methodStr ? (' <span style="color:#64748b;font-size:11.5px;">(' + escapeHtml(methodStr) + ')</span>') : '';
+            metaHtml = '<span>' + clsName + ' \u2022 <strong>' + subj + '</strong>' + mat + methodTag + '</span>';
+        } else {
+            metaHtml = rec.note ? ('<span>Catatan: ' + escapeHtml(rec.note) + '</span>') : '<span style="color:#94a3b8;">-</span>';
+        }
+        return '<div class="att-group-subrow">' +
+            '<div class="att-group-subrow-main">' +
+                '<span class="att-group-subrow-period">' + escapeHtml(periodLabel) + '</span>' +
+                '<span class="att-group-subrow-time">' + escapeHtml(timeStr) + '</span>' +
+                statusBadge +
+                '<span class="att-group-subrow-meta">' + metaHtml + '</span>' +
+            '</div>' +
+            '<div class="att-group-subrow-actions">' + buildAttendanceRecordActionsHtml(kind, rec) + '</div>' +
+        '</div>';
+    }).join('');
+    return '<tr class="att-group-detail-row" id="' + kind + 'GroupDetail_' + idx + '" aria-hidden="true">' +
+        '<td colspan="' + totalColSpan + '" class="att-group-detail-cell">' +
+            '<div class="att-group-sublist">' + subRowsHtml + '</div>' +
+        '</td>' +
+    '</tr>';
+}
+
+function renderMobileGroupedPeriodListHtml(kind, records) {
+    if (!Array.isArray(records) || records.length === 0) return '';
+    const itemsHtml = records.map(function(rec) {
+        const attId = escapeAttr(rec.attendanceId || rec.attendance_id || '');
+        const periodLabel = formatAttendancePeriod(rec.period);
+        const timeStr = formatAttendanceTime(rec.recorded_at || rec.timestamp);
+        const statusBadge = renderAttendanceStatusBadge(rec.status);
+        let subLine = timeStr;
+        if (kind === 'teacher') {
+            const clsName = rec.classId
+                ? (attendanceClassLookup[rec.classId] || rec.className || rec.classId)
+                : (Number(rec.period) === 0 ? 'Kegiatan Umum' : '-');
+            subLine = timeStr + ' \u2022 ' + clsName + (rec.subject ? (' \u2022 ' + rec.subject) : '');
+        } else if (rec.note) {
+            subLine = timeStr + ' \u2022 ' + rec.note;
+        }
+        const editMini = (kind === 'student' || isCurrentUserAdmin)
+            ? ('<button type="button" class="btn-att-mini is-edit" onclick="' + (kind === 'student' ? 'openAttendanceModal' : 'openTeacherAttendanceModal') + '(\'edit\', \'' + attId + '\')">Edit</button>')
+            : '';
+        const detailMini = '<button type="button" class="btn-att-mini" onclick="' + (kind === 'student' ? 'openAttendanceModal' : 'openTeacherAttendanceModal') + '(\'view\', \'' + attId + '\')">Detail</button>';
+        return '<div class="att-mobile-period-item">' +
+            '<div class="att-mobile-period-info">' +
+                '<div class="att-mobile-period-top"><span>' + escapeHtml(periodLabel) + '</span>' + statusBadge + '</div>' +
+                '<div class="att-mobile-period-sub">' + escapeHtml(subLine) + '</div>' +
+            '</div>' +
+            '<div class="att-mobile-period-right">' + editMini + detailMini + '</div>' +
+        '</div>';
+    }).join('');
+    return '<div class="att-mobile-period-list">' +
+        '<div class="att-mobile-period-title">Rincian Per Jam (' + records.length + ')</div>' +
+        itemsHtml +
+    '</div>';
+}
+
+/* ==========================================================================
    FEATURE 002: STUDENT ATTENDANCE TABLE CONTROLLER & STATE ENGINE
    ========================================================================== */
 
@@ -19528,6 +19775,9 @@ const studentAttendanceTableState = {
     searchQuery: '',
     sortField: 'date',
     sortDirection: 'desc',
+    datePreset: '7d',
+    viewMode: 'grouped',
+    pagination: null,
     visibleColumns: {
         no: true,
         id: false,
@@ -19716,6 +19966,23 @@ function renderStudentAttendanceThead() {
     thead.innerHTML = '<tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">' + desktopThs + mobileThs + '</tr>';
 }
 
+function setStudentAttendancePreset(preset) {
+    studentAttendanceTableState.datePreset = preset || '7d';
+    studentAttendanceTableState.currentPage = 1;
+    const dateInput = document.getElementById('attendanceDateFilter');
+    if (dateInput) dateInput.value = '';
+    syncAttendanceScopeBarUI('student', studentAttendanceTableState.datePreset, studentAttendanceTableState.viewMode, '');
+    loadStudentAttendance();
+}
+
+function setStudentAttendanceViewMode(mode) {
+    studentAttendanceTableState.viewMode = (mode === 'detail') ? 'detail' : 'grouped';
+    studentAttendanceTableState.currentPage = 1;
+    const dateVal = (document.getElementById('attendanceDateFilter') || {}).value || '';
+    syncAttendanceScopeBarUI('student', studentAttendanceTableState.datePreset, studentAttendanceTableState.viewMode, dateVal);
+    loadStudentAttendance();
+}
+
 function handleStudentSort(colKey) {
     if (studentAttendanceTableState.sortField === colKey) {
         studentAttendanceTableState.sortDirection = studentAttendanceTableState.sortDirection === 'asc' ? 'desc' : 'asc';
@@ -19725,46 +19992,66 @@ function handleStudentSort(colKey) {
     }
     studentAttendanceTableState.currentPage = 1;
     renderStudentAttendanceThead();
-    renderStudentAttendanceTbody();
+    if (studentAttendanceTableState.pagination) {
+        loadStudentAttendance();
+    } else {
+        renderStudentAttendanceTbody();
+    }
 }
 
 function renderStudentAttendanceTbody() {
     const tbody = document.getElementById('attendanceTbody');
     if (!tbody) return;
-    const filtered = getFilteredStudentAttendanceList();
-    const sorted = sortStudentAttendanceRecords(filtered, studentAttendanceTableState.sortField, studentAttendanceTableState.sortDirection);
+    const srvPag = studentAttendanceTableState.pagination;
+    const isServerPaginated = Boolean(srvPag && typeof srvPag.total === 'number');
     const visibleCols = studentAttendanceColumnDefs.filter(c => studentAttendanceTableState.visibleColumns[c.key]);
     const totalVisibleColCount = visibleCols.length;
 
     renderStudentActiveFilterChips();
 
-    const total = sorted.length;
     const pageSize = studentAttendanceTableState.pageSize;
-    const totalPages = pageSize === 'all' ? 1 : Math.ceil(total / pageSize) || 1;
-    if (studentAttendanceTableState.currentPage > totalPages) {
-        studentAttendanceTableState.currentPage = totalPages;
+    let total, totalPages, curPage, pageRows, startIdx;
+    if (isServerPaginated) {
+        total = srvPag.total;
+        totalPages = srvPag.total_pages || 1;
+        curPage = srvPag.page || studentAttendanceTableState.currentPage || 1;
+        studentAttendanceTableState.currentPage = curPage;
+        pageRows = studentAttendanceMasterList;
+        startIdx = (curPage - 1) * (srvPag.limit || (pageSize === 'all' ? 500 : pageSize));
+    } else {
+        const filtered = getFilteredStudentAttendanceList();
+        const sorted = sortStudentAttendanceRecords(filtered, studentAttendanceTableState.sortField, studentAttendanceTableState.sortDirection);
+        total = sorted.length;
+        totalPages = pageSize === 'all' ? 1 : Math.ceil(total / pageSize) || 1;
+        if (studentAttendanceTableState.currentPage > totalPages) {
+            studentAttendanceTableState.currentPage = totalPages;
+        }
+        curPage = studentAttendanceTableState.currentPage;
+        pageRows = pageSize === 'all' ? sorted : sorted.slice((curPage - 1) * pageSize, curPage * pageSize);
+        startIdx = pageSize === 'all' ? 0 : (curPage - 1) * pageSize;
     }
-    const curPage = studentAttendanceTableState.currentPage;
 
     // Counter
     const counterEl = document.getElementById('studentAttendanceCounter');
     if (counterEl) {
+        const unitLabel = (studentAttendanceTableState.viewMode === 'grouped') ? 'data harian' : 'data';
         if (total === 0) {
-            counterEl.textContent = '0 dari 0 data';
-        } else if (pageSize === 'all') {
-            counterEl.textContent = 'Menampilkan 1–' + total + ' dari ' + total + ' data';
+            counterEl.textContent = '0 dari 0 ' + unitLabel;
+        } else if (pageSize === 'all' && !isServerPaginated) {
+            counterEl.textContent = 'Menampilkan 1\u2013' + total + ' dari ' + total + ' ' + unitLabel;
         } else {
-            const start = (curPage - 1) * pageSize + 1;
-            const end = Math.min(curPage * pageSize, total);
-            counterEl.textContent = 'Menampilkan ' + start + '–' + end + ' dari ' + total + ' data';
+            const start = startIdx + 1;
+            const end = Math.min(startIdx + pageRows.length, total);
+            counterEl.textContent = 'Menampilkan ' + start + '\u2013' + end + ' dari ' + total + ' ' + unitLabel;
         }
     }
 
     // Pagination
-    renderPaginationControl('studentAttendancePagination', curPage, totalPages, pageSize, 'goToStudentAttendancePage');
+    const effLimit = isServerPaginated ? (srvPag.limit || 10) : pageSize;
+    renderPaginationControl('studentAttendancePagination', curPage, totalPages, (pageSize === 'all' && total <= effLimit) ? 'all' : effLimit, 'goToStudentAttendancePage');
 
-    if (total === 0) {
-        if (studentAttendanceMasterList.length === 0 && !hasActiveStudentAttendanceFilters()) {
+    if (total === 0 || pageRows.length === 0) {
+        if (studentAttendanceMasterList.length === 0 && !hasActiveStudentAttendanceFilters() && studentAttendanceTableState.datePreset === 'all') {
             tbody.innerHTML = '<tr><td colspan="' + totalVisibleColCount + '" class="attendance-empty-cell">' +
                 '<div class="empty-state-content">' +
                     '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' +
@@ -19775,8 +20062,8 @@ function renderStudentAttendanceTbody() {
             tbody.innerHTML = '<tr><td colspan="' + totalVisibleColCount + '" class="attendance-empty-cell">' +
                 '<div class="empty-state-content">' +
                     '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-                    '<p class="empty-state-title">Tidak ada data presensi siswa yang sesuai kriteria</p>' +
-                    '<p class="empty-state-sub">Coba sesuaikan filter atau kata kunci pencarian Anda.</p>' +
+                    '<p class="empty-state-title">Tidak ada data presensi siswa pada rentang/filter ini</p>' +
+                    '<p class="empty-state-sub">Coba ubah rentang tanggal ke Bulan Ini / Semua atau sesuaikan filter Anda.</p>' +
                     '<button type="button" class="btn-empty-reset" onclick="resetAllStudentAttendanceFilters()">Reset Filter</button>' +
                 '</div>' +
             '</td></tr>';
@@ -19784,30 +20071,63 @@ function renderStudentAttendanceTbody() {
         return;
     }
 
-    const pageRows = pageSize === 'all' ? sorted : sorted.slice((curPage - 1) * pageSize, curPage * pageSize);
-    const startIdx = pageSize === 'all' ? 0 : (curPage - 1) * pageSize;
-
     tbody.innerHTML = pageRows.map(function(a, idx) {
         const no = startIdx + idx + 1;
         const formattedDate = formatAttendanceDate(a.date);
-        const studentInfo = attendanceStudentLookup[a.studentId];
-        const studentName = escapeHtml((studentInfo && studentInfo.name) || a.studentId || 'Nama tidak tersedia');
-        const studentNis = escapeHtml((studentInfo && studentInfo.nis) || '-');
-        const className = escapeHtml(attendanceClassLookup[a.classId] || (typeof studentClassMap !== 'undefined' && studentClassMap[a.classId]) || a.classId || '-');
+        const studentInfo = attendanceStudentLookup[a.studentId] || {};
+        const studentName = escapeHtml(a.studentName || studentInfo.name || a.studentId || 'Nama tidak tersedia');
+        const studentNis = escapeHtml(a.studentNis || studentInfo.nis || '-');
+        const className = escapeHtml(a.className || attendanceClassLookup[a.classId] || (typeof studentClassMap !== 'undefined' && studentClassMap[a.classId]) || a.classId || '-');
+
+        if (a.isGrouped) {
+            const periodSummary = formatGroupedPeriodSummary(a);
+            const periodHtml = a.isDailyMode && Number(a.totalPeriods) <= 1
+                ? '<span class="att-period-badge-daily">Kegiatan (1\u00d7)</span>'
+                : '<span class="att-period-summary-tag">' + escapeHtml(periodSummary) + '</span>';
+            const statusBadge = renderGroupedStatusSummary(a, false);
+            const timeText = formatAttendanceTime(a.lastRecordedAt || a.timestamp || a.recorded_at);
+            const recCount = Array.isArray(a.records) ? a.records.length : (a.totalPeriods || 0);
+            const expandBtn = '<div class="student-action-group" style="justify-content:center;">' +
+                '<button type="button" class="btn-group-expand" id="studentGroupBtn_' + idx + '" aria-expanded="false" onclick="toggleGroupedAttendanceDetail(\'student\', ' + idx + ')">' +
+                    '<span>Rincian (' + recCount + ')</span><span class="att-expand-chevron">\u25be</span>' +
+                '</button>' +
+            '</div>';
+
+            const cells = [];
+            if (studentAttendanceTableState.visibleColumns.no) cells.push('<td class="att-desktop-cell" style="padding:10px 8px;text-align:center;color:#64748b;font-size:12.5px;">' + no + '</td>');
+            if (studentAttendanceTableState.visibleColumns.id) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12px;font-family:monospace;color:#64748b;">' + escapeHtml(a.attendanceId || '-') + '</td>');
+            if (studentAttendanceTableState.visibleColumns.date) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#334155;white-space:nowrap;">' + formattedDate + '</td>');
+            if (studentAttendanceTableState.visibleColumns.nis) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;font-family:monospace;color:#334155;">' + studentNis + '</td>');
+            if (studentAttendanceTableState.visibleColumns.name) cells.push('<td class="att-desktop-cell" style="padding:10px 14px;text-align:left;font-size:13px;font-weight:600;color:#0f172a;">' + studentName + '</td>');
+            if (studentAttendanceTableState.visibleColumns.class) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#334155;">' + className + '</td>');
+            if (studentAttendanceTableState.visibleColumns.period) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;">' + periodHtml + '</td>');
+            if (studentAttendanceTableState.visibleColumns.status) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;">' + statusBadge + '</td>');
+            if (studentAttendanceTableState.visibleColumns.time) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#64748b;font-family:monospace;">' + timeText + '</td>');
+            if (studentAttendanceTableState.visibleColumns.note) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#475569;">' + escapeHtml(a.noteSummary || '-') + '</td>');
+            if (studentAttendanceTableState.visibleColumns.action) cells.push('<td class="att-desktop-cell" style="padding:10px 12px;text-align:center;">' + expandBtn + '</td>');
+
+            const studentInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className + ' &bull; ' + escapeHtml(periodSummary);
+            cells.push(renderMobileAttendanceSummaryCells('student', idx, studentName, studentInfoSummary, statusBadge, 'Buka rincian jam presensi siswa'));
+
+            const mobileExtraHtml = renderMobileGroupedPeriodListHtml('student', a.records || []);
+            const mobileDetailRowHtml = renderMobileAttendanceDetailRow('student', idx, [
+                { label: 'Tanggal', value: formattedDate },
+                { label: 'Ringkasan', value: periodSummary },
+                { label: 'Kelas', value: a.className || attendanceClassLookup[a.classId] || a.classId || '-' },
+                { label: 'NIS', value: a.studentNis || studentInfo.nis || '-' }
+            ], '', mobileExtraHtml);
+
+            const desktopSubRowHtml = renderGroupedSubRowsHtml('student', idx, a.records || [], totalVisibleColCount);
+            return '<tr class="simata-table-row att-expandable-row' + (a.isDailyMode ? ' att-row-daily-mode' : '') + '" id="studentAttRow_' + idx + '">' + cells.join('') + '</tr>' + desktopSubRowHtml + mobileDetailRowHtml;
+        }
+
         const periodText = formatAttendancePeriod(a.period);
         const periodHtml = renderAttendancePeriodHtml(a.period);
         const isDailyRow = Number(a.period) === 0;
         const statusBadge = renderAttendanceStatusBadge(a.status);
         const timeText = formatAttendanceTime(a.timestamp || a.recorded_at);
         const actionButtons = '<div class="student-action-group" style="justify-content:center;">' +
-            '<button type="button" class="btn-action btn-action-edit" onclick="openAttendanceModal(\'edit\', \'' + escapeAttr(a.attendanceId) + '\')" title="Edit Presensi">' +
-              '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-              '<span>Edit</span>' +
-            '</button>' +
-            '<button type="button" class="btn-action btn-action-detail" onclick="openAttendanceModal(\'view\', \'' + escapeAttr(a.attendanceId) + '\')" title="Detail Presensi">' +
-              '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>' +
-              '<span>Detail</span>' +
-            '</button>' +
+            buildAttendanceRecordActionsHtml('student', a) +
           '</div>';
 
         const cells = [];
@@ -19847,15 +20167,15 @@ function renderStudentAttendanceTbody() {
 
         // Mobile Opsi 2: 3 compact columns matching mockup + expandable detail row
         const studentInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className +
-            (isDailyRow ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1×)</span>' : '');
+            (isDailyRow ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1\u00d7)</span>' : '');
         cells.push(renderMobileAttendanceSummaryCells('student', idx, studentName, studentInfoSummary, statusBadge, 'Buka detail presensi siswa'));
 
         const detailRowHtml = renderMobileAttendanceDetailRow('student', idx, [
             { label: 'Tanggal', value: formattedDate },
             { label: 'Jam', value: periodText },
             { label: 'Waktu', value: timeText },
-            { label: 'Kelas', value: attendanceClassLookup[a.classId] || (typeof studentClassMap !== 'undefined' && studentClassMap[a.classId]) || a.classId || '-' },
-            { label: 'NIS', value: (studentInfo && studentInfo.nis) || '-' },
+            { label: 'Kelas', value: a.className || attendanceClassLookup[a.classId] || (typeof studentClassMap !== 'undefined' && studentClassMap[a.classId]) || a.classId || '-' },
+            { label: 'NIS', value: a.studentNis || studentInfo.nis || '-' },
             { label: 'Catatan', value: a.note || '-' }
         ], actionButtons);
 
@@ -19865,7 +20185,11 @@ function renderStudentAttendanceTbody() {
 
 function goToStudentAttendancePage(page) {
     studentAttendanceTableState.currentPage = page;
-    renderStudentAttendanceTbody();
+    if (studentAttendanceTableState.pagination) {
+        loadStudentAttendance({ keepPage: true });
+    } else {
+        renderStudentAttendanceTbody();
+    }
     const tableWrapper = document.querySelector('#attendanceContent .attendance-table-wrapper');
     if (tableWrapper) tableWrapper.scrollTop = 0;
 }
@@ -19964,7 +20288,7 @@ function renderStudentActiveFilterChips() {
                 if (cBtn) cBtn.style.display = 'none';
                 studentAttendanceTableState.searchQuery = '';
                 studentAttendanceTableState.currentPage = 1;
-                renderStudentAttendanceTbody();
+                loadStudentAttendance();
             }
         });
     }
@@ -19996,7 +20320,9 @@ function resetAllStudentAttendanceFilters() {
     const cBtn = document.getElementById('studentSearchClearBtn');
     if (cBtn) cBtn.style.display = 'none';
     studentAttendanceTableState.searchQuery = '';
+    studentAttendanceTableState.datePreset = '7d';
     studentAttendanceTableState.currentPage = 1;
+    syncAttendanceScopeBarUI('student', studentAttendanceTableState.datePreset, studentAttendanceTableState.viewMode, '');
     loadStudentAttendance();
 }
 
@@ -20010,64 +20336,108 @@ function handleStudentSearchInput(e) {
     studentSearchDebounceTimer = setTimeout(function() {
         studentAttendanceTableState.searchQuery = query.trim();
         studentAttendanceTableState.currentPage = 1;
-        renderStudentAttendanceTbody();
-    }, 300);
+        loadStudentAttendance();
+    }, 350);
+}
+
+function buildStudentAttendanceQueryFilters(overrideOpts) {
+    const opts = overrideOpts || {};
+    const date = document.getElementById('attendanceDateFilter') ? document.getElementById('attendanceDateFilter').value : '';
+    const academicYear = document.getElementById('attendanceAcademicYearFilter') ? document.getElementById('attendanceAcademicYearFilter').value : '';
+    const classId = document.getElementById('attendanceClassFilter') ? document.getElementById('attendanceClassFilter').value : '';
+    const studentId = document.getElementById('attendanceStudentFilter') ? document.getElementById('attendanceStudentFilter').value : '';
+    const status = document.getElementById('attendanceStatusFilter') ? document.getElementById('attendanceStatusFilter').value : '';
+    const period = document.getElementById('attendancePeriodFilter') ? document.getElementById('attendancePeriodFilter').value : '';
+
+    const filters = {};
+    if (date) {
+        filters.date = date;
+    } else if (studentAttendanceTableState.datePreset && studentAttendanceTableState.datePreset !== 'all') {
+        const range = resolveAttendancePresetRange(studentAttendanceTableState.datePreset);
+        if (range.date_from) filters.date_from = range.date_from;
+        if (range.date_to) filters.date_to = range.date_to;
+    }
+    if (academicYear) filters.academicYear = academicYear;
+    if (classId) filters.classId = classId;
+    if (studentId) filters.studentId = studentId;
+    if (status) filters.status = status;
+    if (period) filters.period = period;
+    if (studentAttendanceTableState.searchQuery) filters.search = studentAttendanceTableState.searchQuery;
+    if (!opts.forExport) {
+        filters.mode = studentAttendanceTableState.viewMode || 'grouped';
+        filters.page = opts.keepPage ? (studentAttendanceTableState.currentPage || 1) : 1;
+        filters.limit = studentAttendanceTableState.pageSize === 'all' ? 500 : (studentAttendanceTableState.pageSize || 10);
+        filters.sort_field = studentAttendanceTableState.sortField || 'date';
+        filters.sort_dir = studentAttendanceTableState.sortDirection || 'desc';
+    }
+    return filters;
 }
 
 function exportStudentAttendanceData(format) {
-    const data = getFilteredStudentAttendanceList();
-    const sorted = sortStudentAttendanceRecords(data, studentAttendanceTableState.sortField, studentAttendanceTableState.sortDirection);
-    if (!sorted || sorted.length === 0) {
-        alert('Tidak ada data presensi siswa untuk diekspor.');
-        return;
+    const filters = buildStudentAttendanceQueryFilters({ forExport: true });
+    if (typeof showToast === 'function') {
+        showToast('loading', 'Menyiapkan Ekspor', 'Mengambil data presensi siswa sesuai filter...');
     }
-    const headers = ['No', 'ID Presensi', 'Tanggal', 'NIS', 'Nama Siswa', 'Kelas', 'Jam ke-', 'Status', 'Waktu', 'Catatan'];
-    const rows = sorted.map(function(a, idx) {
-        const studentInfo = attendanceStudentLookup[a.studentId] || {};
-        const studentName = studentInfo.name || a.studentId || '';
-        const studentNis = studentInfo.nis || '-';
-        const className = attendanceClassLookup[a.classId] || a.classId || '-';
-        return [
-            idx + 1,
-            a.attendanceId || '',
-            formatAttendanceDate(a.date),
-            studentNis,
-            studentName,
-            className,
-            formatAttendancePeriod(a.period),
-            a.status || '',
-            formatAttendanceTime(a.timestamp || a.recorded_at),
-            a.note || ''
-        ];
-    });
-    const today = getWibTodayISODate();
-    if (format === 'excel' && window.SimataPrint && typeof window.SimataPrint.exportFormattedExcel === 'function') {
-        window.SimataPrint.exportFormattedExcel({
-            filename: 'Presensi_Siswa_' + today + '.xlsx',
-            sheet_name: 'Presensi Siswa',
-            title: 'REKAP PRESENSI SISWA',
-            subtitle: 'Diekspor dari Menu Presensi Siswa \u2022 ' + rows.length + ' Catatan',
-            orientation: 'landscape',
-            headers: headers,
-            columns: [
-                { align: 'center', type: 'int', width: 5.5 },
-                { align: 'center', type: 'text', width: 16 },
-                { align: 'center', type: 'text', width: 14 },
-                { align: 'center', type: 'text', width: 19 },
-                { align: 'left', type: 'text', width: 27 },
-                { align: 'center', type: 'text', width: 12 },
-                { align: 'center', type: 'text', width: 11 },
-                { align: 'center', type: 'text', width: 12 },
-                { align: 'center', type: 'text', width: 10 },
-                { align: 'left', type: 'text', width: 26 }
-            ],
-            rows: rows,
-            include_principal_sig: true
-        }).catch(function() {});
-        return;
-    }
-    const filename = 'Presensi_Siswa_' + today + '.csv';
-    exportCsvFile(filename, headers, rows);
+    simataClient.withSuccessHandler(function(res) {
+        if (typeof hideToast === 'function') hideToast();
+        const rawList = (res && Array.isArray(res.attendances)) ? res.attendances : [];
+        const sorted = sortStudentAttendanceRecords(rawList, studentAttendanceTableState.sortField, studentAttendanceTableState.sortDirection);
+        if (!sorted || sorted.length === 0) {
+            if (typeof showToast === 'function') showToast('warning', 'Kosong', 'Tidak ada data presensi siswa untuk diekspor.');
+            else alert('Tidak ada data presensi siswa untuk diekspor.');
+            return;
+        }
+        const headers = ['No', 'ID Presensi', 'Tanggal', 'NIS', 'Nama Siswa', 'Kelas', 'Jam ke-', 'Status', 'Waktu', 'Catatan'];
+        const rows = sorted.map(function(a, idx) {
+            const studentInfo = attendanceStudentLookup[a.studentId] || {};
+            const studentName = a.studentName || studentInfo.name || a.studentId || '';
+            const studentNis = a.studentNis || studentInfo.nis || '-';
+            const className = a.className || attendanceClassLookup[a.classId] || a.classId || '-';
+            return [
+                idx + 1,
+                a.attendanceId || '',
+                formatAttendanceDate(a.date),
+                studentNis,
+                studentName,
+                className,
+                formatAttendancePeriod(a.period),
+                a.status || '',
+                formatAttendanceTime(a.timestamp || a.recorded_at),
+                a.note || ''
+            ];
+        });
+        const today = getWibTodayISODate();
+        if (format === 'excel' && window.SimataPrint && typeof window.SimataPrint.exportFormattedExcel === 'function') {
+            window.SimataPrint.exportFormattedExcel({
+                filename: 'Presensi_Siswa_' + today + '.xlsx',
+                sheet_name: 'Presensi Siswa',
+                title: 'REKAP PRESENSI SISWA',
+                subtitle: 'Diekspor dari Menu Presensi Siswa \u2022 ' + rows.length + ' Catatan',
+                orientation: 'landscape',
+                headers: headers,
+                columns: [
+                    { align: 'center', type: 'int', width: 5.5 },
+                    { align: 'center', type: 'text', width: 16 },
+                    { align: 'center', type: 'text', width: 14 },
+                    { align: 'center', type: 'text', width: 19 },
+                    { align: 'left', type: 'text', width: 27 },
+                    { align: 'center', type: 'text', width: 12 },
+                    { align: 'center', type: 'text', width: 11 },
+                    { align: 'center', type: 'text', width: 12 },
+                    { align: 'center', type: 'text', width: 10 },
+                    { align: 'left', type: 'text', width: 26 }
+                ],
+                rows: rows,
+                include_principal_sig: true
+            }).catch(function() {});
+            return;
+        }
+        const filename = 'Presensi_Siswa_' + today + '.csv';
+        exportCsvFile(filename, headers, rows);
+    }).withFailureHandler(function() {
+        if (typeof hideToast === 'function') hideToast();
+        if (typeof showToast === 'function') showToast('error', 'Gagal', 'Gagal mengambil data ekspor presensi siswa.');
+    }).getStudentAttendance(filters);
 }
 
 function initAttendanceModule() {
@@ -20107,7 +20477,7 @@ function initAttendanceModule() {
             const val = this.value;
             studentAttendanceTableState.pageSize = (val === 'all') ? 'all' : parseInt(val, 10);
             studentAttendanceTableState.currentPage = 1;
-            renderStudentAttendanceTbody();
+            loadStudentAttendance();
         });
     }
 
@@ -20121,7 +20491,7 @@ function initAttendanceModule() {
             searchClearBtn.style.display = 'none';
             studentAttendanceTableState.searchQuery = '';
             studentAttendanceTableState.currentPage = 1;
-            renderStudentAttendanceTbody();
+            loadStudentAttendance();
         });
     }
 
@@ -20220,41 +20590,29 @@ function showAttendanceView() {
     loadStudentAttendance();
 }
 
-function loadStudentAttendance() {
+function loadStudentAttendance(opts) {
     const tbody = document.getElementById('attendanceTbody'); if (!tbody) return;
+    const dateVal = document.getElementById('attendanceDateFilter') ? document.getElementById('attendanceDateFilter').value : '';
+    syncAttendanceScopeBarUI('student', studentAttendanceTableState.datePreset, studentAttendanceTableState.viewMode, dateVal);
     renderStudentAttendanceThead();
     const visibleCols = studentAttendanceColumnDefs.filter(c => studentAttendanceTableState.visibleColumns[c.key]);
     renderTableLoading(tbody, visibleCols.length || 9, 'Memuat data presensi siswa...');
 
-    const date = document.getElementById('attendanceDateFilter') ? document.getElementById('attendanceDateFilter').value : '';
-    const academicYear = document.getElementById('attendanceAcademicYearFilter') ? document.getElementById('attendanceAcademicYearFilter').value : '';
-    const classId = document.getElementById('attendanceClassFilter') ? document.getElementById('attendanceClassFilter').value : '';
-    const studentId = document.getElementById('attendanceStudentFilter') ? document.getElementById('attendanceStudentFilter').value : '';
-    const status = document.getElementById('attendanceStatusFilter') ? document.getElementById('attendanceStatusFilter').value : '';
-    const period = document.getElementById('attendancePeriodFilter') ? document.getElementById('attendancePeriodFilter').value : '';
-
-    const filters = {};
-    if (date) filters.date = date;
-    if (academicYear) filters.academicYear = academicYear;
-    if (classId) filters.classId = classId;
-    if (studentId) filters.studentId = studentId;
-    if (status) filters.status = status;
-    if (period) filters.period = period;
+    const filters = buildStudentAttendanceQueryFilters(opts);
 
     simataClient.withSuccessHandler(function(result){
-        let attendances = result.attendances || [];
-        if (status) {
-            attendances = attendances.filter(function(a){ return String(a.status || '').toLowerCase() === String(status).toLowerCase(); });
+        studentAttendanceMasterList = result.attendances || [];
+        studentAttendanceTableState.pagination = result.pagination || null;
+        if (result.pagination && typeof result.pagination.page === 'number') {
+            studentAttendanceTableState.currentPage = result.pagination.page;
+        } else if (!opts || !opts.keepPage) {
+            studentAttendanceTableState.currentPage = 1;
         }
-        if (academicYear) {
-            attendances = attendances.filter(function(a){ return getRecordAcademicYear(a).toLowerCase() === String(academicYear).toLowerCase(); });
-        }
-        studentAttendanceMasterList = attendances;
-        studentAttendanceTableState.currentPage = 1;
         renderStudentAttendanceThead();
         renderStudentAttendanceTbody();
     }).withFailureHandler(function(){
         studentAttendanceMasterList = [];
+        studentAttendanceTableState.pagination = null;
         const colCount = studentAttendanceColumnDefs.filter(c => studentAttendanceTableState.visibleColumns[c.key]).length || 9;
         tbody.innerHTML = '<tr><td colspan="' + colCount + '" style="text-align:center;padding:24px;color:#ef4444;">Gagal memuat data presensi siswa.</td></tr>';
     }).getStudentAttendance(filters);
@@ -20394,7 +20752,7 @@ function saveAttendanceFromModal() {
 
     if (isEdit) {
         const targetPeriod = selectedPeriods[0];
-        const cachedConflict = (Array.isArray(studentAttendanceMasterList) ? studentAttendanceMasterList : []).find(function(a) {
+        const cachedConflict = flattenAttendanceMasterRecords(studentAttendanceMasterList).find(function(a) {
             const aDate = (typeof normalizeDateValue === 'function' ? normalizeDateValue(a.date) : '') || a.date;
             return a.attendanceId !== id &&
                 a.studentId === studentId &&
@@ -20406,7 +20764,7 @@ function saveAttendanceFromModal() {
             return;
         }
     } else {
-        const cachedConflicts = (Array.isArray(studentAttendanceMasterList) ? studentAttendanceMasterList : []).filter(function(a) {
+        const cachedConflicts = flattenAttendanceMasterRecords(studentAttendanceMasterList).filter(function(a) {
             const aDate = (typeof normalizeDateValue === 'function' ? normalizeDateValue(a.date) : '') || a.date;
             return a.studentId === studentId &&
                 aDate === targetDateNorm &&
@@ -21138,6 +21496,9 @@ const teacherAttendanceTableState = {
     searchQuery: '',
     sortField: 'date',
     sortDirection: 'desc',
+    datePreset: '7d',
+    viewMode: 'grouped',
+    pagination: null,
     visibleColumns: {
         no: true,
         id: false,
@@ -21344,6 +21705,23 @@ function renderTeacherAttendanceThead() {
     thead.innerHTML = '<tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">' + desktopThs + mobileThs + '</tr>';
 }
 
+function setTeacherAttendancePreset(preset) {
+    teacherAttendanceTableState.datePreset = preset || '7d';
+    teacherAttendanceTableState.currentPage = 1;
+    const dateInput = document.getElementById('teacherAttendanceDateFilter');
+    if (dateInput) dateInput.value = '';
+    syncAttendanceScopeBarUI('teacher', teacherAttendanceTableState.datePreset, teacherAttendanceTableState.viewMode, '');
+    loadTeacherAttendance();
+}
+
+function setTeacherAttendanceViewMode(mode) {
+    teacherAttendanceTableState.viewMode = (mode === 'detail') ? 'detail' : 'grouped';
+    teacherAttendanceTableState.currentPage = 1;
+    const dateVal = (document.getElementById('teacherAttendanceDateFilter') || {}).value || '';
+    syncAttendanceScopeBarUI('teacher', teacherAttendanceTableState.datePreset, teacherAttendanceTableState.viewMode, dateVal);
+    loadTeacherAttendance();
+}
+
 function handleTeacherSort(colKey) {
     if (teacherAttendanceTableState.sortField === colKey) {
         teacherAttendanceTableState.sortDirection = teacherAttendanceTableState.sortDirection === 'asc' ? 'desc' : 'asc';
@@ -21353,46 +21731,66 @@ function handleTeacherSort(colKey) {
     }
     teacherAttendanceTableState.currentPage = 1;
     renderTeacherAttendanceThead();
-    renderTeacherAttendanceTbody();
+    if (teacherAttendanceTableState.pagination) {
+        loadTeacherAttendance();
+    } else {
+        renderTeacherAttendanceTbody();
+    }
 }
 
 function renderTeacherAttendanceTbody() {
     const tbody = document.getElementById('teacherAttendanceTbody');
     if (!tbody) return;
-    const filtered = getFilteredTeacherAttendanceList();
-    const sorted = sortTeacherAttendanceRecords(filtered, teacherAttendanceTableState.sortField, teacherAttendanceTableState.sortDirection);
+    const srvPag = teacherAttendanceTableState.pagination;
+    const isServerPaginated = Boolean(srvPag && typeof srvPag.total === 'number');
     const visibleCols = teacherAttendanceColumnDefs.filter(c => teacherAttendanceTableState.visibleColumns[c.key]);
     const totalVisibleColCount = visibleCols.length;
 
     renderTeacherActiveFilterChips();
 
-    const total = sorted.length;
     const pageSize = teacherAttendanceTableState.pageSize;
-    const totalPages = pageSize === 'all' ? 1 : Math.ceil(total / pageSize) || 1;
-    if (teacherAttendanceTableState.currentPage > totalPages) {
-        teacherAttendanceTableState.currentPage = totalPages;
+    let total, totalPages, curPage, pageRows, startIdx;
+    if (isServerPaginated) {
+        total = srvPag.total;
+        totalPages = srvPag.total_pages || 1;
+        curPage = srvPag.page || teacherAttendanceTableState.currentPage || 1;
+        teacherAttendanceTableState.currentPage = curPage;
+        pageRows = teacherAttendanceMasterList;
+        startIdx = (curPage - 1) * (srvPag.limit || (pageSize === 'all' ? 500 : pageSize));
+    } else {
+        const filtered = getFilteredTeacherAttendanceList();
+        const sorted = sortTeacherAttendanceRecords(filtered, teacherAttendanceTableState.sortField, teacherAttendanceTableState.sortDirection);
+        total = sorted.length;
+        totalPages = pageSize === 'all' ? 1 : Math.ceil(total / pageSize) || 1;
+        if (teacherAttendanceTableState.currentPage > totalPages) {
+            teacherAttendanceTableState.currentPage = totalPages;
+        }
+        curPage = teacherAttendanceTableState.currentPage;
+        pageRows = pageSize === 'all' ? sorted : sorted.slice((curPage - 1) * pageSize, curPage * pageSize);
+        startIdx = pageSize === 'all' ? 0 : (curPage - 1) * pageSize;
     }
-    const curPage = teacherAttendanceTableState.currentPage;
 
     // Counter
     const counterEl = document.getElementById('teacherAttendanceCounter');
     if (counterEl) {
+        const unitLabel = (teacherAttendanceTableState.viewMode === 'grouped') ? 'data harian' : 'data';
         if (total === 0) {
-            counterEl.textContent = '0 dari 0 data';
-        } else if (pageSize === 'all') {
-            counterEl.textContent = 'Menampilkan 1–' + total + ' dari ' + total + ' data';
+            counterEl.textContent = '0 dari 0 ' + unitLabel;
+        } else if (pageSize === 'all' && !isServerPaginated) {
+            counterEl.textContent = 'Menampilkan 1\u2013' + total + ' dari ' + total + ' ' + unitLabel;
         } else {
-            const start = (curPage - 1) * pageSize + 1;
-            const end = Math.min(curPage * pageSize, total);
-            counterEl.textContent = 'Menampilkan ' + start + '–' + end + ' dari ' + total + ' data';
+            const start = startIdx + 1;
+            const end = Math.min(startIdx + pageRows.length, total);
+            counterEl.textContent = 'Menampilkan ' + start + '\u2013' + end + ' dari ' + total + ' ' + unitLabel;
         }
     }
 
     // Pagination
-    renderPaginationControl('teacherAttendancePagination', curPage, totalPages, pageSize, 'goToTeacherAttendancePage');
+    const effLimit = isServerPaginated ? (srvPag.limit || 10) : pageSize;
+    renderPaginationControl('teacherAttendancePagination', curPage, totalPages, (pageSize === 'all' && total <= effLimit) ? 'all' : effLimit, 'goToTeacherAttendancePage');
 
-    if (total === 0) {
-        if (teacherAttendanceMasterList.length === 0 && !hasActiveTeacherAttendanceFilters()) {
+    if (total === 0 || pageRows.length === 0) {
+        if (teacherAttendanceMasterList.length === 0 && !hasActiveTeacherAttendanceFilters() && teacherAttendanceTableState.datePreset === 'all') {
             tbody.innerHTML = '<tr><td colspan="' + totalVisibleColCount + '" class="attendance-empty-cell">' +
                 '<div class="empty-state-content">' +
                     '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' +
@@ -21403,8 +21801,8 @@ function renderTeacherAttendanceTbody() {
             tbody.innerHTML = '<tr><td colspan="' + totalVisibleColCount + '" class="attendance-empty-cell">' +
                 '<div class="empty-state-content">' +
                     '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-                    '<p class="empty-state-title">Tidak ada data presensi guru yang sesuai kriteria</p>' +
-                    '<p class="empty-state-sub">Coba sesuaikan filter atau kata kunci pencarian Anda.</p>' +
+                    '<p class="empty-state-title">Tidak ada data presensi guru pada rentang/filter ini</p>' +
+                    '<p class="empty-state-sub">Coba ubah rentang tanggal ke Bulan Ini / Semua atau sesuaikan filter Anda.</p>' +
                     '<button type="button" class="btn-empty-reset" onclick="resetAllTeacherAttendanceFilters()">Reset Filter</button>' +
                 '</div>' +
             '</td></tr>';
@@ -21412,16 +21810,61 @@ function renderTeacherAttendanceTbody() {
         return;
     }
 
-    const pageRows = pageSize === 'all' ? sorted : sorted.slice((curPage - 1) * pageSize, curPage * pageSize);
-    const startIdx = pageSize === 'all' ? 0 : (curPage - 1) * pageSize;
-
     tbody.innerHTML = pageRows.map(function(a, idx) {
         const no = startIdx + idx + 1;
         const formattedDate = formatAttendanceDate(a.date);
-        const teacherName = escapeHtml(attendanceTeacherLookup[a.teacherId] || a.teacherName || a.teacherId || 'Nama tidak tersedia');
+        const teacherName = escapeHtml(a.teacherName || attendanceTeacherLookup[a.teacherId] || a.teacherId || 'Nama tidak tersedia');
+
+        if (a.isGrouped) {
+            const periodSummary = formatGroupedPeriodSummary(a);
+            const periodHtml = a.isDailyMode && Number(a.totalPeriods) <= 1
+                ? '<span class="att-period-badge-daily">Kegiatan (1\u00d7)</span>'
+                : '<span class="att-period-summary-tag">' + escapeHtml(periodSummary) + '</span>';
+            const classSummaryHtml = escapeHtml(a.classesSummary || '-');
+            const subjectSummary = escapeHtml(a.subjectsSummary || '-');
+            const materiSummary = escapeHtml(a.materiSummary || '-');
+            const statusBadge = renderGroupedStatusSummary(a, true);
+            const timeText = formatAttendanceTime(a.lastRecordedAt || a.timestamp || a.recorded_at);
+            const recCount = Array.isArray(a.records) ? a.records.length : (a.totalPeriods || 0);
+            const expandBtn = '<div class="student-action-group" style="justify-content:center;">' +
+                '<button type="button" class="btn-group-expand" id="teacherGroupBtn_' + idx + '" aria-expanded="false" onclick="toggleGroupedAttendanceDetail(\'teacher\', ' + idx + ')">' +
+                    '<span>Rincian (' + recCount + ')</span><span class="att-expand-chevron">\u25be</span>' +
+                '</button>' +
+            '</div>';
+
+            const cells = [];
+            if (teacherAttendanceTableState.visibleColumns.no) cells.push('<td class="att-desktop-cell" style="padding:10px 8px;text-align:center;color:#64748b;font-size:12.5px;">' + no + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.id) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12px;font-family:monospace;color:#64748b;">' + escapeHtml(a.attendanceId || '-') + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.date) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#334155;white-space:nowrap;">' + formattedDate + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.teacher) cells.push('<td class="att-desktop-cell" style="padding:10px 14px;text-align:left;font-size:13px;font-weight:600;color:#0f172a;">' + teacherName + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.class) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#334155;">' + classSummaryHtml + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.period) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;">' + periodHtml + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.subject) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#334155;">' + subjectSummary + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.materi) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#475569;">' + materiSummary + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.status) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;">' + statusBadge + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.time) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#64748b;font-family:monospace;">' + timeText + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.note) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#475569;">' + escapeHtml(a.noteSummary || '-') + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.action) cells.push('<td class="att-desktop-cell" style="padding:10px 12px;text-align:center;">' + expandBtn + '</td>');
+
+            const teacherInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + subjectSummary + ' &bull; ' + escapeHtml(periodSummary);
+            cells.push(renderMobileAttendanceSummaryCells('teacher', idx, teacherName, teacherInfoSummary, statusBadge, 'Buka rincian jam presensi guru'));
+
+            const mobileExtraHtml = renderMobileGroupedPeriodListHtml('teacher', a.records || []);
+            const mobileDetailRowHtml = renderMobileAttendanceDetailRow('teacher', idx, [
+                { label: 'Tanggal', value: formattedDate },
+                { label: 'Ringkasan', value: periodSummary },
+                { label: 'Kelas', value: a.classesSummary || '-' },
+                { label: 'Mapel', value: a.subjectsSummary || '-' },
+                { label: 'Materi', value: a.materiSummary || '-' }
+            ], '', mobileExtraHtml);
+
+            const desktopSubRowHtml = renderGroupedSubRowsHtml('teacher', idx, a.records || [], totalVisibleColCount);
+            return '<tr class="simata-table-row att-expandable-row' + (a.isDailyMode ? ' att-row-daily-mode' : '') + '" id="teacherAttRow_' + idx + '">' + cells.join('') + '</tr>' + desktopSubRowHtml + mobileDetailRowHtml;
+        }
+
         const isDailyRow = Number(a.period) === 0;
         const className = a.classId
-            ? escapeHtml(attendanceClassLookup[a.classId] || a.classId || '-')
+            ? escapeHtml(a.className || attendanceClassLookup[a.classId] || a.classId || '-')
             : (isDailyRow ? '<span style="font-weight:600;color:#6d28d9;">Kegiatan Umum</span>' : '-');
         const periodText = formatAttendancePeriod(a.period);
         const periodHtml = renderAttendancePeriodHtml(a.period);
@@ -21438,18 +21881,8 @@ function renderTeacherAttendanceTbody() {
             ? ('<div class="att-status-stack">' + renderAttendanceStatusBadge(a.status) + methodSubTag + '</div>')
             : renderAttendanceStatusBadge(a.status);
         const timeText = formatAttendanceTime(a.timestamp || a.recorded_at);
-        const editBtnHtml = isCurrentUserAdmin
-            ? ('<button type="button" class="btn-action btn-action-edit" onclick="openTeacherAttendanceModal(\'edit\', \'' + escapeAttr(a.attendanceId) + '\')" title="Edit Presensi Guru">' +
-                 '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-                 '<span>Edit</span>' +
-               '</button>')
-            : '';
         const actionButtons = '<div class="student-action-group" style="justify-content:center;">' +
-            editBtnHtml +
-            '<button type="button" class="btn-action btn-action-detail" onclick="openTeacherAttendanceModal(\'view\', \'' + escapeAttr(a.attendanceId) + '\')" title="Detail Presensi Guru">' +
-              '<svg viewBox="0 0 24 24" class="btn-action-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>' +
-              '<span>Detail</span>' +
-            '</button>' +
+            buildAttendanceRecordActionsHtml('teacher', a) +
           '</div>';
 
         const cells = [];
@@ -21492,14 +21925,14 @@ function renderTeacherAttendanceTbody() {
 
         // Mobile Opsi 2: 3 compact columns matching mockup + expandable detail row
         const teacherInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className + ' &bull; ' + escapeHtml(a.subject || '-') +
-            (isDailyRow ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1×)</span>' : '');
+            (isDailyRow ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1\u00d7)</span>' : '');
         cells.push(renderMobileAttendanceSummaryCells('teacher', idx, teacherName, teacherInfoSummary, statusBadge, 'Buka detail presensi guru'));
 
         const teacherDetailItems = [
             { label: 'Tanggal', value: formattedDate },
             { label: 'Jam', value: periodText },
             { label: 'Waktu', value: timeText },
-            { label: 'Kelas', value: (a.classId ? (attendanceClassLookup[a.classId] || a.classId) : (isDailyRow ? 'Kegiatan Umum' : '-')) },
+            { label: 'Kelas', value: (a.classId ? (a.className || attendanceClassLookup[a.classId] || a.classId) : (isDailyRow ? 'Kegiatan Umum' : '-')) },
             { label: 'Mapel', value: a.subject || '-' },
             { label: 'Materi', value: a.materi || '-' }
         ];
@@ -21517,7 +21950,11 @@ function renderTeacherAttendanceTbody() {
 
 function goToTeacherAttendancePage(page) {
     teacherAttendanceTableState.currentPage = page;
-    renderTeacherAttendanceTbody();
+    if (teacherAttendanceTableState.pagination) {
+        loadTeacherAttendance({ keepPage: true });
+    } else {
+        renderTeacherAttendanceTbody();
+    }
     const tableWrapper = document.querySelector('#teacherAttendanceContent .attendance-table-wrapper');
     if (tableWrapper) tableWrapper.scrollTop = 0;
 }
@@ -21627,7 +22064,7 @@ function renderTeacherActiveFilterChips() {
                 if (cBtn) cBtn.style.display = 'none';
                 teacherAttendanceTableState.searchQuery = '';
                 teacherAttendanceTableState.currentPage = 1;
-                renderTeacherAttendanceTbody();
+                loadTeacherAttendance();
             }
         });
     }
@@ -21659,7 +22096,9 @@ function resetAllTeacherAttendanceFilters() {
     const cBtn = document.getElementById('teacherSearchClearBtn');
     if (cBtn) cBtn.style.display = 'none';
     teacherAttendanceTableState.searchQuery = '';
+    teacherAttendanceTableState.datePreset = '7d';
     teacherAttendanceTableState.currentPage = 1;
+    syncAttendanceScopeBarUI('teacher', teacherAttendanceTableState.datePreset, teacherAttendanceTableState.viewMode, '');
     loadTeacherAttendance();
 }
 
@@ -21673,15 +22112,15 @@ function handleTeacherSearchInput(e) {
     teacherSearchDebounceTimer = setTimeout(function() {
         teacherAttendanceTableState.searchQuery = query.trim();
         teacherAttendanceTableState.currentPage = 1;
-        renderTeacherAttendanceTbody();
-    }, 300);
+        loadTeacherAttendance();
+    }, 350);
 }
 
 function populateTeacherSubjectFilter(records) {
     const sel = document.getElementById('teacherAttendanceSubjectFilter');
     if (!sel) return;
     const currentVal = sel.value;
-    (records || []).forEach(function(r) {
+    flattenAttendanceMasterRecords(records).forEach(function(r) {
         if (r && r.subject) teacherAttendanceKnownSubjects.add(r.subject);
     });
     if (currentVal) teacherAttendanceKnownSubjects.add(currentVal);
@@ -21693,60 +22132,106 @@ function populateTeacherSubjectFilter(records) {
     sel.innerHTML = html;
 }
 
+function buildTeacherAttendanceQueryFilters(overrideOpts) {
+    const opts = overrideOpts || {};
+    const date = document.getElementById('teacherAttendanceDateFilter') ? document.getElementById('teacherAttendanceDateFilter').value : '';
+    const academicYear = document.getElementById('teacherAttendanceAcademicYearFilter') ? document.getElementById('teacherAttendanceAcademicYearFilter').value : '';
+    const teacherId = document.getElementById('teacherAttendanceTeacherFilter') ? document.getElementById('teacherAttendanceTeacherFilter').value : '';
+    const classId = document.getElementById('teacherAttendanceClassFilter') ? document.getElementById('teacherAttendanceClassFilter').value : '';
+    const subject = document.getElementById('teacherAttendanceSubjectFilter') ? document.getElementById('teacherAttendanceSubjectFilter').value : '';
+    const status = document.getElementById('teacherAttendanceStatusFilter') ? document.getElementById('teacherAttendanceStatusFilter').value : '';
+    const period = document.getElementById('teacherAttendancePeriodFilter') ? document.getElementById('teacherAttendancePeriodFilter').value : '';
+
+    const filters = {};
+    if (date) {
+        filters.date = date;
+    } else if (teacherAttendanceTableState.datePreset && teacherAttendanceTableState.datePreset !== 'all') {
+        const range = resolveAttendancePresetRange(teacherAttendanceTableState.datePreset);
+        if (range.date_from) filters.date_from = range.date_from;
+        if (range.date_to) filters.date_to = range.date_to;
+    }
+    if (academicYear) filters.academicYear = academicYear;
+    if (teacherId) filters.teacherId = teacherId;
+    if (classId) filters.classId = classId;
+    if (subject) filters.subject = subject;
+    if (status) filters.status = status;
+    if (period) filters.period = period;
+    if (teacherAttendanceTableState.searchQuery) filters.search = teacherAttendanceTableState.searchQuery;
+    if (!opts.forExport) {
+        filters.mode = teacherAttendanceTableState.viewMode || 'grouped';
+        filters.page = opts.keepPage ? (teacherAttendanceTableState.currentPage || 1) : 1;
+        filters.limit = teacherAttendanceTableState.pageSize === 'all' ? 500 : (teacherAttendanceTableState.pageSize || 10);
+        filters.sort_field = teacherAttendanceTableState.sortField || 'date';
+        filters.sort_dir = teacherAttendanceTableState.sortDirection || 'desc';
+    }
+    return filters;
+}
+
 function exportTeacherAttendanceData(format) {
-    const data = getFilteredTeacherAttendanceList();
-    const sorted = sortTeacherAttendanceRecords(data, teacherAttendanceTableState.sortField, teacherAttendanceTableState.sortDirection);
-    if (!sorted || sorted.length === 0) {
-        alert('Tidak ada data presensi guru untuk diekspor.');
-        return;
+    const filters = buildTeacherAttendanceQueryFilters({ forExport: true });
+    if (typeof showToast === 'function') {
+        showToast('loading', 'Menyiapkan Ekspor', 'Mengambil data presensi guru sesuai filter...');
     }
-    const headers = ['No', 'ID Presensi', 'Tanggal', 'Nama Guru', 'Kelas', 'Jam ke-', 'Mata Pelajaran', 'Materi', 'Status', 'Waktu', 'Catatan'];
-    const rows = sorted.map(function(a, idx) {
-        const teacherName = attendanceTeacherLookup[a.teacherId] || a.teacherName || a.teacherId || '';
-        const className = attendanceClassLookup[a.classId] || a.classId || '-';
-        return [
-            idx + 1,
-            a.attendanceId || '',
-            formatAttendanceDate(a.date),
-            teacherName,
-            className,
-            formatAttendancePeriod(a.period),
-            a.subject || '',
-            a.materi || '',
-            a.status || '',
-            formatAttendanceTime(a.timestamp || a.recorded_at),
-            a.note || ''
-        ];
-    });
-    const today = getWibTodayISODate();
-    if (format === 'excel' && window.SimataPrint && typeof window.SimataPrint.exportFormattedExcel === 'function') {
-        window.SimataPrint.exportFormattedExcel({
-            filename: 'Presensi_Guru_' + today + '.xlsx',
-            sheet_name: 'Presensi Guru',
-            title: 'REKAP PRESENSI GURU & JURNAL MENGAJAR',
-            subtitle: 'Diekspor dari Menu Presensi Guru \u2022 ' + rows.length + ' Catatan',
-            orientation: 'landscape',
-            headers: headers,
-            columns: [
-                { align: 'center', type: 'int', width: 5.5 },
-                { align: 'center', type: 'text', width: 16 },
-                { align: 'center', type: 'text', width: 14 },
-                { align: 'left', type: 'text', width: 25 },
-                { align: 'center', type: 'text', width: 12 },
-                { align: 'center', type: 'text', width: 10 },
-                { align: 'left', type: 'text', width: 20 },
-                { align: 'left', type: 'text', width: 28 },
-                { align: 'center', type: 'text', width: 12 },
-                { align: 'center', type: 'text', width: 10 },
-                { align: 'left', type: 'text', width: 22 }
-            ],
-            rows: rows,
-            include_principal_sig: true
-        }).catch(function() {});
-        return;
-    }
-    const filename = 'Presensi_Guru_' + today + '.csv';
-    exportCsvFile(filename, headers, rows);
+    simataClient.withSuccessHandler(function(res) {
+        if (typeof hideToast === 'function') hideToast();
+        const rawList = (res && Array.isArray(res.attendances)) ? res.attendances : [];
+        const sorted = sortTeacherAttendanceRecords(rawList, teacherAttendanceTableState.sortField, teacherAttendanceTableState.sortDirection);
+        if (!sorted || sorted.length === 0) {
+            if (typeof showToast === 'function') showToast('warning', 'Kosong', 'Tidak ada data presensi guru untuk diekspor.');
+            else alert('Tidak ada data presensi guru untuk diekspor.');
+            return;
+        }
+        const headers = ['No', 'ID Presensi', 'Tanggal', 'Nama Guru', 'Kelas', 'Jam ke-', 'Mata Pelajaran', 'Materi', 'Status', 'Waktu', 'Catatan'];
+        const rows = sorted.map(function(a, idx) {
+            const teacherName = a.teacherName || attendanceTeacherLookup[a.teacherId] || a.teacherId || '';
+            const className = a.className || attendanceClassLookup[a.classId] || a.classId || '-';
+            return [
+                idx + 1,
+                a.attendanceId || '',
+                formatAttendanceDate(a.date),
+                teacherName,
+                className,
+                formatAttendancePeriod(a.period),
+                a.subject || '',
+                a.materi || '',
+                a.status || '',
+                formatAttendanceTime(a.timestamp || a.recorded_at),
+                a.note || ''
+            ];
+        });
+        const today = getWibTodayISODate();
+        if (format === 'excel' && window.SimataPrint && typeof window.SimataPrint.exportFormattedExcel === 'function') {
+            window.SimataPrint.exportFormattedExcel({
+                filename: 'Presensi_Guru_' + today + '.xlsx',
+                sheet_name: 'Presensi Guru',
+                title: 'REKAP PRESENSI GURU & JURNAL MENGAJAR',
+                subtitle: 'Diekspor dari Menu Presensi Guru \u2022 ' + rows.length + ' Catatan',
+                orientation: 'landscape',
+                headers: headers,
+                columns: [
+                    { align: 'center', type: 'int', width: 5.5 },
+                    { align: 'center', type: 'text', width: 16 },
+                    { align: 'center', type: 'text', width: 14 },
+                    { align: 'left', type: 'text', width: 25 },
+                    { align: 'center', type: 'text', width: 12 },
+                    { align: 'center', type: 'text', width: 10 },
+                    { align: 'left', type: 'text', width: 20 },
+                    { align: 'left', type: 'text', width: 28 },
+                    { align: 'center', type: 'text', width: 12 },
+                    { align: 'center', type: 'text', width: 10 },
+                    { align: 'left', type: 'text', width: 22 }
+                ],
+                rows: rows,
+                include_principal_sig: true
+            }).catch(function() {});
+            return;
+        }
+        const filename = 'Presensi_Guru_' + today + '.csv';
+        exportCsvFile(filename, headers, rows);
+    }).withFailureHandler(function() {
+        if (typeof hideToast === 'function') hideToast();
+        if (typeof showToast === 'function') showToast('error', 'Gagal', 'Gagal mengambil data ekspor presensi guru.');
+    }).getTeacherAttendance(filters);
 }
 
 let currentTeacherAttendanceModalMode = 'edit';
@@ -21834,7 +22319,7 @@ function initTeacherAttendanceModule() {
             const val = this.value;
             teacherAttendanceTableState.pageSize = (val === 'all') ? 'all' : parseInt(val, 10);
             teacherAttendanceTableState.currentPage = 1;
-            renderTeacherAttendanceTbody();
+            loadTeacherAttendance();
         });
     }
 
@@ -21848,7 +22333,7 @@ function initTeacherAttendanceModule() {
             searchClearBtn.style.display = 'none';
             teacherAttendanceTableState.searchQuery = '';
             teacherAttendanceTableState.currentPage = 1;
-            renderTeacherAttendanceTbody();
+            loadTeacherAttendance();
         });
     }
 
@@ -21952,48 +22437,30 @@ function showTeacherAttendanceView() {
     loadTeacherAttendance();
 }
 
-function loadTeacherAttendance() {
+function loadTeacherAttendance(opts) {
     const tbody = document.getElementById('teacherAttendanceTbody'); if (!tbody) return;
+    const dateVal = document.getElementById('teacherAttendanceDateFilter') ? document.getElementById('teacherAttendanceDateFilter').value : '';
+    syncAttendanceScopeBarUI('teacher', teacherAttendanceTableState.datePreset, teacherAttendanceTableState.viewMode, dateVal);
     renderTeacherAttendanceThead();
     const visibleCols = teacherAttendanceColumnDefs.filter(c => teacherAttendanceTableState.visibleColumns[c.key]);
     renderTableLoading(tbody, visibleCols.length || 9, 'Memuat data presensi guru...');
 
-    const date = document.getElementById('teacherAttendanceDateFilter') ? document.getElementById('teacherAttendanceDateFilter').value : '';
-    const academicYear = document.getElementById('teacherAttendanceAcademicYearFilter') ? document.getElementById('teacherAttendanceAcademicYearFilter').value : '';
-    const teacherId = document.getElementById('teacherAttendanceTeacherFilter') ? document.getElementById('teacherAttendanceTeacherFilter').value : '';
-    const classId = document.getElementById('teacherAttendanceClassFilter') ? document.getElementById('teacherAttendanceClassFilter').value : '';
-    const subject = document.getElementById('teacherAttendanceSubjectFilter') ? document.getElementById('teacherAttendanceSubjectFilter').value : '';
-    const status = document.getElementById('teacherAttendanceStatusFilter') ? document.getElementById('teacherAttendanceStatusFilter').value : '';
-    const period = document.getElementById('teacherAttendancePeriodFilter') ? document.getElementById('teacherAttendancePeriodFilter').value : '';
-
-    const filters = {};
-    if (date) filters.date = date;
-    if (academicYear) filters.academicYear = academicYear;
-    if (teacherId) filters.teacherId = teacherId;
-    if (classId) filters.classId = classId;
-    if (subject) filters.subject = subject;
-    if (status) filters.status = status;
-    if (period) filters.period = period;
+    const filters = buildTeacherAttendanceQueryFilters(opts);
 
     simataClient.withSuccessHandler(function(result){
-        let attendances = result.attendances || [];
-        if (status) {
-            attendances = attendances.filter(function(a){
-                let sA = String(a.status || '').toLowerCase().replace(/\s+/g, '');
-                let sF = String(status).toLowerCase().replace(/\s+/g, '');
-                return sA === sF;
-            });
-        }
-        if (academicYear) {
-            attendances = attendances.filter(function(a){ return getRecordAcademicYear(a).toLowerCase() === String(academicYear).toLowerCase(); });
-        }
-        teacherAttendanceMasterList = attendances;
+        teacherAttendanceMasterList = result.attendances || [];
+        teacherAttendanceTableState.pagination = result.pagination || null;
         populateTeacherSubjectFilter(teacherAttendanceMasterList);
-        teacherAttendanceTableState.currentPage = 1;
+        if (result.pagination && typeof result.pagination.page === 'number') {
+            teacherAttendanceTableState.currentPage = result.pagination.page;
+        } else if (!opts || !opts.keepPage) {
+            teacherAttendanceTableState.currentPage = 1;
+        }
         renderTeacherAttendanceThead();
         renderTeacherAttendanceTbody();
     }).withFailureHandler(function(){
         teacherAttendanceMasterList = [];
+        teacherAttendanceTableState.pagination = null;
         const colCount = teacherAttendanceColumnDefs.filter(c => teacherAttendanceTableState.visibleColumns[c.key]).length || 9;
         tbody.innerHTML = '<tr><td colspan="' + colCount + '" style="text-align:center;padding:24px;color:#ef4444;">Gagal memuat data presensi guru.</td></tr>';
     }).getTeacherAttendance(filters);
@@ -22396,7 +22863,7 @@ function saveTeacherAttendanceFromModal() {
         const isDailyTarget = checkedPeriods.includes(0);
         if (!classId && !isDailyTarget) { alert('Kelas yang Diajar wajib dipilih.'); return; }
 
-        const cachedDup = (Array.isArray(teacherAttendanceMasterList) ? teacherAttendanceMasterList : []).find(function(a) {
+        const cachedDup = flattenAttendanceMasterRecords(teacherAttendanceMasterList).find(function(a) {
             const aDate = (typeof normalizeDateValue === 'function' ? normalizeDateValue(a.date) : '') || a.date;
             return aDate === targetDateNorm &&
                 checkedPeriods.includes(Number(a.period)) &&
@@ -22465,7 +22932,7 @@ function saveTeacherAttendanceFromModal() {
     const isDailyTarget = (targetPeriod === 0);
     if (!classId && !isDailyTarget) { alert('Kelas yang Diajar wajib dipilih.'); return; }
 
-    const cachedConflict = (Array.isArray(teacherAttendanceMasterList) ? teacherAttendanceMasterList : []).find(function(a) {
+    const cachedConflict = flattenAttendanceMasterRecords(teacherAttendanceMasterList).find(function(a) {
         const aDate = (typeof normalizeDateValue === 'function' ? normalizeDateValue(a.date) : '') || a.date;
         return a.attendanceId !== id &&
             aDate === targetDateNorm &&

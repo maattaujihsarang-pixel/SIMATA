@@ -67,6 +67,23 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESENSI-003` — Penyederhanaan Daftar Presensi Tahap 1 (Ringkas Harian, Preset Rentang Tanggal, Server Pagination, & Mobile Breakdown)
+- **Tanggal**: 2026-12-17
+- **Tag Cache Aset**: `?v=smt029` (`calendar.css`, `simata-client.js`, `calendar-module.js`)
+- **Ringkasan**:
+  - **Backend Pagination & Grouped Daily View (`student-attendance.*`, `teacher-attendance.*`)**:
+    - Menambahkan `findPaginated` (mode `grouped` default: 1 baris/orang/hari dengan agregasi `JSON_AGG` rincian jam, hitung `hadir_count`/`izin_count`/`sakit_count`/`alpa_count`, `is_daily_mode`, `canonical_status`; serta mode `detail` terpaginasi), whitelist `ORDER BY`, filter `date_from`/`date_to`/`search`, `LEFT JOIN LATERAL` untuk `file_url` bukti foto guru, serta dukungan filter status `Izin` + `Tugas Luar`.
+    - Tetap mempertahankan kompatibilitas 100% untuk pemanggilan lama tanpa parameter `page`/`limit` & tanpa `mode=grouped` (tetap mengembalikan array mentah).
+  - **Scope Bar Preset Tanggal & Toggle Mode (`dashboard.html`, `calendar.css`, `simata-client.js`)**:
+    - Menambahkan Scope Bar `#studentAttScopeBar` & `#teacherAttScopeBar` di menu Presensi Siswa dan Presensi Guru: 4 preset rentang tanggal (`Hari Ini` | `7 Hari` [default] | `Bulan Ini` | `Semua`) + segmented toggle `Ringkas Harian` (default) vs `Detail Per Jam`.
+    - Pencarian ter-debounce (350 ms) dan pengurutan kolom dieksekusi server-side lintas halaman, sementara tombol Export CSV/Excel menarik seluruh data sesuai filter aktif dari server dengan loading toast SIMATA.
+  - **Tampilan Desktop & Mobile (`≤ 768px`)**:
+    - Desktop: Baris `Ringkas Harian` menampilkan pil status ringkas dan tombol `Rincian (N) ▾` yang membuka daftar detail per jam beserta tombol **Edit** & **Detail** per jam.
+    - Mobile (`≤ 768px`): Scope bar beradaptasi menjadi grid 4+2 yang rapi, menyembunyikan sub-row desktop `.att-group-detail-row`, dan menampilkan kartu rincian per jam `.att-mobile-period-list` lengkap dengan tombol mini **Edit** & **Detail** saat baris ditekan.
+- **File Terkait**: `backend/src/repositories/student-attendance.repository.js`, `backend/src/services/student-attendance.service.js`, `backend/src/controllers/student-attendance.controller.js`, `backend/src/repositories/teacher-attendance.repository.js`, `backend/src/services/teacher-attendance.service.js`, `backend/src/controllers/teacher-attendance.controller.js`, `public/js/simata-client.js`, `public/css/calendar.css`, `public/dashboard.html`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-KALENDER-008` — Skema Pencegahan Duplikasi 4 Lapisan & Pembersihan Data Tercampur `16 Des 2026`
 - **Tanggal**: 2026-12-17
 - **Tag Cache Aset**: `?v=smt028` (`calendar.css`, `calendar-module.js`, `simata-client.js`)

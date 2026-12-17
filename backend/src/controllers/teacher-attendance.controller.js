@@ -31,17 +31,60 @@ class TeacherAttendanceController {
 
   async list(req, res, next) {
     try {
-      const { date, teacher_id, class_id, period, status, subject, academic_year_id, academicYear } = req.query;
-      const parsedPeriod = (period !== undefined && period !== null && period !== '') ? parseInt(period, 10) : null;
-      const attendances = await teacherAttendanceService.getAttendanceList({
+      const {
         date,
-        teacherId: teacher_id,
-        classId: class_id,
+        date_from,
+        date_to,
+        teacher_id,
+        class_id,
+        period,
+        status,
+        subject,
+        academic_year_id,
+        academicYear,
+        search,
+        page,
+        limit,
+        mode,
+        sort_field,
+        sort_dir
+      } = req.query;
+      const parsedPeriod = (period !== undefined && period !== null && period !== '') ? parseInt(period, 10) : null;
+      const baseFilters = {
+        date: date || null,
+        dateFrom: date_from || null,
+        dateTo: date_to || null,
+        teacherId: teacher_id || null,
+        classId: class_id || null,
         period: !isNaN(parsedPeriod) ? parsedPeriod : null,
         status: status || null,
         subject: subject || null,
-        academicYearId: academic_year_id || academicYear || null
-      });
+        academicYearId: academic_year_id || academicYear || null,
+        search: search || null
+      };
+
+      const isPaginatedOrGrouped =
+        page !== undefined ||
+        limit !== undefined ||
+        String(mode || '').toLowerCase() === 'grouped';
+
+      if (isPaginatedOrGrouped) {
+        const result = await teacherAttendanceService.getPaginatedAttendanceList({
+          ...baseFilters,
+          mode: mode || 'grouped',
+          page: page || 1,
+          limit: limit || 10,
+          sortField: sort_field || 'date',
+          sortDir: sort_dir || 'desc'
+        });
+        return res.status(200).json({
+          status: 'success',
+          data: result.rows,
+          pagination: result.pagination
+        });
+      }
+
+      const attendances = await teacherAttendanceService.getAttendanceList(baseFilters);
       return res.status(200).json({
         status: 'success',
         data: attendances

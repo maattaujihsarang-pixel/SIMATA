@@ -49,18 +49,60 @@ class StudentAttendanceController {
 
   async list(req, res, next) {
     try {
-      const { date, class_id, student_id, period, status, academic_year_id, academicYear } = req.query;
+      const {
+        date,
+        date_from,
+        date_to,
+        class_id,
+        student_id,
+        period,
+        status,
+        academic_year_id,
+        academicYear,
+        search,
+        page,
+        limit,
+        mode,
+        sort_field,
+        sort_dir
+      } = req.query;
       const parsedPeriodFilter = (period !== undefined && period !== null && period !== '')
         ? parseInt(period, 10)
         : null;
-      const attendances = await studentAttendanceService.getAttendanceList({
-        date,
-        classId: class_id,
-        studentId: student_id,
+      const baseFilters = {
+        date: date || null,
+        dateFrom: date_from || null,
+        dateTo: date_to || null,
+        classId: class_id || null,
+        studentId: student_id || null,
         period: !isNaN(parsedPeriodFilter) ? parsedPeriodFilter : null,
         status: status || null,
-        academicYearId: academic_year_id || academicYear || null
-      });
+        academicYearId: academic_year_id || academicYear || null,
+        search: search || null
+      };
+
+      const isPaginatedOrGrouped =
+        page !== undefined ||
+        limit !== undefined ||
+        String(mode || '').toLowerCase() === 'grouped';
+
+      if (isPaginatedOrGrouped) {
+        const result = await studentAttendanceService.getPaginatedAttendanceList({
+          ...baseFilters,
+          mode: mode || 'grouped',
+          page: page || 1,
+          limit: limit || 10,
+          sortField: sort_field || 'date',
+          sortDir: sort_dir || 'desc'
+        });
+        return res.status(200).json({
+          status: 'success',
+          data: result.rows,
+          pagination: result.pagination
+        });
+      }
+
+      const attendances = await studentAttendanceService.getAttendanceList(baseFilters);
       return res.status(200).json({
         status: 'success',
         data: attendances

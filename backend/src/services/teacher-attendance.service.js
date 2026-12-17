@@ -483,6 +483,10 @@ class TeacherAttendanceService {
     return teacherAttendanceRepository.findByFilters(filters);
   }
 
+  async getPaginatedAttendanceList(filters) {
+    return teacherAttendanceRepository.findPaginated(filters);
+  }
+
   async getAttendanceById(attendanceId) {
     const att = await teacherAttendanceRepository.findById(attendanceId);
     if (!att) {
