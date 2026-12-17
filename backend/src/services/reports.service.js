@@ -91,11 +91,26 @@ function buildClassifiedStudentDaysCte(saFilterClause = '') {
         sa.student_id,
         sa.class_id,
         sa.attendance_date,
-        COUNT(*)::int AS total_jp,
-        COUNT(*) FILTER (WHERE sa.status = 'Hadir')::int AS hadir_jp,
-        COUNT(*) FILTER (WHERE sa.status = 'Izin')::int AS izin_jp,
-        COUNT(*) FILTER (WHERE sa.status = 'Sakit')::int AS sakit_jp,
-        COUNT(*) FILTER (WHERE sa.status = 'Alpa')::int AS alpa_jp,
+        CASE
+          WHEN BOOL_OR(sa.period >= 1) THEN COUNT(*) FILTER (WHERE sa.period >= 1)
+          ELSE COUNT(*)
+        END::int AS total_jp,
+        CASE
+          WHEN BOOL_OR(sa.period >= 1) THEN COUNT(*) FILTER (WHERE sa.period >= 1 AND sa.status = 'Hadir')
+          ELSE COUNT(*) FILTER (WHERE sa.status = 'Hadir')
+        END::int AS hadir_jp,
+        CASE
+          WHEN BOOL_OR(sa.period >= 1) THEN COUNT(*) FILTER (WHERE sa.period >= 1 AND sa.status = 'Izin')
+          ELSE COUNT(*) FILTER (WHERE sa.status = 'Izin')
+        END::int AS izin_jp,
+        CASE
+          WHEN BOOL_OR(sa.period >= 1) THEN COUNT(*) FILTER (WHERE sa.period >= 1 AND sa.status = 'Sakit')
+          ELSE COUNT(*) FILTER (WHERE sa.status = 'Sakit')
+        END::int AS sakit_jp,
+        CASE
+          WHEN BOOL_OR(sa.period >= 1) THEN COUNT(*) FILTER (WHERE sa.period >= 1 AND sa.status = 'Alpa')
+          ELSE COUNT(*) FILTER (WHERE sa.status = 'Alpa')
+        END::int AS alpa_jp,
         BOOL_OR(sa.period = 0) AS has_daily_mode
       FROM student_attendance sa
       WHERE sa.attendance_date BETWEEN $1 AND $2
@@ -541,6 +556,8 @@ class ReportsService {
           SELECT
             ta.attendance_date::text AS date_str,
             COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE ta.period >= 1)::int AS kbm_total,
+            COUNT(*) FILTER (WHERE ta.period = 0)::int AS daily_activity_total,
             COUNT(*) FILTER (WHERE ta.status = 'Hadir')::int AS hadir,
             COUNT(*) FILTER (WHERE ta.status = 'TugasLuar')::int AS tugas_luar,
             COUNT(*) FILTER (WHERE ta.status = 'Izin')::int AS izin,

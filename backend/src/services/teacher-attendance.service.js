@@ -74,6 +74,80 @@ class TeacherAttendanceService {
     this._autoAlpaStartupTimer = null;
     this._autoAlpaInFlight = false;
   }
+
+  async assertCalendarAndModeCompatibility(targetDate, periods, teacherId, client = null, { excludeAttendance = null } = {}) {
+    const cleanDate = String(targetDate || '').trim().slice(0, 10);
+    const cleanPeriods = Array.isArray(periods)
+      ? [...new Set(periods.map((p) => parseInt(p, 10)).filter((p) => !isNaN(p) && p >= 0 && p <= 10))]
+      : [];
+    const cleanTeacherId = String(teacherId || '').trim();
+    const isDailyReq = cleanPeriods.includes(0);
+    const isKbmReq = cleanPeriods.some((p) => p >= 1);
+
+    let dayPolicy = null;
+    try {
+      dayPolicy = await calendarService.getDayPolicy(cleanDate);
+    } catch (_) {
+      dayPolicy = null;
+    }
+
+    if (dayPolicy) {
+      if (dayPolicy.attendance_mode === 'HOLIDAY' && dayPolicy.event) {
+        throw new ConflictError(
+          `Tanggal ${cleanDate} tercatat sebagai Hari Libur (${dayPolicy.holiday_title || 'Libur'}) di Kalender Akademik. Presensi guru dinonaktifkan.`,
+          'CALENDAR_HOLIDAY_BLOCKED',
+          { date: cleanDate, holiday_title: dayPolicy.holiday_title }
+        );
+      }
+      if (dayPolicy.attendance_mode === 'DAILY_ONCE' && isKbmReq) {
+        throw new ConflictError(
+          `Tanggal ${cleanDate} berstatus Mode Kegiatan Harian 1× ("${dayPolicy.holiday_title || 'Kegiatan'}"). Presensi KBM Jam ke-1 s.d. 10 diblokir; gunakan Mode Presensi Harian (1×).`,
+          'CALENDAR_DAILY_ONCE_MODE_REQUIRED',
+          { date: cleanDate, holiday_title: dayPolicy.holiday_title }
+        );
+      }
+      if (dayPolicy.attendance_mode === 'KBM_NORMAL' && isDailyReq) {
+        throw new ConflictError(
+          `Tanggal ${cleanDate} adalah hari KBM Normal (bukan Mode Kegiatan 1× di Kalender Akademik). Gunakan presensi Jam ke-1 s.d. 10 atau aktifkan Mode Kegiatan 1× di Kalender terlebih dahulu.`,
+          'CALENDAR_KBM_NORMAL_MODE_REQUIRED',
+          { date: cleanDate }
+        );
+      }
+    }
+
+    if (cleanTeacherId && (isDailyReq || isKbmReq)) {
+      const oppositePeriods = isDailyReq ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [0];
+      const rawOpposite = await teacherAttendanceRepository.findExistingDuplicates(
+        cleanTeacherId,
+        cleanDate,
+        oppositePeriods,
+        client
+      );
+      const exId = excludeAttendance ? String(excludeAttendance.attendance_id || '').trim() : '';
+      const exDate = excludeAttendance ? String(excludeAttendance.attendance_date || '').trim().slice(0, 10) : '';
+      const exPeriod = excludeAttendance && excludeAttendance.period !== undefined && excludeAttendance.period !== null
+        ? Number(excludeAttendance.period)
+        : null;
+
+      const oppositeRows = (rawOpposite || []).filter((r) => {
+        if (!excludeAttendance) return true;
+        if (exId && r.attendance_id && String(r.attendance_id).trim() === exId) return false;
+        return !(
+          String(r.attendance_date || '').trim().slice(0, 10) === exDate &&
+          Number(r.period) === exPeriod
+        );
+      });
+
+      if (oppositeRows.length > 0) {
+        throw new ConflictError(
+          `Bentrok mode presensi guru pada ${cleanDate}: sudah memiliki data ${isDailyReq ? 'KBM (Jam 1–10)' : 'Kegiatan Harian (1×)'}. Tidak boleh mencampur KBM dan Kegiatan 1× pada tanggal yang sama.`,
+          'MIXED_ATTENDANCE_MODE_CONFLICT',
+          { conflicting_count: oppositeRows.length }
+        );
+      }
+    }
+  }
+
   /**
    * Multi-Hour Teacher Attendance with Single Photo Evidence (F-P5-005 & BUG 68)
    * Photo is required for live 'Hadir' submissions, and optional for 'Izin'/'Sakit'/'Alpa' or Admin Manual/Susulan.
@@ -227,7 +301,9 @@ class TeacherAttendanceService {
       throw new BadRequestError('Tahun ajaran aktif belum dikonfigurasi');
     }
 
-    // 1. Pre-check Duplicate before doing any storage write
+    // 1. Pre-check calendar mode compatibility & duplicates before doing any storage write
+    await this.assertCalendarAndModeCompatibility(targetDate, parsedPeriods, teacher_id, null);
+
     const existingDuplicates = await teacherAttendanceRepository.findExistingDuplicates(
       teacher_id,
       targetDate,
@@ -451,6 +527,11 @@ class TeacherAttendanceService {
     }
 
     const targetDate = attendance_date || existing.attendance_date;
+
+    if (Number(parsedPeriod) !== Number(existing.period) || String(targetDate).slice(0, 10) !== String(existing.attendance_date).slice(0, 10)) {
+      await this.assertCalendarAndModeCompatibility(targetDate, [parsedPeriod], existing.teacher_id, null, { excludeAttendance: existing });
+    }
+
     const targetClassId = class_id !== undefined
       ? (class_id && String(class_id).trim() ? String(class_id).trim() : null)
       : existing.class_id;
@@ -828,6 +909,7 @@ class TeacherAttendanceService {
     const existingRows = await teacherAttendanceRepository.findByFilters({ date: targetDate });
     const teacherPeriodSet = new Set(existingRows.map((r) => `${r.teacher_id}|${Number(r.period)}`));
     const classPeriodSet = new Set(existingRows.map((r) => `${r.class_id}|${Number(r.period)}`));
+    const dailyModeTeacherSet = new Set(existingRows.filter((r) => Number(r.period) === 0).map((r) => String(r.teacher_id)));
     const activeYear = await academicYearRepository.getActiveYear();
     const fallbackYearId = activeYear?.academic_year_id || '2026/2027';
 
@@ -840,8 +922,8 @@ class TeacherAttendanceService {
       const teacherKey = `${slot.teacher_id}|${pNum}`;
       const classKey = `${slot.class_id}|${pNum}`;
 
-      // Guard 4: Skip if teacher already has attendance OR another substitute teacher already filled the class slot
-      if (teacherPeriodSet.has(teacherKey) || classPeriodSet.has(classKey)) {
+      // Guard 4: Skip if teacher already has attendance (including daily 1x period=0) OR another substitute teacher already filled the class slot
+      if (dailyModeTeacherSet.has(String(slot.teacher_id)) || teacherPeriodSet.has(teacherKey) || classPeriodSet.has(classKey)) {
         continue;
       }
 

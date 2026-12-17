@@ -67,6 +67,27 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-008` — Skema Pencegahan Duplikasi 4 Lapisan & Pembersihan Data Tercampur `16 Des 2026`
+- **Tanggal**: 2026-12-17
+- **Tag Cache Aset**: `?v=smt028` (`calendar.css`, `calendar-module.js`, `simata-client.js`)
+- **Ringkasan**:
+  - **Lapisan 1 — Validasi Kebijakan Kalender & Anti-Campur Mode di Backend (`student-attendance.service.js`, `teacher-attendance.service.js`)**:
+    - Melarang pencampuran `period = 0` (`Kegiatan 1×`) dengan `period = 1..10` (`KBM`) per siswa atau per guru pada tanggal yang sama (`409 MIXED_ATTENDANCE_MODE_CONFLICT`).
+    - Memvalidasi wajib `calendarService.getDayPolicy(date)` pada semua jalur simpan/edit (single, batch, QR, Responder guru, dan update): memblokir presensi pada hari Libur (`CALENDAR_HOLIDAY_BLOCKED`), memblokir Jam 1–10 di hari `DAILY_ONCE` (`CALENDAR_DAILY_ONCE_MODE_REQUIRED`), memblokir `period = 0` di hari `KBM_NORMAL` (`CALENDAR_KBM_NORMAL_MODE_REQUIRED`), serta memblokir presensi siswa pada agenda `TEACHERS_ONLY` (`CALENDAR_TEACHERS_ONLY_DAY`).
+  - **Lapisan 2 — Anti-Duplikasi Agenda, Idempotensi Override & Peringatan Data Eksisting (`calendar.service.js`, `calendar-module.js`, `dashboard.html`)**:
+    - Menolak pembuatan/ubah agenda dengan judul ganda pada tanggal beririsan (`CALENDAR_DUPLICATE_EVENT`) serta bentrok mode `DAILY_ONCE` vs `DAILY_ONCE` / `HOLIDAY` (`CALENDAR_MODE_CONFLICT`).
+    - Menjadikan `quickDailyOverride` idempoten (memperbarui agenda `DAILY_ONCE` hari yang sama atau mengembalikan agenda rentang aktif, tanpa menggandakan baris kalender).
+    - Menambahkan konfirmasi `#calExistingAttConfirmModal` (`CALENDAR_EXISTING_ATTENDANCE_WARNING`) apabila Admin mengaktifkan mode `DAILY_ONCE` / `HOLIDAY` pada tanggal yang sudah memiliki presensi KBM eksisting.
+  - **Lapisan 3 — Mode Koreksi QR Kelas & Guard Auto-Alpa (`dashboard.html`, `calendar.css`, `teacher-attendance.service.js`)**:
+    - Scan ulang QR Kelas yang sudah memiliki data `period = 0` kini menampilkan penanda `.resp-daily-correction-note` berisi jam scan terakhir (WIB) dan mengubah tombol simpan menjadi **`Perbarui Presensi Kelas`** (tetap *upsert* tanpa baris ganda).
+    - `runAutoAlpaForDate` cabang KBM Normal kini melewati guru yang sudah mencatat presensi `period = 0` di tanggal tersebut.
+  - **Lapisan 4 — Isolasi Hitungan JP Laporan & Pembersihan Data `2026-12-16` (`reports.service.js` + PostgreSQL VPS)**:
+    - Query laporan `buildClassifiedStudentDaysCte` memprioritaskan `period >= 1` bila terjadi pencampuran historis agar jumlah JP tidak terhitung ganda, dan `TEACHER_DAILY` memisahkan `kbm_total` vs `daily_activity_total`.
+    - Data tercampur `2026-12-16` pada database produksi dibackup lalu dibersihkan dari 423 baris KBM (`period >= 1`), menyisakan 47 baris bersih `Kegiatan (1×)` (`period = 0`, 44 Hadir, 3 Alpa) sesuai agenda aktif `Ngaji Kitab Bersama`.
+- **File Terkait**: `backend/src/services/student-attendance.service.js`, `backend/src/services/teacher-attendance.service.js`, `backend/src/services/calendar.service.js`, `backend/src/services/reports.service.js`, `public/dashboard.html`, `public/js/calendar-module.js`, `public/css/calendar.css`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-KALENDER-007` — Pembersihan UI Toolbar Filter Cepat, Perapian Grid Form Guru Responder, & Penghapusan Card Pantauan Lintas Kelas
 - **Tanggal**: 2026-12-17
 - **Tag Cache Aset**: `?v=smt027` (`calendar.css`, `calendar-module.js`, `simata-client.js`)

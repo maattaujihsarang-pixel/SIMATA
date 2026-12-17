@@ -1096,8 +1096,8 @@
     state.editingEventId = null;
   }
 
-  async function submitEventForm(e) {
-    e.preventDefault();
+  async function submitEventForm(e, forceConfirm = false) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const categoryVal = document.getElementById('calFormCategorySelect').value;
     const customCatVal = document.getElementById('calFormCustomCategoryInput')
       ? document.getElementById('calFormCustomCategoryInput').value.trim()
@@ -1133,7 +1133,8 @@
       daily_auto_alpa: modeVal === 'DAILY_ONCE' ? dailyAutoAlpa : false,
       disables_kbm: modeVal !== 'KBM_NORMAL',
       is_full_holiday: modeVal === 'HOLIDAY',
-      description: document.getElementById('calFormDescInput').value.trim()
+      description: document.getElementById('calFormDescInput').value.trim(),
+      force_confirm_existing: Boolean(forceConfirm)
     };
 
     if (!payload.title || !payload.start_date) {
@@ -1175,6 +1176,12 @@
     } catch (err) {
       if (typeof window.hideModalProcessing === 'function') {
         window.hideModalProcessing('calEventFormModal');
+      }
+      if (err && err.code === 'CALENDAR_EXISTING_ATTENDANCE_WARNING' && !forceConfirm) {
+        openExistingAttConfirmModal(err, () => {
+          submitEventForm(null, true);
+        });
+        return;
       }
       showToast(err?.message || 'Gagal menyimpan agenda kalender.', true);
     }
@@ -1686,6 +1693,8 @@
       });
     }
 
+    bindExistingAttModalOnce();
+
     // Toggle custom category field & auto-select attendance mode when user switches category
     const catSelect = document.getElementById('calFormCategorySelect');
     if (catSelect) {
@@ -1701,6 +1710,62 @@
       modeSelect.addEventListener('change', syncAttendanceModeFields);
     }
   }
+
+  let pendingExistingAttProceed = null;
+  let existingAttModalBound = false;
+
+  function closeExistingAttConfirmModal() {
+    const modal = document.getElementById('calExistingAttConfirmModal');
+    if (modal) modal.style.display = 'none';
+    pendingExistingAttProceed = null;
+  }
+
+  function bindExistingAttModalOnce() {
+    if (existingAttModalBound) return;
+    const modal = document.getElementById('calExistingAttConfirmModal');
+    if (!modal) return;
+    existingAttModalBound = true;
+    const closeBtn = document.getElementById('calExistingAttCloseBtn');
+    const cancelBtn = document.getElementById('calExistingAttCancelBtn');
+    const proceedBtn = document.getElementById('calExistingAttProceedBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeExistingAttConfirmModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeExistingAttConfirmModal);
+    if (proceedBtn) {
+      proceedBtn.addEventListener('click', () => {
+        const cb = pendingExistingAttProceed;
+        closeExistingAttConfirmModal();
+        if (typeof cb === 'function') cb();
+      });
+    }
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeExistingAttConfirmModal();
+    });
+  }
+
+  function openExistingAttConfirmModal(err, onProceed) {
+    bindExistingAttModalOnce();
+    const modal = document.getElementById('calExistingAttConfirmModal');
+    if (!modal) {
+      if (typeof showToast === 'function') showToast((err && err.message) || 'Terdapat data presensi eksisting.', true);
+      return;
+    }
+    pendingExistingAttProceed = typeof onProceed === 'function' ? onProceed : null;
+    const msgEl = document.getElementById('calExistingAttMessage');
+    const sumEl = document.getElementById('calExistingAttSummary');
+    if (msgEl) msgEl.textContent = (err && err.message) || 'Rentang tanggal tersebut sudah memiliki data presensi tercatat.';
+    const ex = (err && err.details && err.details.existing_attendance) || {};
+    if (sumEl) {
+      const parts = [];
+      if (ex.student_kbm_count) parts.push(`Siswa KBM: ${ex.student_kbm_count} baris`);
+      if (ex.student_daily_count) parts.push(`Siswa 1×: ${ex.student_daily_count} baris`);
+      if (ex.teacher_kbm_count) parts.push(`Guru KBM: ${ex.teacher_kbm_count} baris`);
+      if (ex.teacher_daily_count) parts.push(`Guru 1×: ${ex.teacher_daily_count} baris`);
+      sumEl.textContent = parts.length > 0 ? parts.join(' • ') : `Total: ${Number((err && err.details && err.details.conflict_count) || 0)} rekaman`;
+    }
+    modal.style.display = 'flex';
+  }
+
+  window.__simataPromptCalendarExistingAttConfirm = openExistingAttConfirmModal;
 
   window.__simataOpenCalendarModule = function (opts = null) {
     bindEventsOnce();

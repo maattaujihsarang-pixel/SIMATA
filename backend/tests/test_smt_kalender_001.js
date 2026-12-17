@@ -12,6 +12,8 @@ const http = require('http');
 const app = require('../src/app');
 const authService = require('../src/services/auth.service');
 const teacherAttendanceService = require('../src/services/teacher-attendance.service');
+const studentAttendanceService = require('../src/services/student-attendance.service');
+const schedulesService = require('../src/services/schedules.service');
 const notificationsService = require('../src/services/notifications.service');
 const testDbEngine = require('./test_db_engine');
 const { setMockQueryHandler, setMockTransactionHandler } = require('../src/config/database');
@@ -82,11 +84,16 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt027'), 'Missing calendar.css?v=smt027');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt027'), 'Missing calendar-module.js?v=smt027');
+  assert.ok(html.includes('/css/calendar.css?v=smt028'), 'Missing calendar.css?v=smt028');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt028'), 'Missing calendar-module.js?v=smt028');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
   assert.ok(html.includes('id="calFormAttendanceModeSelect"') && html.includes('id="batchDailyModeBanner"'), 'Missing SMT-KALENDER-005 3-mode & Responder daily anchors');
-  assert.ok(html.includes('/js/simata-client.js?v=smt027'), 'Missing simata-client.js?v=smt027');
+  assert.ok(html.includes('/js/simata-client.js?v=smt028'), 'Missing simata-client.js?v=smt028');
+
+  // Revision assertions (SMT-KALENDER-008): existing attendance confirmation modal & QR Kelas correction mode
+  assert.ok(html.includes('id="calExistingAttConfirmModal"') && html.includes('Perbarui Presensi Kelas'), 'Missing SMT-KALENDER-008 existing attendance modal or correction CTA');
+  assert.ok(html.includes('resp-daily-correction-note') && calCss.includes('.resp-daily-correction-note') && calCss.includes('.cal-existing-warn-box'), 'Missing SMT-KALENDER-008 correction banner CSS');
+  assert.ok(calJs.includes('CALENDAR_EXISTING_ATTENDANCE_WARNING') && html.includes('CALENDAR_EXISTING_ATTENDANCE_WARNING'), 'Frontend must handle CALENDAR_EXISTING_ATTENDANCE_WARNING confirmation');
 
   // Revision assertions (SMT-KALENDER-006/007): Kegiatan (1x) sorting, period=0 modals, & UI cleanup
   assert.ok(!html.includes('id="studentDailyQuickFilterBtn"') && !html.includes('id="teacherDailyQuickFilterBtn"'), 'Daily quick filter pill buttons must be removed per SMT-KALENDER-007');
@@ -319,6 +326,30 @@ function reqJson(server, method, urlPath, body, headers = {}) {
       return { rows: rows.map((r) => ({ ...r })), rowCount: rows.length };
     }
 
+    if (q.includes('FROM student_attendance') && q.includes('period >= 1')) {
+      const targetDates = Array.isArray(params[0]) ? params[0] : [];
+      const rows = testDbEngine.student_attendance.filter((r) => targetDates.includes(String(r.attendance_date).slice(0, 10)));
+      return {
+        rows: [{
+          kbm_cnt: rows.filter((r) => Number(r.period) >= 1).length,
+          daily_cnt: rows.filter((r) => Number(r.period) === 0).length
+        }],
+        rowCount: 1
+      };
+    }
+
+    if (q.includes('FROM teacher_attendance') && q.includes('period >= 1')) {
+      const targetDates = Array.isArray(params[0]) ? params[0] : [];
+      const rows = testDbEngine.teacher_attendance.filter((r) => targetDates.includes(String(r.attendance_date).slice(0, 10)));
+      return {
+        rows: [{
+          kbm_cnt: rows.filter((r) => Number(r.period) >= 1).length,
+          daily_cnt: rows.filter((r) => Number(r.period) === 0).length
+        }],
+        rowCount: 1
+      };
+    }
+
     return testDbEngine.handleQuery(sql, params);
   });
   setMockTransactionHandler((cb) => testDbEngine.handleTransaction(cb));
@@ -491,6 +522,245 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     assert.strictEqual(updCustom.body.data.category_label, 'Haflah & Wisuda');
     await reqJson(server, 'DELETE', `/api/v1/calendar/${okCustom.body.data.event_id}`, null, adminHdr);
     console.log('6. PASS: Custom category (LAINNYA) validation, create, update, and label verified.');
+
+    // 10. SMT-KALENDER-008: 4-Layer Anti-Duplication & Mode Conflict Guards
+    const kbmDate = '2026-11-10'; // Tue, no calendar event
+    const dailyDate = '2026-11-11'; // Wed
+    const tchOnlyDate = '2026-11-12'; // Thu
+    const holDate = '2026-11-14'; // Sat
+
+    // 10a. Quick Daily Override idempotency (calling twice must update same event, not create duplicate)
+    const ov1 = await reqJson(server, 'POST', '/api/v1/calendar/quick-daily-override', {
+      academic_year_id: '2026/2027',
+      date: dailyDate,
+      title: 'Ngaji Kitab Pagi',
+      attendance_target: 'ALL'
+    }, adminHdr);
+    assert.strictEqual(ov1.status, 201);
+
+    const ov2 = await reqJson(server, 'POST', '/api/v1/calendar/quick-daily-override', {
+      academic_year_id: '2026/2027',
+      date: dailyDate,
+      title: 'Ngaji Kitab Pagi (Update)',
+      attendance_target: 'ALL'
+    }, adminHdr);
+    assert.strictEqual(ov2.status, 201);
+    const eventsOnDailyDate = calendarEvents.filter((e) => e.start_date === dailyDate);
+    assert.strictEqual(eventsOnDailyDate.length, 1, 'Second quickDailyOverride must update existing DAILY_ONCE event without creating duplicate');
+    assert.strictEqual(eventsOnDailyDate[0].title, 'Ngaji Kitab Pagi (Update)');
+
+    // 10b. Duplicate title & mode conflict -> 409
+    const dupTitleRes = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'ngaji kitab pagi (update)',
+      category: 'KEGIATAN',
+      start_date: dailyDate,
+      end_date: dailyDate,
+      attendance_mode: 'KBM_NORMAL'
+    }, adminHdr);
+    assert.strictEqual(dupTitleRes.status, 409);
+    assert.strictEqual(dupTitleRes.body.code, 'CALENDAR_DUPLICATE_EVENT');
+
+    const modeConflictRes = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Agenda Mode Bentrok',
+      category: 'LIBUR',
+      start_date: dailyDate,
+      end_date: dailyDate,
+      attendance_mode: 'HOLIDAY'
+    }, adminHdr);
+    assert.strictEqual(modeConflictRes.status, 409);
+    assert.strictEqual(modeConflictRes.body.code, 'CALENDAR_MODE_CONFLICT');
+
+    // Create TEACHERS_ONLY DAILY_ONCE and HOLIDAY event
+    const tchEv = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Rapat Guru Bulanan',
+      category: 'RAPAT',
+      start_date: tchOnlyDate,
+      end_date: tchOnlyDate,
+      attendance_mode: 'DAILY_ONCE',
+      attendance_target: 'TEACHERS_ONLY'
+    }, adminHdr);
+    assert.strictEqual(tchEv.status, 201);
+
+    const holEv = await reqJson(server, 'POST', '/api/v1/calendar', {
+      academic_year_id: '2026/2027',
+      title: 'Libur Khusus Madrasah',
+      category: 'LIBUR',
+      start_date: holDate,
+      end_date: holDate,
+      attendance_mode: 'HOLIDAY'
+    }, adminHdr);
+    assert.strictEqual(holEv.status, 201);
+
+    // 10c. Student & Teacher Calendar + Mode guards
+    await assert.rejects(
+      () => studentAttendanceService.recordBatchAttendance({
+        class_id: 'CLS-2627-10',
+        attendance_date: kbmDate,
+        periods: [0],
+        daily_mode: true,
+        allow_upsert_daily: true,
+        attendances: [{ student_id: 'STD-K10001', status: 'Hadir' }]
+      }, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'CALENDAR_KBM_NORMAL_MODE_REQUIRED'
+    );
+
+    await assert.rejects(
+      () => studentAttendanceService.recordBatchAttendance({
+        class_id: 'CLS-2627-10',
+        attendance_date: dailyDate,
+        periods: [1],
+        attendances: [{ student_id: 'STD-K10001', status: 'Hadir' }]
+      }, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'CALENDAR_DAILY_ONCE_MODE_REQUIRED'
+    );
+
+    await assert.rejects(
+      () => studentAttendanceService.recordBatchAttendance({
+        class_id: 'CLS-2627-10',
+        attendance_date: tchOnlyDate,
+        periods: [0],
+        daily_mode: true,
+        allow_upsert_daily: true,
+        attendances: [{ student_id: 'STD-K10001', status: 'Hadir' }]
+      }, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'CALENDAR_TEACHERS_ONLY_DAY'
+    );
+
+    await assert.rejects(
+      () => studentAttendanceService.recordBatchAttendance({
+        class_id: 'CLS-2627-10',
+        attendance_date: holDate,
+        periods: [1],
+        attendances: [{ student_id: 'STD-K10001', status: 'Hadir' }]
+      }, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'CALENDAR_HOLIDAY_BLOCKED'
+    );
+
+    await assert.rejects(
+      () => teacherAttendanceService.recordTeacherAttendanceWithEvidence({
+        teacher_id: 'TCH-0001',
+        attendance_date: kbmDate,
+        periods: [0],
+        subject: 'Kegiatan',
+        materi: 'Tes',
+        status: 'Hadir',
+        is_admin_manual: true
+      }, null, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'CALENDAR_KBM_NORMAL_MODE_REQUIRED'
+    );
+
+    await assert.rejects(
+      () => teacherAttendanceService.recordTeacherAttendanceWithEvidence({
+        teacher_id: 'TCH-0001',
+        class_id: 'CLS-2627-10',
+        attendance_date: dailyDate,
+        periods: [1],
+        subject: 'Fiqih',
+        materi: 'Tes',
+        status: 'Hadir',
+        is_admin_manual: true
+      }, null, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'CALENDAR_DAILY_ONCE_MODE_REQUIRED'
+    );
+
+    // 10d. Record valid KBM on kbmDate, test existing-attendance confirmation warning, then force override & test mixed-mode block + Auto-Alpa guard
+    await studentAttendanceService.recordBatchAttendance({
+      class_id: 'CLS-2627-10',
+      attendance_date: kbmDate,
+      periods: [1],
+      attendances: [{ student_id: 'STD-K10001', status: 'Hadir' }]
+    }, 101, 'ADMIN');
+
+    await teacherAttendanceService.recordTeacherAttendanceWithEvidence({
+      teacher_id: 'TCH-0001',
+      class_id: 'CLS-2627-10',
+      attendance_date: kbmDate,
+      periods: [1],
+      subject: 'Fiqih',
+      materi: 'Bab Thaharah',
+      status: 'Hadir',
+      is_admin_manual: true
+    }, null, 101, 'ADMIN');
+
+    // Trying to switch kbmDate to DAILY_ONCE without force_confirm_existing must warn (409)
+    const warnOv = await reqJson(server, 'POST', '/api/v1/calendar/quick-daily-override', {
+      academic_year_id: '2026/2027',
+      date: kbmDate,
+      title: 'Kegiatan Mendadak'
+    }, adminHdr);
+    assert.strictEqual(warnOv.status, 409);
+    assert.strictEqual(warnOv.body.code, 'CALENDAR_EXISTING_ATTENDANCE_WARNING');
+    assert.ok(warnOv.body.details.conflict_count >= 2);
+
+    // Even after forcing calendar override, mixed mode (period=0 on student/teacher who already has period=1) MUST be blocked (409 MIXED_ATTENDANCE_MODE_CONFLICT)
+    const forcedOv = await reqJson(server, 'POST', '/api/v1/calendar/quick-daily-override', {
+      academic_year_id: '2026/2027',
+      date: kbmDate,
+      title: 'Kegiatan Mendadak',
+      force_confirm_existing: true
+    }, adminHdr);
+    assert.strictEqual(forcedOv.status, 201);
+
+    await assert.rejects(
+      () => studentAttendanceService.recordBatchAttendance({
+        class_id: 'CLS-2627-10',
+        attendance_date: kbmDate,
+        periods: [0],
+        daily_mode: true,
+        allow_upsert_daily: true,
+        attendances: [{ student_id: 'STD-K10001', status: 'Hadir' }]
+      }, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'MIXED_ATTENDANCE_MODE_CONFLICT'
+    );
+
+    await assert.rejects(
+      () => teacherAttendanceService.recordTeacherAttendanceWithEvidence({
+        teacher_id: 'TCH-0001',
+        attendance_date: kbmDate,
+        periods: [0],
+        subject: 'Kegiatan',
+        materi: 'Mendadak',
+        status: 'Hadir',
+        is_admin_manual: true
+      }, null, 101, 'ADMIN'),
+      (err) => err && err.statusCode === 409 && err.errorCode === 'MIXED_ATTENDANCE_MODE_CONFLICT'
+    );
+
+    // Record valid DAILY_ONCE teacher attendance on dailyDate (TCH-0001), remove dailyDate event, and verify runAutoAlpaForDate skips TCH-0001
+    await teacherAttendanceService.recordTeacherAttendanceWithEvidence({
+      teacher_id: 'TCH-0001',
+      attendance_date: dailyDate,
+      periods: [0],
+      subject: 'Ngaji Kitab',
+      materi: 'Hadir 1x',
+      status: 'Hadir',
+      is_admin_manual: true
+    }, null, 101, 'ADMIN');
+    await reqJson(server, 'DELETE', `/api/v1/calendar/${ov1.body.data.event_id}`, null, adminHdr);
+
+    const origGetActiveSched = schedulesService.getActiveNowForResponder;
+    try {
+      schedulesService.getActiveNowForResponder = async ({ date }) => ({
+        date,
+        is_school_day: true,
+        day_label: 'Rabu',
+        day_slots: [
+          { period_number: 2, class_id: 'CLS-2627-10', subject_category: 'KBM', subject_code: 'FIQ', subject_name: 'Fiqih', teacher_id: 'TCH-0001' }
+        ]
+      });
+      const autoRes = await teacherAttendanceService.runAutoAlpaForDate({ date: dailyDate, force: true, operatorUserId: 101 });
+      assert.strictEqual(autoRes.created_count, 0, 'Auto-Alpa KBM Normal must skip teacher who already recorded period=0 on that date');
+    } finally {
+      schedulesService.getActiveNowForResponder = origGetActiveSched;
+    }
+
+    await reqJson(server, 'DELETE', `/api/v1/calendar/${tchEv.body.data.event_id}`, null, adminHdr);
+    await reqJson(server, 'DELETE', `/api/v1/calendar/${holEv.body.data.event_id}`, null, adminHdr);
+    await reqJson(server, 'DELETE', `/api/v1/calendar/${forcedOv.body.data.event_id}`, null, adminHdr);
+    console.log('7. PASS: SMT-KALENDER-008 4-layer anti-duplication, mode guards, override idempotency, & Auto-Alpa guard verified.');
 
     console.log('\nALL SMT-KALENDER-001 TESTS PASSED CLEANLY.');
   } finally {

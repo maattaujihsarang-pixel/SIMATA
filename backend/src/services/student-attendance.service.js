@@ -23,6 +23,89 @@ function generateStudentAttendanceId(attendanceDate, period) {
 }
 
 class StudentAttendanceService {
+  async assertCalendarAndModeCompatibility(targetDate, periods, studentIds, client = null, { excludeAttendance = null } = {}) {
+    const cleanDate = String(targetDate || '').trim().slice(0, 10);
+    const cleanPeriods = Array.isArray(periods)
+      ? [...new Set(periods.map((p) => parseInt(p, 10)).filter((p) => !isNaN(p) && p >= 0 && p <= 10))]
+      : [];
+    const cleanIds = [...new Set((Array.isArray(studentIds) ? studentIds : [studentIds]).map((s) => String(s || '').trim()).filter(Boolean))];
+    const isDailyReq = cleanPeriods.includes(0);
+    const isKbmReq = cleanPeriods.some((p) => p >= 1);
+
+    let dayPolicy = null;
+    try {
+      dayPolicy = await calendarService.getDayPolicy(cleanDate);
+    } catch (_) {
+      dayPolicy = null;
+    }
+
+    if (dayPolicy) {
+      if (dayPolicy.attendance_mode === 'HOLIDAY' && dayPolicy.event) {
+        throw new ConflictError(
+          `Tanggal ${cleanDate} tercatat sebagai Hari Libur (${dayPolicy.holiday_title || 'Libur'}) di Kalender Akademik. Presensi siswa dinonaktifkan.`,
+          'CALENDAR_HOLIDAY_BLOCKED',
+          { date: cleanDate, holiday_title: dayPolicy.holiday_title }
+        );
+      }
+      if (dayPolicy.attendance_mode === 'DAILY_ONCE') {
+        if (dayPolicy.attendance_target === 'TEACHERS_ONLY') {
+          throw new ConflictError(
+            `Agenda "${dayPolicy.holiday_title || 'Kegiatan'}" pada ${cleanDate} ditandai Khusus Guru. Presensi siswa tidak diperlukan.`,
+            'CALENDAR_TEACHERS_ONLY_DAY',
+            { date: cleanDate, holiday_title: dayPolicy.holiday_title }
+          );
+        }
+        if (isKbmReq) {
+          throw new ConflictError(
+            `Tanggal ${cleanDate} berstatus Mode Kegiatan Harian 1× ("${dayPolicy.holiday_title || 'Kegiatan'}"). Presensi Jam ke-1 s.d. 10 diblokir; gunakan Scan QR Kelas Mode Kegiatan (1×) atau muat ulang halaman.`,
+            'CALENDAR_DAILY_ONCE_MODE_REQUIRED',
+            { date: cleanDate, holiday_title: dayPolicy.holiday_title }
+          );
+        }
+      }
+      if (dayPolicy.attendance_mode === 'KBM_NORMAL' && isDailyReq) {
+        throw new ConflictError(
+          `Tanggal ${cleanDate} adalah hari KBM Normal (bukan Mode Kegiatan 1× di Kalender Akademik). Gunakan presensi Jam ke-1 s.d. 10 atau aktifkan Mode Kegiatan 1× di Kalender terlebih dahulu.`,
+          'CALENDAR_KBM_NORMAL_MODE_REQUIRED',
+          { date: cleanDate }
+        );
+      }
+    }
+
+    if (cleanIds.length > 0 && (isDailyReq || isKbmReq)) {
+      const oppositePeriods = isDailyReq ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [0];
+      const rawOpposite = await studentAttendanceRepository.findExistingDuplicates(
+        cleanIds,
+        cleanDate,
+        oppositePeriods,
+        client
+      );
+      const exStudentId = excludeAttendance ? String(excludeAttendance.student_id || '').trim() : '';
+      const exDate = excludeAttendance ? String(excludeAttendance.attendance_date || '').trim().slice(0, 10) : '';
+      const exPeriod = excludeAttendance && excludeAttendance.period !== undefined && excludeAttendance.period !== null
+        ? Number(excludeAttendance.period)
+        : null;
+
+      const oppositeRows = (rawOpposite || []).filter((r) => {
+        if (!excludeAttendance) return true;
+        return !(
+          String(r.student_id || '').trim() === exStudentId &&
+          String(r.attendance_date || '').trim().slice(0, 10) === exDate &&
+          Number(r.period) === exPeriod
+        );
+      });
+
+      if (oppositeRows.length > 0) {
+        const sampleNames = [...new Set(oppositeRows.map((d) => d.student_name || d.student_id))].slice(0, 5).join(', ');
+        throw new ConflictError(
+          `Bentrok mode presensi pada ${cleanDate}: ${sampleNames} sudah memiliki data ${isDailyReq ? 'KBM (Jam 1–10)' : 'Kegiatan Harian (1×)'}. Tidak boleh mencampur KBM dan Kegiatan 1× pada tanggal yang sama.`,
+          'MIXED_ATTENDANCE_MODE_CONFLICT',
+          { conflicting_count: oppositeRows.length }
+        );
+      }
+    }
+  }
+
   async recordSingleAttendance(data, recordedByUserId) {
     const { student_id, attendance_date, period, status, method, note } = data;
 
@@ -48,6 +131,8 @@ class StudentAttendanceService {
     if (!activeYear) {
       throw new BadRequestError('Tahun ajaran aktif belum dikonfigurasi');
     }
+
+    await this.assertCalendarAndModeCompatibility(attendance_date, [periodNum], [student_id], null);
 
     // DUPLICATE CHECK: Disallow silent overwrite, enforce 409 Conflict
     const existing = await studentAttendanceRepository.findByBusinessKey(student_id, attendance_date, periodNum);
@@ -131,6 +216,8 @@ class StudentAttendanceService {
 
     // Atomic All-or-Nothing Transaction
     return withTransaction(async (client) => {
+      await this.assertCalendarAndModeCompatibility(attendance_date, parsedPeriods, studentIds, client);
+
       if (!allowUpsertDaily) {
         // 1. Atomic pre-check duplicate across all requested students and periods
         const duplicates = await studentAttendanceRepository.findExistingDuplicates(
@@ -224,6 +311,8 @@ class StudentAttendanceService {
     const today = getTodayISODate();
 
     const inserted = await withTransaction(async (client) => {
+      await this.assertCalendarAndModeCompatibility(today, cleanPeriods, [student.student_id], client);
+
       const duplicates = await studentAttendanceRepository.findExistingDuplicates(
         [student.student_id],
         today,
@@ -310,8 +399,10 @@ class StudentAttendanceService {
 
     const targetDate = attendance_date || existing.attendance_date;
 
-    // Check conflict if period or date changed
-    if (parsedPeriod !== existing.period || targetDate !== existing.attendance_date) {
+    // Check calendar & mode compatibility + conflict if period or date changed
+    if (Number(parsedPeriod) !== Number(existing.period) || String(targetDate).slice(0, 10) !== String(existing.attendance_date).slice(0, 10)) {
+      await this.assertCalendarAndModeCompatibility(targetDate, [parsedPeriod], [existing.student_id], null, { excludeAttendance: existing });
+
       const duplicate = await studentAttendanceRepository.findByBusinessKey(
         existing.student_id,
         targetDate,

@@ -1,6 +1,6 @@
 const db = require('../config/database');
 const masterService = require('./master.service');
-const { BadRequestError, NotFoundError } = require('../errors');
+const { BadRequestError, NotFoundError, ConflictError } = require('../errors');
 const { generateUUID } = require('../utils/id-generator.util');
 const { getTodayISODate } = require('../utils/date.util');
 
@@ -995,10 +995,121 @@ class CalendarService {
     };
   }
 
+  async assertNoOverlapOrDuplicate(data, excludeEventId = null) {
+    const res = await db.query(
+      `SELECT e.*
+       FROM academic_calendar_events e
+       WHERE e.start_date <= $2 AND e.end_date >= $1`,
+      [data.start_date, data.end_date]
+    );
+    const existingList = (res && Array.isArray(res.rows)) ? res.rows : [];
+    const candidateDates = new Set(expandDateRange(data.start_date, data.end_date, 366, Boolean(data.include_fridays)));
+    const normalizedTitle = String(data.title || '').trim().toLowerCase();
+
+    for (const ev of existingList) {
+      if (excludeEventId && String(ev.event_id) === String(excludeEventId)) continue;
+      const evDates = expandDateRange(ev.start_date, ev.end_date, 366, Boolean(ev.include_fridays));
+      const sharedDate = evDates.find((d) => candidateDates.has(d));
+      if (!sharedDate) continue;
+
+      if (normalizedTitle && String(ev.title || '').trim().toLowerCase() === normalizedTitle) {
+        throw new ConflictError(
+          `Agenda "${data.title}" sudah terdaftar pada tanggal ${sharedDate}.`,
+          'CALENDAR_DUPLICATE_EVENT',
+          { shared_date: sharedDate, conflicting_event_id: ev.event_id }
+        );
+      }
+
+      const evMode = resolveEventAttendanceMode(ev);
+      if (data.attendance_mode !== 'KBM_NORMAL' && evMode !== 'KBM_NORMAL') {
+        const modeLabel = evMode === 'HOLIDAY' ? 'Libur Penuh' : 'Kegiatan 1×';
+        throw new ConflictError(
+          `Tanggal ${sharedDate} sudah memiliki agenda mode ${modeLabel} ("${ev.title}"). Edit atau hapus agenda tersebut terlebih dahulu agar tidak bentrok.`,
+          'CALENDAR_MODE_CONFLICT',
+          { shared_date: sharedDate, conflicting_event_id: ev.event_id, conflicting_mode: evMode }
+        );
+      }
+    }
+  }
+
+  async checkExistingAttendanceForDates(dates = []) {
+    const cleanDates = Array.isArray(dates)
+      ? [...new Set(dates.map((d) => formatDateIso(d)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))]
+      : [];
+    const empty = {
+      student_kbm_count: 0,
+      student_daily_count: 0,
+      teacher_kbm_count: 0,
+      teacher_daily_count: 0,
+      total_count: 0
+    };
+    if (cleanDates.length === 0) return empty;
+
+    try {
+      const [sRes, tRes] = await Promise.all([
+        db.query(
+          `SELECT
+             COUNT(*) FILTER (WHERE period >= 1)::int AS kbm_cnt,
+             COUNT(*) FILTER (WHERE period = 0)::int AS daily_cnt
+           FROM student_attendance
+           WHERE attendance_date = ANY($1::date[])`,
+          [cleanDates]
+        ),
+        db.query(
+          `SELECT
+             COUNT(*) FILTER (WHERE period >= 1)::int AS kbm_cnt,
+             COUNT(*) FILTER (WHERE period = 0)::int AS daily_cnt
+           FROM teacher_attendance
+           WHERE attendance_date = ANY($1::date[])`,
+          [cleanDates]
+        )
+      ]);
+      const sRow = (sRes && sRes.rows && sRes.rows[0]) || {};
+      const tRow = (tRes && tRes.rows && tRes.rows[0]) || {};
+      const studentKbm = Number(sRow.kbm_cnt || 0);
+      const studentDaily = Number(sRow.daily_cnt || 0);
+      const teacherKbm = Number(tRow.kbm_cnt || 0);
+      const teacherDaily = Number(tRow.daily_cnt || 0);
+      return {
+        student_kbm_count: studentKbm,
+        student_daily_count: studentDaily,
+        teacher_kbm_count: teacherKbm,
+        teacher_daily_count: teacherDaily,
+        total_count: studentKbm + studentDaily + teacherKbm + teacherDaily
+      };
+    } catch (_) {
+      return empty;
+    }
+  }
+
+  async assertExistingAttendanceConfirmed(data, forceConfirm = false) {
+    if (forceConfirm || data.attendance_mode === 'KBM_NORMAL') return;
+    const activeDates = expandDateRange(data.start_date, data.end_date, 366, Boolean(data.include_fridays));
+    const existingAtt = await this.checkExistingAttendanceForDates(activeDates);
+    const conflictCount = data.attendance_mode === 'DAILY_ONCE'
+      ? (existingAtt.student_kbm_count + existingAtt.teacher_kbm_count)
+      : existingAtt.total_count;
+
+    if (conflictCount > 0) {
+      const modeLabel = data.attendance_mode === 'HOLIDAY' ? 'Libur Penuh' : 'Kegiatan 1×';
+      throw new ConflictError(
+        `Rentang tanggal tersebut sudah memiliki ${conflictCount} rekaman presensi tercatat. Konfirmasi bila tetap ingin mengaktifkan mode ${modeLabel}.`,
+        'CALENDAR_EXISTING_ATTENDANCE_WARNING',
+        {
+          requires_confirmation: true,
+          existing_attendance: existingAtt,
+          conflict_count: conflictCount
+        }
+      );
+    }
+  }
+
   async createEvent(payload = {}, user = null) {
     await this.ensureSchemaReady();
     const { selectedYearId } = await this.resolveAcademicYear(payload.academic_year_id);
     const data = this.validateAndNormalizePayload(payload);
+    await this.assertNoOverlapOrDuplicate(data, null);
+    await this.assertExistingAttendanceConfirmed(data, Boolean(payload.force_confirm_existing));
     const eventId = `CAL-${generateUUID().slice(0, 12).toUpperCase()}`;
 
     const res = await db.query(
@@ -1076,6 +1187,8 @@ class CalendarService {
           : existing.linked_assessment_type
     };
     const data = this.validateAndNormalizePayload(merged);
+    await this.assertNoOverlapOrDuplicate(data, cleanId);
+    await this.assertExistingAttendanceConfirmed(data, Boolean(payload.force_confirm_existing));
     const academicYearId = payload.academic_year_id
       ? String(payload.academic_year_id).trim()
       : existing.academic_year_id;
@@ -1130,11 +1243,54 @@ class CalendarService {
   }
 
   async quickDailyOverride(payload = {}, user = null) {
+    await this.ensureSchemaReady();
     const targetDate = payload.date ? normalizeIsoDateStrict(payload.date, 'Tanggal') : getTodayISODate();
     const title = String(payload.title || 'Kegiatan Madrasah (Presensi 1×)').trim().slice(0, 160);
     const category = VALID_CATEGORIES.includes(String(payload.category || '').toUpperCase())
       ? String(payload.category).toUpperCase()
       : 'KEGIATAN';
+
+    const existingRes = await db.query(
+      `SELECT e.*
+       FROM academic_calendar_events e
+       WHERE e.start_date <= $2 AND e.end_date >= $1`,
+      [targetDate, targetDate]
+    );
+    const existingList = (existingRes && Array.isArray(existingRes.rows)) ? existingRes.rows : [];
+    const existingDaily = existingList.find(
+      (ev) => eventAppliesToDate(ev, targetDate) && resolveEventAttendanceMode(ev) === 'DAILY_ONCE'
+    );
+
+    if (existingDaily) {
+      const sDate = formatDateIso(existingDaily.start_date);
+      const eDate = formatDateIso(existingDaily.end_date || existingDaily.start_date);
+      if (sDate === targetDate && eDate === targetDate) {
+        return this.updateEvent(
+          existingDaily.event_id,
+          {
+            title,
+            category,
+            custom_category: category === 'LAINNYA' ? (payload.custom_category || 'Kegiatan Khusus') : null,
+            start_time: payload.start_time || existingDaily.start_time || '07:30',
+            end_time: payload.end_time || existingDaily.end_time || '12:00',
+            location: payload.location || existingDaily.location || 'Area Madrasah',
+            description: payload.description || 'Diperbarui ke Mode Presensi Harian (1×) melalui Override Cepat Admin.',
+            attendance_mode: 'DAILY_ONCE',
+            attendance_target: payload.attendance_target || existingDaily.attendance_target || 'ALL',
+            include_fridays: isIsoDateFriday(targetDate),
+            daily_auto_alpa: Boolean(payload.daily_auto_alpa === true || payload.daily_auto_alpa === 'true'),
+            audience: payload.audience || existingDaily.audience || 'ALL',
+            force_confirm_existing: Boolean(payload.force_confirm_existing)
+          },
+          user
+        );
+      }
+      return {
+        ...mapEventRow(existingDaily),
+        already_active: true
+      };
+    }
+
     return this.createEvent(
       {
         academic_year_id: payload.academic_year_id,
@@ -1151,7 +1307,8 @@ class CalendarService {
         attendance_target: payload.attendance_target || 'ALL',
         include_fridays: isIsoDateFriday(targetDate),
         daily_auto_alpa: Boolean(payload.daily_auto_alpa === true || payload.daily_auto_alpa === 'true'),
-        audience: payload.audience || 'ALL'
+        audience: payload.audience || 'ALL',
+        force_confirm_existing: Boolean(payload.force_confirm_existing)
       },
       user
     );
@@ -1414,16 +1571,25 @@ class CalendarService {
         skippedCount++;
         continue;
       }
-      const created = await this.createEvent(
-        {
-          ...item,
-          academic_year_id: selectedYearId
-        },
-        user
-      );
-      insertedEvents.push(created);
-      existingKeys.add(key);
-      insertedCount++;
+      try {
+        const created = await this.createEvent(
+          {
+            ...item,
+            academic_year_id: selectedYearId,
+            force_confirm_existing: true
+          },
+          user
+        );
+        insertedEvents.push(created);
+        existingKeys.add(key);
+        insertedCount++;
+      } catch (err) {
+        if (err && err.statusCode === 409) {
+          skippedCount++;
+          continue;
+        }
+        throw err;
+      }
     }
 
     return {

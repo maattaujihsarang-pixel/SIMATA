@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt027">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt028">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt027"></script>
+  <script src="/js/simata-client.js?v=smt028"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt027"></script>
+  <script src="/js/calendar-module.js?v=smt028"></script>
 </head>
 
 
@@ -4916,6 +4916,30 @@ html, body {
             </div>
           </div>
         </section>
+
+        <!-- MODAL KONFIRMASI PRESENSI EKSISTING SAAT UBAH MODE KALENDER (SMT-KALENDER-008) -->
+        <div id="calExistingAttConfirmModal" class="student-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);align-items:center;justify-content:center;z-index:10065;" role="dialog" aria-modal="true" aria-labelledby="calExistingAttModalTitle">
+          <div class="student-modal-card cal-delete-confirm-card">
+            <div class="student-modal-header">
+              <h3 id="calExistingAttModalTitle">Peringatan Data Presensi Eksisting</h3>
+              <button type="button" id="calExistingAttCloseBtn" class="student-modal-close-btn" aria-label="Tutup">&times;</button>
+            </div>
+            <div class="student-modal-body">
+              <div class="cal-existing-warn-box">
+                <div style="font-size:13.5px;font-weight:800;color:#92400e;">Sudah Ada Presensi pada Tanggal Tersebut</div>
+                <div id="calExistingAttMessage" style="font-size:12.5px;color:#475569;margin-top:6px;line-height:1.45;">-</div>
+                <div id="calExistingAttSummary" style="font-size:12px;font-weight:700;color:#78350f;margin-top:8px;">-</div>
+              </div>
+              <p style="margin:12px 0 0;font-size:12px;color:#64748b;line-height:1.45;">
+                Untuk mencegah pencampuran data, sistem akan tetap memblokir input baru yang berbenturan mode pada tanggal yang sudah terisi kecuali dibersihkan terlebih dahulu.
+              </p>
+            </div>
+            <div class="student-modal-footer">
+              <button type="button" id="calExistingAttCancelBtn" class="login-button student-btn-cancel">Batal</button>
+              <button type="button" id="calExistingAttProceedBtn" class="login-button student-btn-save">Tetap Simpan Agenda</button>
+            </div>
+          </div>
+        </div>
 
         <!-- REPORTS CONTENT (Laporan Akademik - BUG 56) -->
         <section id="reportsContent" class="content" style="display:none;">
@@ -15095,6 +15119,7 @@ function openBatchClassAttendance(classId, options) {
             }
             const resolvedDaily = Boolean(batchOpts.dailyMode || (dayPolicy && dayPolicy.attendance_mode === 'DAILY_ONCE'));
             let prefillDailyMap = null;
+            let prefillRecordedAt = '';
             if (resolvedDaily && effDate) {
                 try {
                     const attRes = await simataClient.getStudentAttendance({ date: effDate, classId: classId, period: 0 });
@@ -15106,15 +15131,20 @@ function openBatchClassAttendance(classId, options) {
                             if (sid) {
                                 prefillDailyMap[sid] = { status: r.status || 'Hadir', note: r.note || '' };
                             }
+                            const recTs = r.timestamp || r.recorded_at || '';
+                            if (recTs && (!prefillRecordedAt || String(recTs) > String(prefillRecordedAt))) {
+                                prefillRecordedAt = String(recTs);
+                            }
                         });
                     }
-                } catch (_) { prefillDailyMap = null; }
+                } catch (_) { prefillDailyMap = null; prefillRecordedAt = ''; }
             }
             renderBatchClassAttendanceRoster(res, {
                 ...batchOpts,
                 dailyMode: resolvedDaily,
                 dayPolicy: dayPolicy,
-                prefillDailyMap: prefillDailyMap
+                prefillDailyMap: prefillDailyMap,
+                prefillRecordedAt: prefillRecordedAt
             });
         })
         .withFailureHandler(function(err) {
@@ -15223,6 +15253,26 @@ function renderBatchClassAttendanceRoster(data, options) {
     const subtitleEl = document.getElementById('batchAttModalSubtitle');
     const prefillMap = (batchOpts.prefillDailyMap && typeof batchOpts.prefillDailyMap === 'object') ? batchOpts.prefillDailyMap : null;
     const hasPrefill = Boolean(prefillMap && Object.keys(prefillMap).length > 0);
+    const prefillRecordedAt = batchOpts.prefillRecordedAt || '';
+    let prefillTimeTxt = '';
+    if (prefillRecordedAt) {
+        try {
+            const dt = new Date(prefillRecordedAt);
+            if (!isNaN(dt.getTime())) {
+                prefillTimeTxt = ' pukul ' + new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Jakarta',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                }).format(dt) + ' WIB';
+            }
+        } catch (_) {}
+    }
+
+    const submitBatchBtnLabel = document.querySelector('#btnSubmitBatchAttendance span');
+    if (submitBatchBtnLabel) {
+        submitBatchBtnLabel.textContent = (isDailyMode && hasPrefill) ? 'Perbarui Presensi Kelas' : 'Simpan Presensi Kelas';
+    }
 
     if (isDailyMode) {
         if (periodContainer) periodContainer.style.display = 'none';
@@ -15231,13 +15281,17 @@ function renderBatchClassAttendanceRoster(data, options) {
             const evObj = (dayPolicy && (dayPolicy.daily_event || dayPolicy.event)) || null;
             const startTime = evObj && evObj.start_time ? evObj.start_time : '';
             const isPastLate = startTime && isBatchWibPastEventLateThreshold(startTime);
+            const correctionNoteHtml = hasPrefill
+                ? ('<div class="resp-daily-correction-note">Kelas ini sudah dipindai' + escapeHtml(prefillTimeTxt) + ' (Mode Koreksi — menyimpan akan memperbarui data yang ada tanpa duplikasi).</div>')
+                : '';
             dailyBanner.style.display = 'flex';
             dailyBanner.innerHTML =
-                '<div>' +
+                '<div style="width:100%;">' +
                   '<div class="resp-daily-banner-title">Mode Presensi Harian (1×) — ' + escapeHtml(evTitle) + (hasPrefill ? ' <span class="cal-mode-badge cal-mode-badge--daily" style="margin-left:4px;">Mode Koreksi (Sudah Terisi)</span>' : '') + '</div>' +
                   '<div class="resp-daily-banner-sub">Kehadiran tercatat <strong>1 kali sehari penuh</strong> tanpa Jam Pelajaran 1–10.' +
                     (startTime ? ' Jadwal mulai ' + escapeHtml(startTime) + ' WIB' + (isPastLate ? ' • <strong style="color:#c2410c;">Sudah lewat +15 mnt (gunakan tombol Telat bila perlu)</strong>.' : '.') : '') +
                   '</div>' +
+                  correctionNoteHtml +
                 '</div>';
         }
         if (subtitleEl) {
@@ -27199,7 +27253,7 @@ window.closeRespQuickDailyOverrideModal = function() {
     if (typeof hideModalProcessing === 'function') hideModalProcessing('respQuickDailyOverrideModal');
 };
 
-window.submitRespQuickDailyOverride = async function(e) {
+window.submitRespQuickDailyOverride = async function(e, forceConfirm = false) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const title = (document.getElementById('respOverrideTitleInput')?.value || '').trim();
     if (!title) {
@@ -27213,7 +27267,8 @@ window.submitRespQuickDailyOverride = async function(e) {
         attendance_target: document.getElementById('respOverrideTargetSelect')?.value || 'ALL',
         start_time: document.getElementById('respOverrideStartTimeInput')?.value || '07:30',
         end_time: document.getElementById('respOverrideEndTimeInput')?.value || '12:00',
-        daily_auto_alpa: Boolean(document.getElementById('respOverrideAutoAlpaCheck')?.checked)
+        daily_auto_alpa: Boolean(document.getElementById('respOverrideAutoAlpaCheck')?.checked),
+        force_confirm_existing: Boolean(forceConfirm)
     };
     if (typeof showModalProcessing === 'function') {
         showModalProcessing('respQuickDailyOverrideModal', 'Mengaktifkan Mode 1×...', 'Menyimpan ke Kalender Akademik & mengalihkan Responder.');
@@ -27240,6 +27295,12 @@ window.submitRespQuickDailyOverride = async function(e) {
         }
     } catch (err) {
         if (typeof hideModalProcessing === 'function') hideModalProcessing('respQuickDailyOverrideModal');
+        if (err && err.code === 'CALENDAR_EXISTING_ATTENDANCE_WARNING' && !forceConfirm && typeof window.__simataPromptCalendarExistingAttConfirm === 'function') {
+            window.__simataPromptCalendarExistingAttConfirm(err, function() {
+                window.submitRespQuickDailyOverride(null, true);
+            });
+            return;
+        }
         if (typeof showToast === 'function') {
             showToast('error', 'Gagal Mengaktifkan Mode 1×', (err && err.message) || 'Terjadi kesalahan server.');
         }
