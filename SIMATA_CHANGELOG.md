@@ -67,6 +67,17 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-007` — Pembersihan UI Toolbar Filter Cepat, Perapian Grid Form Guru Responder, & Penghapusan Card Pantauan Lintas Kelas
+- **Tanggal**: 2026-12-17
+- **Tag Cache Aset**: `?v=smt027` (`calendar.css`, `calendar-module.js`, `simata-client.js`)
+- **Ringkasan**:
+  - **Penghapusan Tombol Filter Cepat di Toolbar Tabel Presensi**: menghapus tombol pill `Kegiatan (1×): <N> data` (`#studentDailyQuickFilterBtn` & `#teacherDailyQuickFilterBtn`) di samping dropdown **Tampilkan** pada menu Presensi Siswa & Presensi Guru beserta CSS/JS terkait; prioritas urutan baris `Kegiatan (1×)` di bagian atas tanggal, filter dropdown `Jam ke-`, dan modal `period = 0` tetap aktif.
+  - **Perapian Grid & Label Form Presensi Guru Responder (Mode Kegiatan 1×)**: merapikan label `Kelas / Ruang (Opsional)` dan `Kegiatan / Tugas (Otomatis)` agar sejajar presisi tanpa bertumpuk dua baris (`.responder-form-grid` `align-items: end`, `.responder-field-label-opt` kompak), serta melebarkan kolom **Catatan** (`#rg_noteFieldGroup`) menjadi penuh 2 kolom (`responder-col-span-2`) saat Mode Kegiatan 1× aktif.
+  - **Penghapusan Card Pantauan Lintas Kelas**: menghapus `#respDailyProgressCard` beserta tombol pill kelas di panel **Scan QR Kelas (Mode Kegiatan 1×)** agar operator tetap menggunakan alur pemindaian **Scanner QR** secara langsung.
+- **File Terkait**: `public/dashboard.html`, `public/css/calendar.css`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-KALENDER-006` — Prioritas Baris `Kegiatan (1×)` di Tabel Presensi, Tombol Filter Cepat 1-Klik & Perbaikan Modal `period = 0`
 - **Tanggal**: 2026-12-16
 - **Tag Cache Aset**: `?v=smt026` (`calendar.css`, `calendar-module.js`, `simata-client.js`)

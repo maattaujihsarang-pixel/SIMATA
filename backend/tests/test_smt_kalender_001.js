@@ -82,21 +82,24 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt026'), 'Missing calendar.css?v=smt026');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt026'), 'Missing calendar-module.js?v=smt026');
+  assert.ok(html.includes('/css/calendar.css?v=smt027'), 'Missing calendar.css?v=smt027');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt027'), 'Missing calendar-module.js?v=smt027');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
-  assert.ok(html.includes('id="calFormAttendanceModeSelect"') && html.includes('id="respDailyProgressCard"') && html.includes('id="batchDailyModeBanner"'), 'Missing SMT-KALENDER-005 3-mode & Responder daily anchors');
-  assert.ok(html.includes('/js/simata-client.js?v=smt026'), 'Missing simata-client.js?v=smt026');
+  assert.ok(html.includes('id="calFormAttendanceModeSelect"') && html.includes('id="batchDailyModeBanner"'), 'Missing SMT-KALENDER-005 3-mode & Responder daily anchors');
+  assert.ok(html.includes('/js/simata-client.js?v=smt027'), 'Missing simata-client.js?v=smt027');
 
-  // Revision assertions (SMT-KALENDER-006): Kegiatan (1x) sorting, 1-click quick filter pill, & period=0 modals
-  assert.ok(html.includes('id="studentDailyQuickFilterBtn"') && html.includes('id="teacherDailyQuickFilterBtn"'), 'Missing SMT-KALENDER-006 quick filter pill buttons');
+  // Revision assertions (SMT-KALENDER-006/007): Kegiatan (1x) sorting, period=0 modals, & UI cleanup
+  assert.ok(!html.includes('id="studentDailyQuickFilterBtn"') && !html.includes('id="teacherDailyQuickFilterBtn"'), 'Daily quick filter pill buttons must be removed per SMT-KALENDER-007');
+  assert.ok(!html.includes('id="respDailyProgressCard"'), 'Cross-class progress card (#respDailyProgressCard) must be removed per SMT-KALENDER-007');
+  assert.ok(html.includes('id="rg_noteFieldGroup"') && html.includes('responder-field-label-opt'), 'Responder daily form grid tidy classes must exist');
+  assert.ok(html.includes('Pindai QR Code PER KELAS untuk mencatat presensi harian 1×') && !html.includes('atau klik pill kelas di atas'), 'Scanner description must not reference removed class pills');
   assert.ok(html.includes('name="sa_period" class="sa-period-checkbox" value="0"'), 'Missing Kegiatan (1x) checkbox in #sa_period_container');
   assert.ok(html.includes('name="ta_period_cb" class="ta-period-checkbox" value="0"'), 'Missing Kegiatan (1x) checkbox in #ta_period_container');
   assert.ok(html.includes('<option value="0">Kegiatan (1×)</option>'), 'Missing Kegiatan (1x) option in #ta_period');
   assert.ok(html.includes("Mode: <strong>Kegiatan (1×)</strong>"), 'Active filter chip must display Kegiatan (1x) instead of Ke-0');
   assert.ok(html.includes('const currentPeriod = (a.period !== undefined && a.period !== null'), 'openAttendanceModal must handle period=0 without falsy bug');
   assert.ok(html.includes('pField.value = (a.period !== undefined && a.period !== null'), 'openTeacherAttendanceModal must handle period=0 without falsy bug');
-  assert.ok(calCss.includes('.btn-daily-quick-filter') && calCss.includes('.period-checkbox-daily'), 'Missing SMT-KALENDER-006 quick filter & daily checkbox CSS');
+  assert.ok(!calCss.includes('.btn-daily-quick-filter') && !calCss.includes('.resp-daily-progress-card') && calCss.includes('.period-checkbox-daily') && calCss.includes('.responder-field-label-opt'), 'calendar.css must clean up removed pills/progress styles and define tidy form classes');
   assert.ok(clientJs.includes('data.classId !== undefined ? (data.classId || null)'), 'simata-client updateTeacherAttendance must support nullable class_id');
 
   // Dynamic VM unit test for sortStudentAttendanceRecords & sortTeacherAttendanceRecords (SMT-KALENDER-006)

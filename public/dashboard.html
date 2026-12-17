@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt026">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt027">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt026"></script>
+  <script src="/js/simata-client.js?v=smt027"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt026"></script>
+  <script src="/js/calendar-module.js?v=smt027"></script>
 </head>
 
 
@@ -1911,8 +1911,8 @@ html, body {
                       <input id="rg_materi" class="input-box" placeholder="Pokok bahasan / materi yang diajarkan" />
                     </div>
 
-                    <div class="responder-field-group">
-                      <label for="rg_note" class="responder-field-label">Catatan (Opsional)</label>
+                    <div id="rg_noteFieldGroup" class="responder-field-group">
+                      <label for="rg_note" class="responder-field-label">Catatan <span class="responder-field-label-opt">Opsional</span></label>
                       <input id="rg_note" class="input-box" placeholder="Catatan tambahan bila ada" />
                     </div>
 
@@ -1986,7 +1986,6 @@ html, body {
               <div class="responder-panel-body">
 
                 <div id="respStudentsNotRequiredNotice" class="resp-daily-banner" style="display:none;"></div>
-                <div id="respDailyProgressCard" class="resp-daily-progress-card" style="display:none;"></div>
 
                 <!-- STATE: IDLE (scanner siap dibuka) -->
                 <div id="qrIdleView">
@@ -2467,7 +2466,6 @@ html, body {
                   <option value="all">Semua</option>
                 </select>
               </div>
-              <button type="button" id="studentDailyQuickFilterBtn" class="btn-daily-quick-filter" style="display:none;" onclick="toggleStudentDailyQuickFilter()" title="Tampilkan khusus presensi Kegiatan Harian (1×)"></button>
             </div>
             <div class="table-toolbar-right">
               <div class="table-search-group">
@@ -2797,7 +2795,6 @@ html, body {
                   <option value="all">Semua</option>
                 </select>
               </div>
-              <button type="button" id="teacherDailyQuickFilterBtn" class="btn-daily-quick-filter" style="display:none;" onclick="toggleTeacherDailyQuickFilter()" title="Tampilkan khusus presensi Kegiatan Harian (1×)"></button>
             </div>
             <div class="table-toolbar-right">
               <div class="table-search-group">
@@ -15573,7 +15570,6 @@ function submitBatchClassAttendance() {
                 if (attSec && attSec.style.display !== 'none') loadStudentAttendance();
             }
             if (typeof loadStudentAttendanceView === 'function') loadStudentAttendanceView();
-            if (typeof window.loadResponderDailyProgress === 'function') window.loadResponderDailyProgress();
             if (typeof window.refreshSimataNotifications === 'function') window.refreshSimataNotifications({ silent: true });
         })
         .withFailureHandler(function(err) {
@@ -19687,7 +19683,6 @@ function renderStudentAttendanceTbody() {
     const totalVisibleColCount = visibleCols.length;
 
     renderStudentActiveFilterChips();
-    syncStudentDailyQuickFilterBtn();
 
     const total = sorted.length;
     const pageSize = studentAttendanceTableState.pageSize;
@@ -19819,35 +19814,6 @@ function goToStudentAttendancePage(page) {
     renderStudentAttendanceTbody();
     const tableWrapper = document.querySelector('#attendanceContent .attendance-table-wrapper');
     if (tableWrapper) tableWrapper.scrollTop = 0;
-}
-
-function syncStudentDailyQuickFilterBtn() {
-    const btn = document.getElementById('studentDailyQuickFilterBtn');
-    if (!btn) return;
-    const periodEl = document.getElementById('attendancePeriodFilter');
-    const isActive = Boolean(periodEl && String(periodEl.value || '').trim() === '0');
-    const dailyCount = Array.isArray(studentAttendanceMasterList)
-        ? studentAttendanceMasterList.filter(function(a) { return Number(a.period) === 0; }).length
-        : 0;
-    if (dailyCount === 0 && !isActive) {
-        btn.style.display = 'none';
-        btn.classList.remove('is-active');
-        btn.textContent = '';
-        return;
-    }
-    btn.style.display = 'inline-flex';
-    btn.classList.toggle('is-active', isActive);
-    btn.textContent = isActive
-        ? ('✓ Khusus Kegiatan (1×) (' + dailyCount + ') ×')
-        : ('Kegiatan (1×): ' + dailyCount + ' data');
-}
-
-function toggleStudentDailyQuickFilter() {
-    const periodEl = document.getElementById('attendancePeriodFilter');
-    if (!periodEl) return;
-    const isActive = String(periodEl.value || '').trim() === '0';
-    periodEl.value = isActive ? '' : '0';
-    loadStudentAttendance();
 }
 
 function renderStudentActiveFilterChips() {
@@ -21345,7 +21311,6 @@ function renderTeacherAttendanceTbody() {
     const totalVisibleColCount = visibleCols.length;
 
     renderTeacherActiveFilterChips();
-    syncTeacherDailyQuickFilterBtn();
 
     const total = sorted.length;
     const pageSize = teacherAttendanceTableState.pageSize;
@@ -21501,35 +21466,6 @@ function goToTeacherAttendancePage(page) {
     renderTeacherAttendanceTbody();
     const tableWrapper = document.querySelector('#teacherAttendanceContent .attendance-table-wrapper');
     if (tableWrapper) tableWrapper.scrollTop = 0;
-}
-
-function syncTeacherDailyQuickFilterBtn() {
-    const btn = document.getElementById('teacherDailyQuickFilterBtn');
-    if (!btn) return;
-    const periodEl = document.getElementById('teacherAttendancePeriodFilter');
-    const isActive = Boolean(periodEl && String(periodEl.value || '').trim() === '0');
-    const dailyCount = Array.isArray(teacherAttendanceMasterList)
-        ? teacherAttendanceMasterList.filter(function(a) { return Number(a.period) === 0; }).length
-        : 0;
-    if (dailyCount === 0 && !isActive) {
-        btn.style.display = 'none';
-        btn.classList.remove('is-active');
-        btn.textContent = '';
-        return;
-    }
-    btn.style.display = 'inline-flex';
-    btn.classList.toggle('is-active', isActive);
-    btn.textContent = isActive
-        ? ('✓ Khusus Kegiatan (1×) (' + dailyCount + ') ×')
-        : ('Kegiatan (1×): ' + dailyCount + ' data');
-}
-
-function toggleTeacherDailyQuickFilter() {
-    const periodEl = document.getElementById('teacherAttendancePeriodFilter');
-    if (!periodEl) return;
-    const isActive = String(periodEl.value || '').trim() === '0';
-    periodEl.value = isActive ? '' : '0';
-    loadTeacherAttendance();
 }
 
 function renderTeacherActiveFilterChips() {
@@ -26043,12 +25979,12 @@ function syncResponderStatusMode() {
         const isDailyAct = (typeof window.isResponderDailyModeActive === 'function') && window.isResponderDailyModeActive();
         if (isDailyAct) {
             materiLbl.innerHTML = isHadir
-                ? 'Keterangan Kegiatan / Tugas <span style="font-weight:500;color:#64748b;font-size:11px;">(Otomatis nama kegiatan)</span>'
-                : 'Alasan Izin / Keterangan <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+                ? 'Kegiatan / Tugas <span class="responder-field-label-opt">Otomatis</span>'
+                : 'Alasan / Keterangan <span class="responder-field-label-opt">Opsional</span>';
         } else {
             materiLbl.innerHTML = isHadir
                 ? 'Materi Pembelajaran <span class="responder-required">*</span>'
-                : 'Alasan Izin / Keterangan <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+                : 'Alasan / Keterangan <span class="responder-field-label-opt">Opsional</span>';
         }
     }
     if (materiEl) {
@@ -27310,79 +27246,6 @@ window.submitRespQuickDailyOverride = async function(e) {
     }
 };
 
-window.loadResponderDailyProgress = async function() {
-    const card = document.getElementById('respDailyProgressCard');
-    if (!card) return;
-    if (!window.isResponderDailyModeActive()) {
-        card.style.display = 'none';
-        return;
-    }
-    const st = window.__simataTodayCalendarStatus || {};
-    if (st.attendance_target === 'TEACHERS_ONLY') {
-        card.style.display = 'none';
-        return;
-    }
-    card.style.display = 'block';
-    if (!card.innerHTML) {
-        card.innerHTML = '<div style="font-size:12px;color:#5b21b6;font-weight:600;">Memuat pantauan kehadiran kelas hari ini...</div>';
-    }
-    try {
-        const res = await simataClient.getDailyAttendanceProgress();
-        const data = (res && res.data) || {};
-        const sum = data.summary || {};
-        const classes = Array.isArray(data.classes) ? data.classes : [];
-        const missingTeachers = Array.isArray(data.missing_teachers) ? data.missing_teachers : [];
-
-        const pillsHtml = classes.length === 0
-            ? '<span style="font-size:12px;color:#64748b;">Belum ada kelas aktif.</span>'
-            : classes.map(function(c) {
-                let clsMod = 'is-pending';
-                let iconTxt = '○';
-                let statTxt = 'Belum';
-                if (c.is_complete) {
-                    clsMod = 'is-complete';
-                    iconTxt = '✓';
-                    statTxt = c.recorded_students + '/' + c.total_students;
-                } else if (c.recorded_students > 0) {
-                    clsMod = 'is-partial';
-                    iconTxt = '◐';
-                    statTxt = c.recorded_students + '/' + c.total_students;
-                }
-                return '<button type="button" class="resp-daily-class-pill ' + clsMod + '" onclick="openBatchClassAttendance(\'' + escapeAttr(c.class_id) + '\', { dailyMode: true })" title="Klik untuk isi atau koreksi presensi harian 1× kelas ini">' +
-                    '<span>' + iconTxt + '</span>' +
-                    '<span>' + escapeHtml(c.class_name) + '</span>' +
-                    '<span style="opacity:0.8;font-weight:600;">(' + escapeHtml(statTxt) + ')</span>' +
-                '</button>';
-            }).join('');
-
-        const pendingClasses = classes.filter(function(c) { return !c.is_complete && c.total_students > 0; });
-        const missingClassTxt = pendingClasses.length > 0
-            ? pendingClasses.map(function(c) { return escapeHtml(c.class_name) + ' (' + c.missing_students_count + ' belum)'; }).join(', ')
-            : 'Semua kelas sudah lengkap ✓';
-        const showTeacherMissing = st.attendance_target !== 'STUDENTS_ONLY';
-        const missingTeacherPreview = missingTeachers.slice(0, 4).map(function(t) { return escapeHtml(t.name); }).join(', ')
-            + (missingTeachers.length > 4 ? ' +' + (missingTeachers.length - 4) + ' lainnya' : '');
-
-        card.innerHTML =
-            '<div class="resp-daily-progress-head">' +
-              '<div>' +
-                '<div style="font-size:12.5px;font-weight:800;color:#4c1d95;">Pantauan Lintas Kelas (QR Kelas 1×)</div>' +
-                '<div style="font-size:11.5px;color:#6d28d9;">' + Number(sum.completed_classes || 0) + '/' + Number(sum.total_classes || 0) + ' kelas selesai • ' + Number(sum.recorded_students || 0) + '/' + Number(sum.total_students || 0) + ' siswa tercatat</div>' +
-              '</div>' +
-              '<button type="button" class="cal-btn cal-btn--compact" onclick="loadResponderDailyProgress()" title="Perbarui pantauan">Muat Ulang</button>' +
-            '</div>' +
-            '<div class="resp-daily-class-pills">' + pillsHtml + '</div>' +
-            '<div class="resp-daily-missing-box">' +
-              '<div><strong>Belum Lengkap (Siswa/Kelas):</strong> ' + missingClassTxt + '</div>' +
-              (showTeacherMissing
-                ? ('<div><strong>Guru Belum Presensi (' + missingTeachers.length + '/' + Number(sum.total_teachers || 0) + '):</strong> ' + (missingTeachers.length > 0 ? missingTeacherPreview : 'Semua guru aktif sudah presensi ✓') + '</div>')
-                : '') +
-            '</div>';
-    } catch (err) {
-        card.innerHTML = '<div style="font-size:12px;color:#b91c1c;">Gagal memuat pantauan kelas harian: ' + escapeHtml((err && err.message) || 'Error') + '</div>';
-    }
-};
-
 window.__simataSyncResponderCalendarMode = function(todayStatus) {
     if (todayStatus && typeof todayStatus === 'object') {
         window.__simataTodayCalendarStatus = todayStatus;
@@ -27438,6 +27301,7 @@ window.__simataSyncResponderCalendarMode = function(todayStatus) {
     const rgBanner = document.getElementById('rg_dailyModeBanner');
     const rgSubjectGrp = document.getElementById('rg_subjectFieldGroup');
     const rgPeriodGrp = document.getElementById('rg_periodFieldGroup');
+    const rgNoteGrp = document.getElementById('rg_noteFieldGroup');
     const rgClassLbl = document.getElementById('rg_classIdLabel');
     const rgClassSel = document.getElementById('rg_classId');
     const rgSchedAssist = document.getElementById('rg_scheduleAssistBanner');
@@ -27455,9 +27319,10 @@ window.__simataSyncResponderCalendarMode = function(todayStatus) {
         }
         if (rgSubjectGrp) rgSubjectGrp.style.display = 'none';
         if (rgPeriodGrp) rgPeriodGrp.style.display = 'none';
+        if (rgNoteGrp) rgNoteGrp.classList.add('responder-col-span-2');
         if (rgSchedAssist) rgSchedAssist.style.display = 'none';
         if (rgMatchStatus) rgMatchStatus.style.display = 'none';
-        if (rgClassLbl) rgClassLbl.innerHTML = 'Kelas / Ruang Tugas <span style="font-weight:500;color:#64748b;font-size:11px;">(Opsional)</span>';
+        if (rgClassLbl) rgClassLbl.innerHTML = 'Kelas / Ruang <span class="responder-field-label-opt">Opsional</span>';
         if (rgClassSel && rgClassSel.options && rgClassSel.options.length > 0 && rgClassSel.options[0].value === '') {
             rgClassSel.options[0].textContent = '-- Kegiatan Umum (Tanpa Kelas Khusus) --';
             if (typeof syncResponderPickerLabel === 'function') syncResponderPickerLabel('rg_classId');
@@ -27472,6 +27337,7 @@ window.__simataSyncResponderCalendarMode = function(todayStatus) {
         }
         if (rgSubjectGrp) rgSubjectGrp.style.display = '';
         if (rgPeriodGrp) rgPeriodGrp.style.display = '';
+        if (rgNoteGrp) rgNoteGrp.classList.remove('responder-col-span-2');
         if (rgClassLbl) rgClassLbl.innerHTML = 'Kelas yang Diajar <span class="responder-required">*</span>';
         if (rgClassSel && rgClassSel.options && rgClassSel.options.length > 0 && rgClassSel.options[0].value === '') {
             rgClassSel.options[0].textContent = '-- Pilih Kelas --';
@@ -27494,8 +27360,6 @@ window.__simataSyncResponderCalendarMode = function(todayStatus) {
             notReqNotice.innerHTML = '<div><div class="resp-daily-banner-title">Agenda Khusus Guru — ' + escapeHtml(st.holiday_title || '') + '</div><div class="resp-daily-banner-sub">Siswa tidak diwajibkan presensi hari ini (tidak akan memicu Alpa siswa).</div></div>';
         }
         if (qrIdleView) qrIdleView.style.display = 'none';
-        const progCard = document.getElementById('respDailyProgressCard');
-        if (progCard) progCard.style.display = 'none';
     } else {
         if (notReqNotice) {
             notReqNotice.style.display = 'none';
@@ -27504,17 +27368,14 @@ window.__simataSyncResponderCalendarMode = function(todayStatus) {
         if (qrIdleView) qrIdleView.style.display = '';
         if (isDaily) {
             if (idleTitle) idleTitle.textContent = 'Scan QR Kelas (Mode Kegiatan 1×)';
-            if (idleDesc) idleDesc.textContent = 'Pindai QR Code PER KELAS (atau klik pill kelas di atas) untuk mencatat presensi harian 1× tanpa pilih Jam 1–10.';
+            if (idleDesc) idleDesc.textContent = 'Pindai QR Code PER KELAS untuk mencatat presensi harian 1× tanpa pilih Jam 1–10.';
             if (chipStudent) chipStudent.style.display = 'none';
             if (chipClass) chipClass.innerHTML = '<span class="chip-dot blue"></span> QR Presensi Per Kelas (Aktif)';
-            window.loadResponderDailyProgress();
         } else {
             if (idleTitle) idleTitle.textContent = 'Scan QR Siswa';
             if (idleDesc) idleDesc.textContent = 'Arahkan kamera ke QR Code siswa untuk memindai presensi cepat dan akurat.';
             if (chipStudent) chipStudent.style.display = '';
             if (chipClass) chipClass.innerHTML = '<span class="chip-dot blue"></span> QR Presensi Per Kelas';
-            const progCard = document.getElementById('respDailyProgressCard');
-            if (progCard) progCard.style.display = 'none';
         }
     }
 };
@@ -27683,9 +27544,6 @@ function executeTeacherAttendanceSubmit({ teacherId, classId, periods, status, s
             try {
                 if (typeof loadTeacherAttendance === 'function') {
                     loadTeacherAttendance();
-                }
-                if (typeof window.loadResponderDailyProgress === 'function' && window.isResponderDailyModeActive()) {
-                    window.loadResponderDailyProgress();
                 }
                 if (typeof window.refreshSimataNotifications === 'function') {
                     window.refreshSimataNotifications({ silent: true });
