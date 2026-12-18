@@ -52,7 +52,8 @@ async function runBug74Tests() {
   assert.ok(html.includes('id="grdAcademicYearSelect"') && html.includes('id="gradesYearArchiveModal"'), 'Missing Academic Year selector & Archive modal');
   assert.ok(!html.includes('id="grdCfgDefaultKkm"'), 'KKM Standar Madrasah must be removed from RDM settings modal');
   assert.ok(html.includes('testGradesRdmUrl()') && html.includes('grd-gw-checklist'), 'Missing redesigned symmetrical gateway & Uji Buka button');
-  assert.ok(html.includes('id="grdSubjectList"') && html.includes('grd-nav-unified-bar') && html.includes('grd-pub-toggle'), 'Missing Option 4 unified bar, publish toggle switch, or 1-click subject sidebar');
+  assert.ok(html.includes('id="grdSubjectList"') && html.includes('grd-nav-unified-bar') && html.includes('id="grdKhsToggleRankingBtn"'), 'Missing Option 4 unified bar, ranking toggle, or 1-click subject sidebar');
+  assert.ok(!html.includes('id="grdTogglePublishBtn"') && !html.includes('id="grdToggleParentPreviewBtn"') && !html.includes('id="grdMobTogglePublishItem"') && !html.includes('Untuk Guru &amp; Wali Murid') && html.includes('Untuk Guru &amp; Admin'), 'Parent / Wali Murid scheme must be completely removed from Menu Nilai (Guru & Admin only)');
   assert.ok(!html.includes('Soft-Filter Guru') && !html.includes('Draft Internal'), 'Technical jargon Soft-Filter Guru / Draft Internal must not appear in workspace HTML');
   assert.ok(gradesJs.includes('grd-kpi-grid') && gradesJs.includes('data-select-subject'), 'Missing Option 4 4-card KPI grid or clickable sidebar subjects in grades-module.js');
   assert.ok(html.includes('focusgroup="tablist nomemory"'), 'Sub-tabs must use accessible focusgroup tablist');
@@ -236,7 +237,7 @@ async function runBug74Tests() {
     const qhSubj = guruOv.body.data.subjects.find((s) => s.subject_code === 'QH');
     assert.ok(fqSubj && fqSubj.is_my_subject === true && fqSubj.can_edit === true, 'Guru_001 (Fiqih) must have FQ marked is_my_subject & can_edit');
     assert.ok(qhSubj && qhSubj.can_edit === false, 'Guru_001 must have non-scheduled subject QH marked read-only (can_edit=false)');
-    assert.strictEqual(guruOv.body.data.viewer.can_publish, false, 'Guru must not have can_publish');
+    assert.strictEqual(guruOv.body.data.viewer.is_admin, false, 'Guru must not have is_admin');
     assert.strictEqual(guruOv.body.data.subjects.length, 23, 'Guru can still view all 23 subjects in read-only mode');
 
     // Strict Schedule Lock: Guru_001 blocked (403) from editing non-scheduled subject QH or its KKM
@@ -258,14 +259,6 @@ async function runBug74Tests() {
     }, guruAuth);
     assert.strictEqual(guruOtherKkmAttempt.status, 403, 'Guru must be blocked (403) from editing KKM of another teacher subject');
 
-    // Admin-only Publish: Guru_001 blocked (403) from toggling Bagikan ke Wali
-    const guruPublishAttempt = await reqJson(server, 'PUT', '/api/v1/grades/publish', {
-      academic_year_id: '2026/2027',
-      assessment_type: 'ASTS_GANJIL',
-      is_published: true
-    }, guruAuth);
-    assert.strictEqual(guruPublishAttempt.status, 403, 'Guru must be blocked (403) from toggling Bagikan ke Wali');
-
     // Guru batch save on own scheduled subject FQ succeeds with comma decimal & custom KKM
     const batchRes = await reqJson(server, 'POST', '/api/v1/grades/batch', {
       academic_year_id: '2026/2027',
@@ -279,33 +272,22 @@ async function runBug74Tests() {
     }, guruAuth);
     assert.strictEqual(batchRes.status, 200);
     assert.strictEqual(batchRes.body.data.kkm, 78);
-    console.log('4. PASS: Strict Schedule Lock (403), Admin-only Publish (403), flexible KKM, & comma-decimal batch input verified.');
+    console.log('4. PASS: Strict Schedule Lock (403), flexible KKM, & comma-decimal batch input verified.');
 
-    // 6. Verify Parent (ORANG_TUA) privacy & publication gating
-    const parentBeforePub = await reqJson(server, 'GET', '/api/v1/grades/overview?assessment_type=ASTS_GANJIL', null, parentAuth);
-    assert.strictEqual(parentBeforePub.status, 200);
-    assert.strictEqual(parentBeforePub.body.data.parent_unpublished_notice, true);
-    assert.strictEqual(parentBeforePub.body.data.matrix.length, 0);
+    // 6. Verify Menu Nilai is strictly Guru & Admin only (ORANG_TUA=403, /grades/publish=404)
+    const parentOvBlocked = await reqJson(server, 'GET', '/api/v1/grades/overview?assessment_type=ASTS_GANJIL', null, parentAuth);
+    assert.strictEqual(parentOvBlocked.status, 403, 'ORANG_TUA must be forbidden (403) from Menu Nilai overview');
 
-    const pubOk = await reqJson(server, 'PUT', '/api/v1/grades/publish', {
+    const parentKhsBlocked = await reqJson(server, 'GET', '/api/v1/grades/student/STD-K10015/khs?assessment_type=ASTS_GANJIL', null, parentAuth);
+    assert.strictEqual(parentKhsBlocked.status, 403, 'ORANG_TUA must be forbidden (403) from student KHS');
+
+    const pubRemoved = await reqJson(server, 'PUT', '/api/v1/grades/publish', {
       academic_year_id: '2026/2027',
       assessment_type: 'ASTS_GANJIL',
       is_published: true
     }, adminAuth);
-    assert.strictEqual(pubOk.status, 200);
-
-    const parentAfterPub = await reqJson(server, 'GET', '/api/v1/grades/overview?assessment_type=ASTS_GANJIL', null, parentAuth);
-    assert.strictEqual(parentAfterPub.status, 200);
-    assert.strictEqual(parentAfterPub.body.data.matrix.length, 1, 'Parent must only see their own linked child');
-    assert.strictEqual(parentAfterPub.body.data.matrix[0].student_id, 'STD-K10015');
-
-    const parentOtherChild = await reqJson(server, 'GET', '/api/v1/grades/student/STD-K10001/khs?assessment_type=ASTS_GANJIL', null, parentAuth);
-    assert.strictEqual(parentOtherChild.status, 403, 'Parent must be blocked from viewing another student KHS');
-
-    const parentOwnKhs = await reqJson(server, 'GET', '/api/v1/grades/student/STD-K10015/khs?assessment_type=ASTS_GANJIL', null, parentAuth);
-    assert.strictEqual(parentOwnKhs.status, 200);
-    assert.strictEqual(parentOwnKhs.body.data.trend.length, 4);
-    console.log('5. PASS: Parent publication switch & child-ownership isolation verified.');
+    assert.strictEqual(pubRemoved.status, 404, 'PUT /api/v1/grades/publish endpoint must be removed (404)');
+    console.log('5. PASS: Guru & Admin-only Menu Nilai verified (ORANG_TUA=403, /publish=404).');
 
     // 7. Verify Multi-Year Academic Year Creation, Archive Lock, & Historical Student Preservation
     const guruCreateYear = await reqJson(server, 'POST', '/api/v1/grades/academic-years', {

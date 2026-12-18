@@ -474,18 +474,9 @@ class GradesService {
     }
   }
 
-  async getParentStudentIds(parentUserId) {
-    const res = await db.query(
-      `SELECT student_id FROM parent_student_mappings WHERE parent_user_id = $1`,
-      [parentUserId]
-    );
-    return (res.rows || []).map((r) => r.student_id);
-  }
-
   async getOverview(params = {}, user = null) {
     const roleUpper = String(user?.role || '').toUpperCase();
     const isAdmin = roleUpper === 'ADMIN';
-    const isParent = roleUpper === 'ORANG_TUA';
     const viewerTeacherId = user?.teacher_id || null;
 
     const portalSettings = await this.getPortalSettings();
@@ -506,25 +497,10 @@ class GradesService {
        WHERE c.status = 'Active'
        ORDER BY c.level ASC, c.class_name ASC`
     );
-    let classes = (classesRes.rows || []).map((c) => ({
+    const classes = (classesRes.rows || []).map((c) => ({
       ...c,
       homeroom_teacher_name: c.homeroom_teacher_name || DEFAULT_HOMEROOM_BY_LEVEL[Number(c.level)] || '-'
     }));
-
-    let parentAllowedStudentIds = null;
-    if (isParent) {
-      parentAllowedStudentIds = await this.getParentStudentIds(user.user_id);
-      if (parentAllowedStudentIds.length > 0) {
-        const stClassRes = await db.query(
-          `SELECT DISTINCT class_id FROM students WHERE student_id = ANY($1)`,
-          [parentAllowedStudentIds]
-        );
-        const allowedClassSet = new Set((stClassRes.rows || []).map((r) => r.class_id));
-        classes = classes.filter((c) => allowedClassSet.has(c.class_id));
-      } else {
-        classes = [];
-      }
-    }
 
     // Ensure subject configs exist for all classes
     const configsByClass = {};
@@ -533,7 +509,7 @@ class GradesService {
     }
 
     // Teacher soft-filter assignments
-    const teacherAssignments = (!isParent && viewerTeacherId)
+    const teacherAssignments = viewerTeacherId
       ? await this.getTeacherScheduleAssignments(yearId, periodMeta.schedule_semester, viewerTeacherId)
       : [];
 
@@ -550,18 +526,6 @@ class GradesService {
     }
     if (!selectedClass && classes.length > 0) {
       selectedClass = classes[0];
-    }
-
-    // Publications across the 4 periods
-    const pubRes = await db.query(
-      `SELECT assessment_type, is_published, published_at
-       FROM grade_period_publications
-       WHERE academic_year_id = $1`,
-      [yearId]
-    );
-    const pubMap = {};
-    for (const p of pubRes.rows || []) {
-      pubMap[p.assessment_type] = p;
     }
 
     // Period-level progress across the selected class (or all classes)
@@ -581,34 +545,28 @@ class GradesService {
 
     const selectedConfigs = selectedClass ? (configsByClass[selectedClass.class_id] || []) : [];
     const periods = ASSESSMENT_PERIODS.map((p) => {
-      const pub = pubMap[p.code];
       const cnt = pCountMap[p.code] || { subjects_with_scores: 0, filled_cells: 0 };
       return {
         ...p,
-        is_published: Boolean(pub?.is_published),
-        published_at: pub?.published_at || null,
         completed_subjects: cnt.subjects_with_scores,
         total_subjects: selectedConfigs.length,
         filled_cells: cnt.filled_cells
       };
     });
 
-    const isSelectedPeriodPublished = Boolean(pubMap[periodMeta.code]?.is_published);
-
     if (!selectedClass) {
       return {
-        portal_settings: isParent ? { ...portalSettings, rdm_url: '' } : portalSettings,
+        portal_settings: portalSettings,
         viewer: {
           user_id: user?.user_id || null,
           role: roleUpper,
           is_admin: isAdmin,
-          is_parent: isParent,
           teacher_id: viewerTeacherId,
           teacher_assignments: teacherAssignments
         },
         academic_years: allYears,
         active_academic_year: activeYear,
-        selected_period: { ...periodMeta, is_published: isSelectedPeriodPublished },
+        selected_period: { ...periodMeta },
         periods,
         classes,
         selected_class: null,
@@ -674,25 +632,20 @@ class GradesService {
       });
     }
 
-    // Load grades for selected class & period (unless Parent and period not published)
-    const hideScoresForParent = isParent && !isSelectedPeriodPublished;
-    const gradesRes = hideScoresForParent
-      ? { rows: [] }
-      : await db.query(
-          `SELECT grade_id, student_id, subject_code, subject, score, remarks, updated_at
-           FROM grades
-           WHERE academic_year_id = $1 AND class_id = $2 AND assessment_type = $3`,
-          [yearId, selectedClass.class_id, periodMeta.code]
-        );
+    // Load grades & homeroom notes for selected class & period
+    const gradesRes = await db.query(
+      `SELECT grade_id, student_id, subject_code, subject, score, remarks, updated_at
+       FROM grades
+       WHERE academic_year_id = $1 AND class_id = $2 AND assessment_type = $3`,
+      [yearId, selectedClass.class_id, periodMeta.code]
+    );
 
-    const notesRes = hideScoresForParent
-      ? { rows: [] }
-      : await db.query(
-          `SELECT student_id, homeroom_note
-           FROM grade_student_notes
-           WHERE academic_year_id = $1 AND assessment_type = $2`,
-          [yearId, periodMeta.code]
-        );
+    const notesRes = await db.query(
+      `SELECT student_id, homeroom_note
+       FROM grade_student_notes
+       WHERE academic_year_id = $1 AND assessment_type = $2`,
+      [yearId, periodMeta.code]
+    );
     const notesMap = {};
     for (const n of notesRes.rows || []) {
       notesMap[n.student_id] = n.homeroom_note || '';
@@ -860,7 +813,7 @@ class GradesService {
         kkm,
         sort_order: cfg.sort_order,
         is_my_subject: isAssignedToViewer,
-        can_edit: !isParent && (isAdmin || isAssignedToViewer),
+        can_edit: isAdmin || isAssignedToViewer,
         filled_count: filledCount,
         student_count: fullMatrix.length,
         is_complete: isComplete,
@@ -878,9 +831,7 @@ class GradesService {
       currentPeriodItem.total_subjects = subjectsWithStats.length;
     }
 
-    const visibleMatrix = isParent
-      ? fullMatrix.filter((r) => parentAllowedStudentIds.includes(r.student_id))
-      : fullMatrix;
+    const visibleMatrix = fullMatrix;
 
     const studentCount = fullMatrix.length;
     const avgOfTotals = studentCount > 0 && anyScoresInClass
@@ -892,13 +843,11 @@ class GradesService {
     const highestAvg = anyScoresInClass ? Math.max(...fullMatrix.map((r) => r.average_score)) : 0;
 
     return {
-      portal_settings: isParent ? { ...portalSettings, rdm_url: '' } : portalSettings,
+      portal_settings: portalSettings,
       viewer: {
         user_id: user?.user_id || null,
         role: roleUpper,
         is_admin: isAdmin,
-        is_parent: isParent,
-        can_publish: isAdmin,
         teacher_id: viewerTeacherId,
         teacher_assignments: teacherAssignments
       },
@@ -911,23 +860,20 @@ class GradesService {
         total_classes: Number(activeYear.total_classes || 0)
       },
       selected_period: {
-        ...periodMeta,
-        is_published: isSelectedPeriodPublished,
-        published_at: pubMap[periodMeta.code]?.published_at || null
+        ...periodMeta
       },
       periods,
       classes,
       selected_class: selectedClass,
       subjects: subjectsWithStats,
-      matrix: hideScoresForParent ? [] : visibleMatrix,
-      parent_unpublished_notice: hideScoresForParent,
-      subject_averages: hideScoresForParent ? {} : subjectAverages,
+      matrix: visibleMatrix,
+      subject_averages: subjectAverages,
       class_summary: {
         student_count: studentCount,
-        any_scores: anyScoresInClass && !hideScoresForParent,
-        class_total_average: hideScoresForParent ? 0 : avgOfTotals,
-        class_average: hideScoresForParent ? 0 : avgOfAverages,
-        highest_average: hideScoresForParent ? 0 : highestAvg,
+        any_scores: anyScoresInClass,
+        class_total_average: avgOfTotals,
+        class_average: avgOfAverages,
+        highest_average: highestAvg,
         completed_subjects: completedSubjectsCount,
         total_subjects: subjectsWithStats.length
       }
@@ -936,15 +882,6 @@ class GradesService {
 
   async getStudentKhs(studentId, params = {}, user = null) {
     if (!studentId) throw new BadRequestError('ID Siswa wajib diisi.');
-    const roleUpper = String(user?.role || '').toUpperCase();
-    const isParent = roleUpper === 'ORANG_TUA';
-
-    if (isParent) {
-      const allowed = await this.getParentStudentIds(user.user_id);
-      if (!allowed.includes(studentId)) {
-        throw new ForbiddenError('Akses ditolak. Anda hanya dapat melihat nilai putra/putri Anda sendiri.');
-      }
-    }
 
     const stRes = await db.query(
       `SELECT s.student_id, s.name, s.nis, s.nisn, s.gender, s.class_id,
@@ -970,12 +907,6 @@ class GradesService {
     const yearId = overview.active_academic_year.academic_year_id;
 
     // Compute 4-period trend for this student across the academic year
-    const pubRes = await db.query(
-      `SELECT assessment_type, is_published FROM grade_period_publications WHERE academic_year_id = $1`,
-      [yearId]
-    );
-    const pubSet = new Set((pubRes.rows || []).filter((p) => p.is_published).map((p) => p.assessment_type));
-
     const allStudentGradesRes = await db.query(
       `SELECT assessment_type, subject_code, score
        FROM grades
@@ -984,7 +915,6 @@ class GradesService {
     );
     const byPeriod = {};
     for (const r of allStudentGradesRes.rows || []) {
-      if (isParent && !pubSet.has(r.assessment_type)) continue;
       if (!byPeriod[r.assessment_type]) byPeriod[r.assessment_type] = [];
       byPeriod[r.assessment_type].push(Number(r.score));
     }
@@ -998,7 +928,6 @@ class GradesService {
         code: p.code,
         short_label: p.short_label,
         full_label: p.full_label,
-        is_published: pubSet.has(p.code),
         filled_subjects: arr.length,
         total_subjects: subjCount,
         total_score: arr.length > 0 ? Math.round(sum * 100) / 100 : null,
@@ -1070,7 +999,6 @@ class GradesService {
       subject_averages: overview.subject_averages,
       student_row: studentRow,
       class_student_count: overview.class_summary.student_count,
-      parent_unpublished_notice: Boolean(overview.parent_unpublished_notice),
       trend,
       achievements
     };
@@ -1202,13 +1130,8 @@ class GradesService {
         });
       }
 
-      // Check period publication state
-      const pubRes = await client.query(
-        `SELECT is_published FROM grade_period_publications
-         WHERE academic_year_id = $1 AND assessment_type = $2`,
-        [yearId, periodMeta.code]
-      );
-      isPostPublish = Boolean(pubRes.rows[0]?.is_published);
+      // Period publication feature removed (Guru & Admin only)
+      isPostPublish = false;
 
       // Detect modifications or deletions of ALREADY-SAVED scores
       const modifiedDiffs = [];
@@ -1576,34 +1499,6 @@ class GradesService {
     );
 
     return { academic_year_id: yearId, class_id: classId, subject_code: subjectCode, subject_name: subjectName, kkm: kkmVal };
-  }
-
-  async updatePeriodPublication(payload = {}, user = null) {
-    const { activeYear } = await this.resolveAcademicYear(payload.academic_year_id);
-    const yearId = activeYear.academic_year_id;
-    const periodMeta = getPeriodMeta(payload.assessment_type);
-    if (!periodMeta) throw new BadRequestError('Periode asesmen tidak valid.');
-
-    const isPublished = Boolean(payload.is_published);
-    const pubAt = isPublished ? new Date().toISOString() : null;
-
-    await db.query(
-      `INSERT INTO grade_period_publications (academic_year_id, assessment_type, is_published, published_at, updated_by_user_id, updated_at)
-       VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-       ON CONFLICT (academic_year_id, assessment_type) DO UPDATE
-       SET is_published = EXCLUDED.is_published,
-           published_at = EXCLUDED.published_at,
-           updated_by_user_id = EXCLUDED.updated_by_user_id,
-           updated_at = CURRENT_TIMESTAMP`,
-      [yearId, periodMeta.code, isPublished, pubAt, user?.user_id || null]
-    );
-
-    return {
-      academic_year_id: yearId,
-      assessment_type: periodMeta.code,
-      is_published: isPublished,
-      published_at: pubAt
-    };
   }
 
   async updateStudentNote(payload = {}, user = null) {

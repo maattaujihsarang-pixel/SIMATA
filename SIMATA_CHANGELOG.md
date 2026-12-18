@@ -68,6 +68,20 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-NILAI-011` — Penghapusan Skema Akun Orang Tua & Publikasi Wali di Menu Nilai (Khusus Guru & Admin)
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt035` (`grades.css`, `grades-module.js`, `simata-client.js`)
+- **Ringkasan**:
+  - **Restriksi Backend Menu Nilai Hanya `ADMIN` & `GURU` (`grades.routes.js`, `grades.controller.js`, `grades.service.js`, `notifications.service.js`)**:
+    - Mengubah `GET /api/v1/grades/overview` dan `GET /api/v1/grades/student/:studentId/khs` menjadi `requireGuruOrAdmin` (akun `ORANG_TUA` ditolak `403`).
+    - Menghapus endpoint `PUT /api/v1/grades/publish`, helper `getParentStudentIds` / `updatePeriodPublication`, logika `isParent` / `parent_unpublished_notice`, serta penanda `Pasca-Publikasi` pada notifikasi 2 arah Guru ↔ Admin.
+  - **Pembersihan UI Menu Nilai Desktop & Mobile (`dashboard.html`, `grades-module.js`, `grades.css`, `simata-client.js`)**:
+    - Menghapus badge `Untuk Guru & Wali Murid` menjadi **`Untuk Guru & Admin`**, menghapus tombol/toggle **Bagikan ke Wali** (`#grdTogglePublishBtn`, `#grdMobTogglePublishItem`), tombol **Lihat Tampilan Wali** (`#grdToggleParentPreviewBtn`), pill **Dibagikan / Belum Dibagikan**, serta kartu KPI `Pasca-Publikasi` di modal Riwayat Perubahan Nilai (mengatur `.grd-audit-kpi-grid` menjadi 3 kolom proporsional).
+    - Memastikan `#menu-grades` dan `#sheetMenuGrades` hanya tampil untuk peran `ADMIN` dan `GURU`, serta tetap mempertahankan fitur **Catatan Wali Kelas**, riwayat audit nilai permanen, dan cetak rapor A4/F4.
+- **File Terkait**: `backend/src/routes/grades.routes.js`, `backend/src/controllers/grades.controller.js`, `backend/src/services/grades.service.js`, `backend/src/services/notifications.service.js`, `public/js/simata-client.js`, `public/js/grades-module.js`, `public/css/grades.css`, `public/dashboard.html`, `backend/tests/test_bug74_grades_asts_rdm.js`, `backend/tests/test_smt_nilai_009_audit.js`, `backend/tests/test_smt_pkg_001.js`, `backend/tests/test_smt_kalender_001.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-PKG-001` — Menu Baru PKG (Penilaian Kinerja Guru Madrasah Juknis 1843/2021) Khusus Admin
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt034` (`style.css`, `pkg.css`, `simata-client.js`, `pkg-module.js`)

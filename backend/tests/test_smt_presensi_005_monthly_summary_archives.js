@@ -76,7 +76,7 @@ async function runTests() {
   assert.ok(stat.size > 2000000, `dashboard.html too small: ${stat.size}`);
   const html = fs.readFileSync(DASHBOARD_PATH, 'utf8');
   assert.ok(html.includes('/css/calendar.css?v=smt033'), 'Missing calendar.css?v=smt033');
-  assert.ok(html.includes('/js/simata-client.js?v=smt034'), 'Missing simata-client.js?v=smt034');
+  assert.ok(html.includes('/js/simata-client.js?v=smt035'), 'Missing simata-client.js?v=smt035');
   assert.ok(html.includes('/js/calendar-module.js?v=smt033'), 'Missing calendar-module.js?v=smt033');
   assert.ok(html.includes('id="settingsTab_arsip_presensi"'), 'Missing settingsTab_arsip_presensi');
   assert.ok(html.includes('id="settingsPanel_arsip_presensi"'), 'Missing settingsPanel_arsip_presensi');

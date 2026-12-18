@@ -1440,7 +1440,6 @@
       if (params && params.class_id && params.class_id !== 'ALL') qs.set('class_id', params.class_id);
       if (params && params.subject_code && params.subject_code !== 'ALL') qs.set('subject_code', params.subject_code);
       if (params && params.actor_role && params.actor_role !== 'ALL') qs.set('actor_role', params.actor_role);
-      if (params && params.is_post_publish) qs.set('is_post_publish', 'true');
       if (params && params.search) qs.set('search', params.search);
       if (params && params.limit) qs.set('limit', String(params.limit));
       const qStr = qs.toString();
@@ -1449,13 +1448,6 @@
     },
     updateSubjectKkm: async function (payload = {}) {
       const res = await apiFetch('/grades/kkm', {
-        method: 'PUT',
-        body: JSON.stringify(payload)
-      });
-      return { success: true, message: res.message, data: res.data };
-    },
-    updateGradesPublication: async function (payload = {}) {
-      const res = await apiFetch('/grades/publish', {
         method: 'PUT',
         body: JSON.stringify(payload)
       });

@@ -34,7 +34,6 @@
     khsPageSize: 10,
     showRanking: true,
     rankingPrefLoaded: false,
-    parentPreviewMode: false,
     selectedStudentId: '',
     draftScores: {}, // student_id -> { scoreStr, remarks }
     dirty: false,
@@ -42,7 +41,7 @@
     pendingAuditBatch: null,
     pendingOpenOpts: null,
     auditLogs: [],
-    auditSummary: { total_changes: 0, post_publish_count: 0, unique_students: 0, unique_actors: 0 },
+    auditSummary: { total_changes: 0, unique_students: 0, unique_actors: 0 },
     auditFilters: { class_id: 'ALL', subject_code: 'ALL', assessment_type: 'ALL', actor_role: 'ALL', search: '' },
     auditReqSeq: 0,
     overview: null,
@@ -102,15 +101,13 @@
   }
 
   function setScreen(mode) {
-    const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
-    state.screen = isParent ? 'workspace' : (mode === 'workspace' ? 'workspace' : 'gateway');
+    state.screen = mode === 'workspace' ? 'workspace' : 'gateway';
     const gw = document.getElementById('gradesGatewayView');
     const ws = document.getElementById('gradesWorkspaceView');
     if (gw) gw.style.display = state.screen === 'gateway' ? '' : 'none';
     if (ws) ws.style.display = state.screen === 'workspace' ? '' : 'none';
 
     if (state.screen === 'workspace') {
-      if (isParent) setActiveTab('khs');
       renderWorkspace();
     } else {
       renderGateway();
@@ -118,8 +115,7 @@
   }
 
   function setActiveTab(tabKey, opts) {
-    const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
-    const valid = isParent ? ['khs'] : ['input', 'leger', 'khs'];
+    const valid = ['input', 'leger', 'khs'];
     const next = valid.includes(tabKey) ? tabKey : valid[0];
     state.activeTab = next;
 
@@ -134,13 +130,8 @@
       const selected = key === next;
       btn.setAttribute('aria-selected', selected ? 'true' : 'false');
       btn.toggleAttribute('focusgroupstart', selected);
-      if (isParent && key !== 'khs') {
-        btn.style.display = 'none';
-        btn.setAttribute('focusgroup', 'none');
-      } else {
-        btn.style.display = '';
-        btn.removeAttribute('focusgroup');
-      }
+      btn.style.display = '';
+      btn.removeAttribute('focusgroup');
       if (selected) {
         if (opts && opts.focus) btn.focus();
         try {
@@ -276,9 +267,8 @@
     const yearPillEl = document.getElementById('grdGwYearPill');
 
     const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
 
-    if (rdmCard) rdmCard.style.display = isParent ? 'none' : '';
+    if (rdmCard) rdmCard.style.display = '';
     if (rdmSettingsBtn) rdmSettingsBtn.style.display = isAdmin ? 'inline-flex' : 'none';
 
     const yr = ov.active_academic_year ? ov.active_academic_year.academic_year_id : '2026/2027';
@@ -374,7 +364,6 @@
   function syncMobileShellState() {
     const ws = document.getElementById('gradesWorkspaceView');
     if (!ws) return;
-    const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
     const isInput = state.activeTab === 'input';
     const isLeger = state.activeTab === 'leger';
     const isKhs = state.activeTab === 'khs';
@@ -387,11 +376,7 @@
     const mobTabBtns = document.querySelectorAll('#grdMobTabs [data-mob-tab]');
     mobTabBtns.forEach(function (btn) {
       const k = btn.getAttribute('data-mob-tab');
-      if (isParent && k !== 'khs') {
-        btn.style.display = 'none';
-      } else {
-        btn.style.display = '';
-      }
+      btn.style.display = '';
       const act = k === state.activeTab;
       btn.classList.toggle('is-active', act);
       btn.setAttribute('aria-selected', act ? 'true' : 'false');
@@ -407,11 +392,10 @@
     const ov = state.overview;
     if (!ov) return;
     const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
     const isArchived = Boolean(ov.is_year_archived);
 
     const backBtn = document.getElementById('grdMobBackGatewayBtn');
-    if (backBtn) backBtn.style.display = isParent ? 'none' : 'inline-flex';
+    if (backBtn) backBtn.style.display = 'inline-flex';
 
     const yearBtn = document.getElementById('grdMobYearPillBtn');
     if (yearBtn) {
@@ -421,18 +405,11 @@
 
     const yearMgrItem = document.getElementById('grdMobOpenYearMgrItem');
     const auditItem = document.getElementById('grdMobOpenAuditItem');
-    const pubItem = document.getElementById('grdMobTogglePublishItem');
     const expItem = document.getElementById('grdMobExportExcelItem');
     const prtCfgItem = document.getElementById('grdMobOpenPrintCfgItem');
     if (yearMgrItem) yearMgrItem.style.display = isAdmin ? 'block' : 'none';
-    if (auditItem) auditItem.style.display = isParent ? 'none' : 'block';
-    if (pubItem) {
-      pubItem.style.display = isAdmin ? 'block' : 'none';
-      const isPub = Boolean(ov.selected_period && ov.selected_period.is_published);
-      pubItem.textContent = isPub ? 'Bagikan ke Wali: Aktif \u2713' : 'Bagikan ke Wali: Nonaktif';
-      pubItem.disabled = isArchived;
-    }
-    if (expItem) expItem.style.display = isParent ? 'none' : 'block';
+    if (auditItem) auditItem.style.display = 'block';
+    if (expItem) expItem.style.display = 'block';
     if (prtCfgItem) prtCfgItem.style.display = isAdmin ? 'block' : 'none';
 
     syncMobileShellState();
@@ -634,10 +611,9 @@
     const ov = state.overview;
     if (!ov) return true;
     const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
     const isArchived = Boolean(ov.is_year_archived);
     const activeSubjObj = (ov.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
-    const canEdit = !isParent && (isAdmin || Boolean(activeSubjObj && activeSubjObj.can_edit));
+    const canEdit = isAdmin || Boolean(activeSubjObj && activeSubjObj.can_edit);
     return isArchived || !canEdit;
   }
 
@@ -1056,7 +1032,6 @@
     const matrix = ov.matrix || [];
     const subjects = ov.subjects || [];
     const totalSubj = subjects.length;
-    const isPub = Boolean(ov.selected_period && ov.selected_period.is_published);
 
     const rpClassSel = document.getElementById('grdMobRaporClassSelect');
     if (rpClassSel) {
@@ -1080,12 +1055,7 @@
     }).length;
     const noNoteCount = Math.max(0, matrix.length - notedCount);
 
-    const pubBadge = document.getElementById('grdMobRpPubBadge');
     const progBadge = document.getElementById('grdMobRpNoteProgress');
-    if (pubBadge) {
-      pubBadge.className = 'grd-mob-rp-pill ' + (isPub ? 'is-emerald' : 'is-amber');
-      pubBadge.textContent = isPub ? 'Dibagikan ke Wali \u2713' : 'Belum Dibagikan ke Wali';
-    }
     if (progBadge) {
       progBadge.textContent = notedCount + '/' + matrix.length + ' Catatan Wali';
     }
@@ -1214,17 +1184,16 @@
     const ov = state.overview;
     if (!ov) return;
 
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
     const isArchived = Boolean(ov.is_year_archived);
-    const readOnlyParentView = isParent || state.parentPreviewMode || isArchived;
+    const isReadOnly = isArchived;
     const matrix = ov.matrix || [];
 
     const backRow = document.getElementById('grdMobRpBackRow');
     const clsRow = document.getElementById('grdMobRpDetailClassRow');
     const stuRow = document.getElementById('grdMobRpDetailStudentRow');
-    if (backRow) backRow.style.display = isParent ? 'none' : 'block';
-    if (clsRow) clsRow.style.display = isParent ? 'none' : 'grid';
-    if (stuRow) stuRow.style.display = (isParent && matrix.length <= 1) ? 'none' : 'grid';
+    if (backRow) backRow.style.display = 'block';
+    if (clsRow) clsRow.style.display = 'grid';
+    if (stuRow) stuRow.style.display = 'grid';
 
     const detClsSel = document.getElementById('grdMobRpDetClassSelect');
     if (detClsSel) {
@@ -1255,48 +1224,31 @@
     if (prevBtn) prevBtn.disabled = curIdx <= 0;
     if (nextBtn) nextBtn.disabled = curIdx === -1 || curIdx >= matrix.length - 1;
 
-    const unpubBox = document.getElementById('grdMobRpUnpublishedBox');
+    const emptyBox = document.getElementById('grdMobRpEmptyBox');
     const detBody = document.getElementById('grdMobRpDetailBody');
 
     const khs = state.khsData;
     if (!state.selectedStudentId) {
-      if (unpubBox) {
-        unpubBox.style.display = 'block';
-        unpubBox.innerHTML =
-          '<span class="grd-mob-rp-pill is-amber" style="margin-bottom:8px;">Belum Dibagikan</span>' +
+      if (emptyBox) {
+        emptyBox.style.display = 'block';
+        emptyBox.innerHTML =
           '<div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;">Data Rapor Belum Tersedia</div>' +
-          '<div style="font-size:12.5px;color:#64748b;">' +
-            (ov.parent_unpublished_notice
-              ? 'Nilai periode <strong>' + esc(ov.selected_period ? ov.selected_period.short_label : '') + '</strong> belum dibagikan oleh pihak madrasah.'
-              : 'Belum ada data siswa pada kelas ini.') +
-          '</div>';
+          '<div style="font-size:12.5px;color:#64748b;">Belum ada data siswa pada kelas ini.</div>';
       }
       if (detBody) detBody.style.display = 'none';
       return;
     }
 
     if (!khs || !khs.student || khs.student.student_id !== state.selectedStudentId) {
-      if (unpubBox) {
-        unpubBox.style.display = 'block';
-        unpubBox.innerHTML = '<div style="font-size:13px;color:#64748b;">Memuat rincian rapor siswa...</div>';
+      if (emptyBox) {
+        emptyBox.style.display = 'block';
+        emptyBox.innerHTML = '<div style="font-size:13px;color:#64748b;">Memuat rincian rapor siswa...</div>';
       }
       if (detBody) detBody.style.display = 'none';
       return;
     }
 
-    if ((isParent || state.parentPreviewMode) && !khs.selected_period.is_published) {
-      if (unpubBox) {
-        unpubBox.style.display = 'block';
-        unpubBox.innerHTML =
-          '<span class="grd-mob-rp-pill is-amber" style="margin-bottom:8px;">Belum Dibagikan</span>' +
-          '<div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;">Rapor ' + esc(khs.selected_period.short_label) + ' Masih Dalam Proses Rekap</div>' +
-          '<div style="font-size:12.5px;color:#64748b;">Nilai hanya tampil setelah periode ini diaktifkan melalui menu <strong>Bagikan ke Wali</strong>.</div>';
-      }
-      if (detBody) detBody.style.display = 'none';
-      return;
-    }
-
-    if (unpubBox) unpubBox.style.display = 'none';
+    if (emptyBox) emptyBox.style.display = 'none';
     if (detBody) detBody.style.display = 'block';
 
     const st = khs.student;
@@ -1312,7 +1264,6 @@
 
     const avEl = document.getElementById('grdMobRpAvatar');
     const nmEl = document.getElementById('grdMobRpName');
-    const pubPill = document.getElementById('grdMobRpDetPubPill');
     const metaEl = document.getElementById('grdMobRpMeta');
     const avgEl = document.getElementById('grdMobRpAvg');
     const tunEl = document.getElementById('grdMobRpTuntas');
@@ -1321,10 +1272,6 @@
 
     if (avEl) avEl.textContent = getStudentInitials(st.name);
     if (nmEl) nmEl.textContent = st.name || '-';
-    if (pubPill) {
-      pubPill.className = 'grd-mob-rp-pill ' + (khs.selected_period.is_published ? 'is-emerald' : 'is-amber');
-      pubPill.textContent = khs.selected_period.is_published ? 'Dibagikan \u2713' : 'Belum Dibagikan';
-    }
     if (metaEl) {
       metaEl.textContent = formatShortNis(st.nis) + ' \u2022 Wali: ' + (st.homeroom_teacher_name || '-');
     }
@@ -1458,7 +1405,7 @@
     if (mobState.raporSubTab === 'note') {
       const noteHost = document.getElementById('grdMobRpNoteHost');
       if (noteHost) {
-        if (readOnlyParentView) {
+        if (isReadOnly) {
           noteHost.innerHTML =
             '<h4 class="grd-mob-rk-card-title" style="padding:0;">Catatan Wali Kelas</h4>' +
             '<div class="grd-mob-rp-note-ro">' +
@@ -1480,8 +1427,7 @@
   function renderMobileRaporView() {
     const ov = state.overview;
     if (!ov) return;
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
-    const showDetail = isParent || mobState.raporOpen;
+    const showDetail = mobState.raporOpen;
 
     const hubEl = document.getElementById('grdMobRaporHubView');
     const detEl = document.getElementById('grdMobRaporDetailView');
@@ -1802,14 +1748,6 @@
       auditMobItem.addEventListener('click', function () {
         closeAllMobilePopovers();
         openGradesAuditModal();
-      });
-    }
-    const pubItem = document.getElementById('grdMobTogglePublishItem');
-    if (pubItem) {
-      pubItem.addEventListener('click', function () {
-        closeAllMobilePopovers();
-        const dtPub = document.getElementById('grdTogglePublishBtn');
-        if (dtPub) dtPub.click();
       });
     }
     const expItem = document.getElementById('grdMobExportExcelItem');
@@ -2324,10 +2262,9 @@
     if (!ov) return;
 
     const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
     const isArchived = Boolean(ov.is_year_archived);
     const backBtn = document.getElementById('grdBackToGatewayBtn');
-    if (backBtn) backBtn.style.display = isParent ? 'none' : 'inline-flex';
+    if (backBtn) backBtn.style.display = 'inline-flex';
 
     // Populate Academic Year Selector (Multi-Year & Archive Switcher)
     const yearSel = document.getElementById('grdAcademicYearSelect');
@@ -2342,7 +2279,7 @@
       }).join('');
     }
     if (yearMgrBtn) yearMgrBtn.style.display = isAdmin ? 'inline-flex' : 'none';
-    if (auditLogBtn) auditLogBtn.style.display = isParent ? 'none' : 'inline-flex';
+    if (auditLogBtn) auditLogBtn.style.display = 'inline-flex';
     if (printCfgBtn) printCfgBtn.style.display = isAdmin ? 'inline-flex' : 'none';
 
     // Archive Lock Banner
@@ -2357,40 +2294,18 @@
       if (quickUnlockBtn) quickUnlockBtn.style.display = (isArchived && isAdmin) ? 'inline-flex' : 'none';
     }
 
-    // Publish toggle switch ("Bagikan ke Wali") — Admin-only control
-    const pubBtn = document.getElementById('grdTogglePublishBtn');
     const expBtn = document.getElementById('grdExportRdmCsvBtn');
     const prtLegerTopBtn = document.getElementById('grdTopPrintLegerBtn');
-    if (pubBtn) {
-      if (!isAdmin) {
-        pubBtn.style.display = 'none';
-      } else {
-        pubBtn.style.display = 'inline-flex';
-        pubBtn.disabled = isArchived;
-        const isPub = Boolean(ov.selected_period && ov.selected_period.is_published);
-        pubBtn.className = 'grd-pub-toggle';
-        pubBtn.setAttribute('aria-pressed', isPub ? 'true' : 'false');
-        pubBtn.title = isPub
-          ? 'Nilai periode ini sedang dibagikan ke Wali Murid. Klik untuk menyembunyikan.'
-          : 'Aktifkan untuk membagikan nilai periode ini ke akun Orang Tua / Wali Murid.';
-        pubBtn.innerHTML =
-          '<span class="grd-pub-toggle-label">Bagikan ke Wali</span>' +
-          '<span class="grd-switch-track" aria-hidden="true"><span class="grd-switch-thumb"></span></span>';
-      }
-    }
-    if (expBtn) expBtn.style.display = isParent ? 'none' : 'inline-flex';
-    if (prtLegerTopBtn) prtLegerTopBtn.style.display = isParent ? 'none' : 'inline-flex';
+    if (expBtn) expBtn.style.display = 'inline-flex';
+    if (prtLegerTopBtn) prtLegerTopBtn.style.display = 'inline-flex';
 
     // Render 4 pure Period Pills inside unified navigation bar
     const periodStrip = document.getElementById('grdPeriodStrip');
     if (periodStrip) {
       periodStrip.innerHTML = (ov.periods || []).map(function (p) {
         const active = p.code === state.periodCode;
-        const dotHtml = active
-          ? '<span class="grd-period-active-dot" aria-hidden="true"></span>'
-          : (p.is_published ? '<span class="grd-period-pub-dot" title="Sudah dibagikan ke Wali Murid"></span>' : '');
-        const titleTxt = p.short_label + (p.is_published ? ' (Dibagikan ke Wali)' : '') +
-          (!isParent ? (' \u2022 ' + p.completed_subjects + '/' + p.total_subjects + ' mapel terisi') : '');
+        const dotHtml = active ? '<span class="grd-period-active-dot" aria-hidden="true"></span>' : '';
+        const titleTxt = p.short_label + ' \u2022 ' + p.completed_subjects + '/' + p.total_subjects + ' mapel terisi';
         return '<button type="button" class="grd-period-pill' + (active ? ' is-active' : '') + '" data-period="' + esc(p.code) + '" title="' + esc(titleTxt) + '">' +
           dotHtml +
           '<span>' + esc(p.short_label) + '</span>' +
@@ -2434,7 +2349,6 @@
     const orderedSubjects = mySubjects.concat(otherSubjects);
 
     const isAdmin = Boolean(ov.viewer && ov.viewer.is_admin);
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
     const lockSvg = '<span class="grd-subject-lock" title="Hanya baca (bukan jadwal mengajar Anda)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>';
 
     if (subjSel) {
@@ -2486,12 +2400,12 @@
     }
 
     const isArchived = Boolean(ov.is_year_archived);
-    const canEditActiveSubj = !isParent && (isAdmin || Boolean(activeSubjObj && activeSubjObj.can_edit));
+    const canEditActiveSubj = isAdmin || Boolean(activeSubjObj && activeSubjObj.can_edit);
     const isLocked = isArchived || !canEditActiveSubj;
 
     const roBanner = document.getElementById('grdReadonlySubjectBanner');
     if (roBanner) {
-      roBanner.style.display = (!isArchived && !isParent && !canEditActiveSubj) ? 'flex' : 'none';
+      roBanner.style.display = (!isArchived && !canEditActiveSubj) ? 'flex' : 'none';
     }
     if (typeof window.__simataSyncGradesCalendarBanner === 'function') {
       window.__simataSyncGradesCalendarBanner();
@@ -2671,9 +2585,8 @@
     const pageRows = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
     const isArchived = Boolean(state.overview && state.overview.is_year_archived);
     const isAdmin = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_admin);
-    const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
     const activeSubjObj = (state.overview.subjects || []).find(function (s) { return s.subject_code === state.subjectCode; });
-    const isLocked = isArchived || isParent || (!isAdmin && !(activeSubjObj && activeSubjObj.can_edit));
+    const isLocked = isArchived || (!isAdmin && !(activeSubjObj && activeSubjObj.can_edit));
     const disAttr = isLocked ? ' disabled' : '';
 
     tbody.innerHTML = pageRows.map(function (r) {
@@ -2780,14 +2693,10 @@
 
     const count = batchCtx.diffs.length;
     if (alertBox) {
-      alertBox.classList.toggle('is-post-publish', Boolean(batchCtx.isPostPublish));
+      alertBox.classList.remove('is-post-publish');
     }
     if (alertTxt) {
-      if (batchCtx.isPostPublish) {
-        alertTxt.innerHTML = '<strong>Perhatian — Nilai Sudah Dibagikan ke Wali Murid!</strong> Anda akan mengubah <strong>' + count + '</strong> nilai yang sudah dipublikasikan pada mapel <strong>' + esc(batchCtx.subjectName) + '</strong> (' + esc(batchCtx.className) + '). Perubahan ini akan mengirim notifikasi prioritas dan dicatat permanen.';
-      } else {
-        alertTxt.innerHTML = 'Anda akan mengubah <strong>' + count + '</strong> nilai yang sudah tersimpan sebelumnya pada mapel <strong>' + esc(batchCtx.subjectName) + '</strong> (' + esc(batchCtx.className) + '). Perubahan ini akan dicatat permanen di Riwayat Audit.';
-      }
+      alertTxt.innerHTML = 'Anda akan mengubah <strong>' + count + '</strong> nilai yang sudah tersimpan sebelumnya pada mapel <strong>' + esc(batchCtx.subjectName) + '</strong> (' + esc(batchCtx.className) + '). Perubahan ini akan dicatat permanen di Riwayat Audit.';
     }
     if (diffHead) {
       diffHead.textContent = 'Rincian Nilai yang Diubah (' + count + ' Siswa)';
@@ -2915,7 +2824,6 @@
     const subjName = subjObj ? subjObj.subject_name : state.subjectCode;
     const clsName = state.overview.selected_class ? state.overview.selected_class.class_name : state.classId;
     const periodLabel = state.overview.selected_period ? state.overview.selected_period.short_label : state.periodCode;
-    const isPostPublish = Boolean(state.overview.selected_period && state.overview.selected_period.is_published);
 
     const payload = {
       academic_year_id: state.academicYearId,
@@ -2936,8 +2844,7 @@
         diffs: modifiedDiffs,
         subjectName: subjName,
         className: clsName,
-        periodLabel: periodLabel,
-        isPostPublish: isPostPublish
+        periodLabel: periodLabel
       });
       return;
     }
@@ -3024,16 +2931,6 @@
           '</div>' +
         '</div>' +
         '<div class="grd-kpi-card">' +
-          '<div class="grd-kpi-icon grd-kpi-icon--amber" aria-hidden="true">' +
-            '<svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
-          '</div>' +
-          '<div class="grd-kpi-body">' +
-            '<div class="grd-kpi-label">Pasca-Publikasi</div>' +
-            '<div class="grd-kpi-value">' + Number(sum.post_publish_count || 0) + '</div>' +
-            '<div class="grd-kpi-sub">Setelah dibagikan wali</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="grd-kpi-card">' +
           '<div class="grd-kpi-icon grd-kpi-icon--sky" aria-hidden="true">' +
             '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>' +
           '</div>' +
@@ -3083,15 +2980,12 @@
         const deltaHtml = isClear
           ? '<div class="grd-audit-delta-tag is-clear">Nilai dihapus</div>'
           : (delta !== null ? '<div class="grd-audit-delta-tag ' + diffCls + '">' + (delta > 0 ? '+' : '') + fmtScore(delta, 2) + ' poin</div>' : '');
-        const postPubHtml = log.is_post_publish
-          ? '<div><span class="grd-audit-postpub-badge">Pasca-Publikasi</span></div>'
-          : '';
 
         return '<tr>' +
           '<td><div class="grd-audit-time-main">' + esc(dt.date) + '</div><div class="grd-audit-time-sub">' + esc(dt.time) + '</div></td>' +
           '<td><div class="grd-audit-actor-name">' + esc(log.actor_name || '-') + '</div><span class="grd-audit-role-pill ' + (isAdminActor ? 'is-admin' : 'is-guru') + '">' + (isAdminActor ? 'Admin' : 'Guru') + '</span></td>' +
           '<td><div style="font-weight:700;color:#0f172a;">' + esc(log.student_name || log.student_id) + '</div><div style="font-size:11.5px;color:#64748b;">' + esc(log.class_name || log.class_id) + (log.student_nis ? ' &bull; NIS ' + esc(log.student_nis) : '') + '</div></td>' +
-          '<td><div style="font-weight:600;color:#0f172a;">' + esc(log.subject_name) + '</div><div style="font-size:11.5px;color:#64748b;">' + esc(log.period_label || log.assessment_type) + '</div>' + postPubHtml + '</td>' +
+          '<td><div style="font-weight:600;color:#0f172a;">' + esc(log.subject_name) + '</div><div style="font-size:11.5px;color:#64748b;">' + esc(log.period_label || log.assessment_type) + '</div></td>' +
           '<td><span class="grd-audit-diff-pill"><span class="grd-audit-diff-old">' + esc(fmtScore(log.old_score, 2)) + '</span><span class="grd-audit-diff-arrow">&rarr;</span><span class="grd-audit-diff-new ' + diffCls + '">' + esc(newStr) + '</span></span>' + deltaHtml + '</td>' +
           '<td><span class="grd-audit-cat-chip">' + esc(formatAuditCategoryLabel(log.change_category)) + '</span><div class="grd-audit-reason-body">' + esc(log.change_reason || '-') + '</div></td>' +
         '</tr>';
@@ -3106,7 +3000,7 @@
         const delta = !isClear && log.old_score !== null ? Math.round((Number(log.new_score) - Number(log.old_score)) * 100) / 100 : null;
         const diffCls = isClear ? 'is-clear' : (delta > 0 ? 'is-up' : 'is-down');
         const newStr = isClear ? 'Dihapus' : fmtScore(log.new_score, 2);
-        return '<div class="grd-audit-mob-card' + (log.is_post_publish ? ' is-post-publish' : '') + '">' +
+        return '<div class="grd-audit-mob-card">' +
           '<div class="grd-audit-mob-top">' +
             '<div style="min-width:0;">' +
               '<div style="font-weight:700;color:#0f172a;font-size:13.5px;">' + esc(log.student_name || log.student_id) + '</div>' +
@@ -3116,7 +3010,6 @@
           '</div>' +
           '<div class="grd-audit-mob-reason">' +
             '<span class="grd-audit-cat-chip" style="margin-right:6px;">' + esc(formatAuditCategoryLabel(log.change_category)) + '</span>' +
-            (log.is_post_publish ? '<span class="grd-audit-postpub-badge" style="margin-top:0;margin-right:6px;">Pasca-Publikasi</span>' : '') +
             '<span>' + esc(log.change_reason || '-') + '</span>' +
           '</div>' +
           '<div class="grd-audit-mob-meta">' +
@@ -3156,7 +3049,7 @@
         if (seq !== state.auditReqSeq) return;
         const d = (res && res.data) || {};
         state.auditLogs = Array.isArray(d.logs) ? d.logs : [];
-        state.auditSummary = d.summary || { total_changes: 0, post_publish_count: 0, unique_students: 0, unique_actors: 0 };
+        state.auditSummary = d.summary || { total_changes: 0, unique_students: 0, unique_actors: 0 };
         renderAuditPanel();
       })
       .withFailureHandler(function (err) {
@@ -3180,7 +3073,7 @@
       notifyGradeFeedback('info', 'Data Kosong', 'Belum ada catatan riwayat perubahan nilai untuk diekspor.');
       return;
     }
-    const headers = ['No', 'Waktu (WIB)', 'Pengubah', 'Peran', 'Kelas', 'NIS', 'Nama Siswa', 'Mata Pelajaran', 'Periode', 'Nilai Lama', 'Nilai Baru', 'Kategori', 'Alasan Perubahan', 'Status Publikasi'];
+    const headers = ['No', 'Waktu (WIB)', 'Pengubah', 'Peran', 'Kelas', 'NIS', 'Nama Siswa', 'Mata Pelajaran', 'Periode', 'Nilai Lama', 'Nilai Baru', 'Kategori', 'Alasan Perubahan'];
     const rows = logs.map(function (l, idx) {
       const dt = formatAuditWibDateTime(l.created_at);
       return [
@@ -3196,8 +3089,7 @@
         l.old_score !== null ? Number(l.old_score) : '-',
         l.new_score !== null ? Number(l.new_score) : 'Dihapus',
         formatAuditCategoryLabel(l.change_category),
-        l.change_reason || '-',
-        l.is_post_publish ? 'Pasca-Publikasi' : 'Draft Internal'
+        l.change_reason || '-'
       ];
     });
     const yr = state.academicYearId || '2026/2027';
@@ -3232,7 +3124,7 @@
         '<td>' + esc(dt.date) + '<br><small>' + esc(dt.time) + '</small></td>' +
         '<td><strong>' + esc(l.actor_name || '-') + '</strong><br><small>' + (String(l.actor_role || '').toUpperCase() === 'ADMIN' ? 'Admin' : 'Guru') + '</small></td>' +
         '<td><strong>' + esc(l.student_name || l.student_id) + '</strong><br><small>' + esc(l.class_name || l.class_id) + '</small></td>' +
-        '<td>' + esc(l.subject_name) + '<br><small>' + esc(l.period_label || l.assessment_type) + (l.is_post_publish ? ' \u2022 Pasca-Publikasi' : '') + '</small></td>' +
+        '<td>' + esc(l.subject_name) + '<br><small>' + esc(l.period_label || l.assessment_type) + '</small></td>' +
         '<td style="text-align:center;font-weight:700;">' + esc(fmtScore(l.old_score, 2)) + ' &rarr; ' + esc(newStr) + '</td>' +
         '<td><strong>' + esc(formatAuditCategoryLabel(l.change_category)) + '</strong>: ' + esc(l.change_reason || '-') + '</td>' +
       '</tr>';
@@ -3640,9 +3532,8 @@
     const navBtns = document.getElementById('grdKhsNavBtns');
     const prevBtn = document.getElementById('grdKhsPrevStudentBtn');
     const nextBtn = document.getElementById('grdKhsNextStudentBtn');
-    const isParent = Boolean(ov.viewer && ov.viewer.is_parent);
 
-    if (classWrap) classWrap.style.display = isParent ? 'none' : '';
+    if (classWrap) classWrap.style.display = '';
     if (classSel) {
       classSel.innerHTML = (ov.classes || []).map(function (c) {
         const sel = c.class_id === state.classId ? ' selected' : '';
@@ -3668,16 +3559,9 @@
     if (prevBtn) prevBtn.disabled = curIdx <= 0;
     if (nextBtn) nextBtn.disabled = curIdx === -1 || curIdx >= matrix.length - 1;
 
-    const previewBtn = document.getElementById('grdToggleParentPreviewBtn');
-    if (previewBtn) {
-      previewBtn.style.display = isParent ? 'none' : 'inline-flex';
-      previewBtn.className = 'grd-btn grd-btn--compact ' + (state.parentPreviewMode ? 'grd-btn--soft' : 'grd-btn--secondary');
-      previewBtn.innerHTML = '<span>' + (state.parentPreviewMode ? '\u2713 Tampilan Wali Aktif' : 'Lihat Tampilan Wali') + '</span>';
-    }
-
     const rankKhsBtn = document.getElementById('grdKhsToggleRankingBtn');
     if (rankKhsBtn) {
-      rankKhsBtn.style.display = isParent ? 'none' : 'inline-flex';
+      rankKhsBtn.style.display = 'inline-flex';
       rankKhsBtn.className = 'grd-pub-toggle';
       rankKhsBtn.setAttribute('aria-pressed', state.showRanking ? 'true' : 'false');
       rankKhsBtn.innerHTML =
@@ -3691,11 +3575,7 @@
     const bodyHost = document.getElementById('grdKhsBodyHost');
     if (!state.selectedStudentId) {
       if (bodyHost) {
-        bodyHost.innerHTML = '<div class="grd-card" style="text-align:center;color:#64748b;padding:30px;">' +
-          (ov.parent_unpublished_notice
-            ? 'Nilai periode <strong>' + esc(ov.selected_period ? ov.selected_period.short_label : '') + '</strong> belum dibagikan oleh pihak madrasah.'
-            : 'Belum ada data siswa pada kelas ini.') +
-        '</div>';
+        bodyHost.innerHTML = '<div class="grd-card" style="text-align:center;color:#64748b;padding:30px;">Belum ada data siswa pada kelas ini.</div>';
       }
       return;
     }
@@ -3722,23 +3602,12 @@
     const khs = state.khsData;
     if (!host || !khs) return;
 
-    const isParent = Boolean(state.overview && state.overview.viewer && state.overview.viewer.is_parent);
     const isArchived = Boolean(state.overview && state.overview.is_year_archived);
-    const readOnlyParentView = isParent || state.parentPreviewMode || isArchived;
+    const isReadOnly = isArchived;
 
     const rankKhsBtn = document.getElementById('grdKhsToggleRankingBtn');
-    if (rankKhsBtn && !isParent) {
+    if (rankKhsBtn) {
       rankKhsBtn.setAttribute('aria-pressed', state.showRanking ? 'true' : 'false');
-    }
-
-    if ((isParent || state.parentPreviewMode) && !khs.selected_period.is_published) {
-      host.innerHTML =
-        '<div class="grd-card" style="text-align:center;padding:36px 20px;">' +
-          '<span class="grd-chip grd-chip--amber" style="margin-bottom:10px;">Belum Dibagikan</span>' +
-          '<h3 style="margin:6px 0;color:#0f172a;">Rapor ' + esc(khs.selected_period.short_label) + ' Masih Dalam Proses Rekap Guru</h3>' +
-          '<p style="color:#64748b;font-size:13.5px;max-width:520px;margin:0 auto;">Pada tampilan Wali Murid, nilai hanya muncul setelah periode ini diaktifkan melalui tombol <strong>Bagikan ke Wali</strong>.</p>' +
-        '</div>';
-      return;
     }
 
     const st = khs.student;
@@ -3754,9 +3623,7 @@
       else if (c && c.is_tuntas === false) belumCount++;
     });
 
-    const pubPillHtml = khs.selected_period.is_published
-      ? '<span class="grd-chip grd-chip--emerald">Dibagikan \u2713</span>'
-      : '<span class="grd-chip grd-chip--amber">Belum Dibagikan</span>';
+    const pubPillHtml = '';
 
     const rankMetricHtml = (state.showRanking && row.rank)
       ? '<div class="grd-khs-metric">' +
@@ -3795,11 +3662,11 @@
       '</div>';
     }).join('');
 
-    const noteCardHtml = readOnlyParentView
+    const noteCardHtml = isReadOnly
       ? '<div class="grd-khs-note-readonly">' +
           esc(row.homeroom_note || 'Terus tingkatkan semangat belajar, ibadah, dan kedisiplinan di madrasah.') +
         '</div>'
-      : '<p class="grd-khs-note-subtext">Catatan pembinaan atau apresiasi untuk siswa dan orang tua.</p>' +
+      : '<p class="grd-khs-note-subtext">Catatan pembinaan atau apresiasi dari Wali Kelas untuk dicetak pada rapor.</p>' +
         '<textarea id="grdHomeroomNoteInput" class="grd-khs-note-textarea" rows="4" placeholder="Tulis catatan wali kelas...">' + esc(row.homeroom_note || '') + '</textarea>' +
         '<div class="grd-khs-note-actions">' +
           '<button type="button" class="grd-btn grd-btn--primary grd-btn--compact" id="grdSaveHomeroomNoteBtn">Simpan Catatan</button>' +
@@ -3898,7 +3765,7 @@
             noteCardHtml +
           '</div>' +
         '</div>' +
-        buildKhsAchievementsCardHtml(khs.achievements || [], !readOnlyParentView, st.student_id) +
+        buildKhsAchievementsCardHtml(khs.achievements || [], !isReadOnly, st.student_id) +
       '</div>';
 
     renderKhsTableRows();
@@ -4459,30 +4326,6 @@
         return;
       }
 
-      const pubBtn = e.target.closest('#grdTogglePublishBtn');
-      if (pubBtn && state.overview && state.overview.selected_period) {
-        const currentlyPub = Boolean(state.overview.selected_period.is_published);
-        const nextPub = !currentlyPub;
-        const msg = nextPub
-          ? 'Bagikan nilai ' + state.overview.selected_period.short_label + ' agar dapat dilihat oleh Orang Tua / Wali Murid?'
-          : 'Sembunyikan kembali nilai ' + state.overview.selected_period.short_label + ' dari tampilan Orang Tua / Wali Murid?';
-        if (!confirm(msg)) return;
-        simataClient
-          .withSuccessHandler(function (res) {
-            alert((res && res.message) || 'Status publikasi diperbarui.');
-            loadGradesOverview({ stayOnScreen: true });
-          })
-          .withFailureHandler(function (err) {
-            alert('Gagal memperbarui status publikasi: ' + (err && err.message ? err.message : err));
-          })
-          .updateGradesPublication({
-            academic_year_id: state.academicYearId,
-            assessment_type: state.periodCode,
-            is_published: nextPub
-          });
-        return;
-      }
-
       const rankToggleBtn = e.target.closest('#grdToggleRankingBtn, #grdKhsToggleRankingBtn');
       if (rankToggleBtn) {
         state.showRanking = !state.showRanking;
@@ -4514,13 +4357,6 @@
         if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
           window.scrollTo(0, 0);
         }
-        return;
-      }
-
-      const parentPrevBtn = e.target.closest('#grdToggleParentPreviewBtn');
-      if (parentPrevBtn) {
-        state.parentPreviewMode = !state.parentPreviewMode;
-        loadKhsForSelectedStudent();
         return;
       }
 

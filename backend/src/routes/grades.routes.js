@@ -1,17 +1,17 @@
 const express = require('express');
 const gradesController = require('../controllers/grades.controller');
 const authMiddleware = require('../middleware/auth.middleware');
-const { requireAdmin, requireGuruOrAdmin, requireRole } = require('../middleware/role.middleware');
+const { requireAdmin, requireGuruOrAdmin } = require('../middleware/role.middleware');
 
 const router = express.Router();
 
 router.use(authMiddleware);
 
-// Read endpoints (Admin, Guru, and Orang Tua with strict server-side child & publication filtering)
-router.get('/overview', requireRole('ADMIN', 'GURU', 'ORANG_TUA'), (req, res, next) =>
+// Read endpoints (Admin & Guru only)
+router.get('/overview', requireGuruOrAdmin, (req, res, next) =>
   gradesController.getOverview(req, res, next)
 );
-router.get('/student/:studentId/khs', requireRole('ADMIN', 'GURU', 'ORANG_TUA'), (req, res, next) =>
+router.get('/student/:studentId/khs', requireGuruOrAdmin, (req, res, next) =>
   gradesController.getStudentKhs(req, res, next)
 );
 
@@ -20,15 +20,12 @@ router.get('/audit-logs', requireGuruOrAdmin, (req, res, next) =>
   gradesController.getGradeAuditLogs(req, res, next)
 );
 
-// Teacher & Admin grade entry, KKM per mapel, homeroom notes, and period publication
+// Teacher & Admin grade entry, KKM per mapel, and homeroom notes
 router.post('/batch', requireGuruOrAdmin, (req, res, next) =>
   gradesController.saveBatchGrades(req, res, next)
 );
 router.put('/kkm', requireGuruOrAdmin, (req, res, next) =>
   gradesController.updateSubjectKkm(req, res, next)
-);
-router.put('/publish', requireAdmin, (req, res, next) =>
-  gradesController.updatePeriodPublication(req, res, next)
 );
 router.put('/student-note', requireGuruOrAdmin, (req, res, next) =>
   gradesController.updateStudentNote(req, res, next)

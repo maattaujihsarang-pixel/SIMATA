@@ -60,21 +60,6 @@ class GradesController {
     }
   }
 
-  async updatePeriodPublication(req, res, next) {
-    try {
-      const data = await gradesService.updatePeriodPublication(req.body || {}, req.user);
-      res.status(200).json({
-        status: 'success',
-        message: data.is_published
-          ? 'Nilai periode ini berhasil diterbitkan untuk Orang Tua / Wali Murid.'
-          : 'Publikasi nilai ke Orang Tua ditarik kembali ke mode Draft Internal.',
-        data
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-
   async updateStudentNote(req, res, next) {
     try {
       const data = await gradesService.updateStudentNote(req.body || {}, req.user);

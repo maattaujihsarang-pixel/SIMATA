@@ -816,7 +816,7 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
-  <link rel="stylesheet" href="/css/grades.css?v=smt024">
+  <link rel="stylesheet" href="/css/grades.css?v=smt035">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt033">
   <link rel="stylesheet" href="/css/pkg.css?v=smt034">
@@ -830,10 +830,10 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt034"></script>
+  <script src="/js/simata-client.js?v=smt035"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
-  <script src="/js/grades-module.js?v=smt024"></script>
+  <script src="/js/grades-module.js?v=smt035"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
   <script src="/js/calendar-module.js?v=smt033"></script>
   <script src="/js/pkg-module.js?v=smt034"></script>
@@ -3231,7 +3231,7 @@ html, body {
                     </div>
                     <div class="grd-gw-title-group">
                       <h3 id="grdGwSimataTitle" class="grd-gw-title">Nilai Siswa (SIMATA)</h3>
-                      <span class="grd-gw-badge grd-gw-badge--emerald">Untuk Guru &amp; Wali Murid</span>
+                      <span class="grd-gw-badge grd-gw-badge--emerald">Untuk Guru &amp; Admin</span>
                     </div>
                   </div>
                   <p class="grd-gw-desc">Kelola nilai ASTS &amp; ASAS siswa, cetak rekap kelas, dan simpan arsip tiap tahun ajaran.</p>
@@ -3327,7 +3327,6 @@ html, body {
                   <div id="grdMobHubPopover" class="grd-mob-popover" style="display:none;">
                     <button type="button" id="grdMobOpenYearMgrItem" class="grd-mob-pop-item" style="display:none;">Tahun Ajaran &amp; Arsip</button>
                     <button type="button" id="grdMobOpenAuditItem" class="grd-mob-pop-item" style="display:none;">Riwayat Perubahan Nilai</button>
-                    <button type="button" id="grdMobTogglePublishItem" class="grd-mob-pop-item" style="display:none;">Bagikan ke Wali: Mati</button>
                     <button type="button" id="grdMobExportExcelItem" class="grd-mob-pop-item">Unduh Excel Leger</button>
                     <button type="button" id="grdMobOpenPrintCfgItem" class="grd-mob-pop-item" style="display:none;">Atur Kop Cetak</button>
                   </div>
@@ -3360,10 +3359,6 @@ html, body {
                 </div>
               </div>
               <div class="grd-ws-actions">
-                <button type="button" id="grdTogglePublishBtn" class="grd-pub-toggle" aria-pressed="false" title="Aktifkan agar nilai periode ini tampil di akun Orang Tua / Wali Murid">
-                  <span class="grd-pub-toggle-label">Bagikan ke Wali</span>
-                  <span class="grd-switch-track" aria-hidden="true"><span class="grd-switch-thumb"></span></span>
-                </button>
                 <button type="button" id="grdExportRdmCsvBtn" class="grd-btn grd-btn--secondary grd-btn--compact">
                   <span>Unduh Excel</span>
                 </button>
@@ -3736,7 +3731,6 @@ html, body {
                         <select id="grdMobRaporPeriodSelect" class="grd-mob-select" aria-label="Pilih Periode Rapor"></select>
                       </div>
                       <div class="grd-mob-rp-status-row">
-                        <span id="grdMobRpPubBadge" class="grd-mob-rp-pill is-emerald">Dibagikan ke Wali &check;</span>
                         <span id="grdMobRpNoteProgress" class="grd-mob-rp-pill is-slate">0/0 Catatan Wali</span>
                       </div>
                     </div>
@@ -3777,7 +3771,7 @@ html, body {
                       </div>
                     </div>
 
-                    <div id="grdMobRpUnpublishedBox" class="grd-mob-rp-empty-card" style="display:none;"></div>
+                    <div id="grdMobRpEmptyBox" class="grd-mob-rp-empty-card" style="display:none;"></div>
 
                     <div id="grdMobRpDetailBody">
                       <div class="grd-mob-rp-id-card">
@@ -3786,7 +3780,6 @@ html, body {
                           <div class="grd-mob-rp-id-text">
                             <div class="grd-mob-rp-id-name-row">
                               <div id="grdMobRpName" class="grd-mob-rp-id-name">-</div>
-                              <span id="grdMobRpDetPubPill" class="grd-mob-rp-pill is-emerald">Dibagikan &check;</span>
                             </div>
                             <div id="grdMobRpMeta" class="grd-mob-rp-id-meta">NIS -</div>
                           </div>
@@ -3872,7 +3865,6 @@ html, body {
                         <span class="grd-pub-toggle-label">Tampilkan Peringkat</span>
                         <span class="grd-switch-track" aria-hidden="true"><span class="grd-switch-thumb"></span></span>
                       </button>
-                      <button type="button" id="grdToggleParentPreviewBtn" class="grd-btn grd-btn--secondary grd-btn--compact">Lihat Tampilan Wali</button>
                       <button type="button" id="grdPrintKhsBtn" class="grd-btn grd-btn--primary grd-btn--compact">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                         <span>Cetak Rapor (A4)</span>
@@ -4197,7 +4189,7 @@ html, body {
 
               <div class="grd-mob-note-group">
                 <label for="grdSheetNoteInput" class="grd-mob-note-label">Catatan Mapel (Opsional)</label>
-                <input type="text" id="grdSheetNoteInput" class="grd-mob-note-input" placeholder="Catatan untuk siswa / wali..." autocomplete="off">
+                <input type="text" id="grdSheetNoteInput" class="grd-mob-note-input" placeholder="Catatan nilai / remedial (opsional)..." autocomplete="off">
               </div>
 
               <div class="grd-mob-sheet-nav-row">
@@ -35340,6 +35332,12 @@ function onDashboardLoaded(data) {
 
         const sheetKts = document.getElementById('sheetMenuKts');
         if (sheetKts) sheetKts.style.display = (isAdmin || isGuru) ? '' : 'none';
+
+        const menuGradesNav = document.getElementById('menu-grades');
+        if (menuGradesNav) menuGradesNav.style.display = (isAdmin || isGuru) ? '' : 'none';
+
+        const sheetGradesBtn = document.getElementById('sheetMenuGrades');
+        if (sheetGradesBtn) sheetGradesBtn.style.display = (isAdmin || isGuru) ? '' : 'none';
 
         const ktsEditLayBtn = document.getElementById('ktsEditLayoutBtn');
         if (ktsEditLayBtn) ktsEditLayBtn.style.display = isAdmin ? '' : 'none';

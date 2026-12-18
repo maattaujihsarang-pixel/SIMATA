@@ -126,7 +126,7 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   assert.ok(html.includes('id="sheetMenuPkg"'), 'Missing mobile sheetMenuPkg');
   assert.ok(html.includes('menuPkgSidebar.style.display = isAdmin ? \'\' : \'none\''), 'menu-pkg must be Admin-only');
   assert.ok(html.includes('/css/pkg.css?v=smt034') && html.includes('/js/pkg-module.js?v=smt034'), 'Missing v=smt034 PKG asset links');
-  assert.ok(html.includes('/css/style.css?v=smt034') && html.includes('/js/simata-client.js?v=smt034'), 'Missing v=smt034 core asset links');
+  assert.ok(html.includes('/css/style.css?v=smt034') && html.includes('/js/simata-client.js?v=smt035'), 'Missing v=smt034/v=smt035 core asset links');
   assert.ok(styleCss.includes('#pkgPrintAllBtn') && pkgCss.includes('#pkgPrintAllBtn'), 'Mobile <= 768px must hide PKG print buttons');
   assert.ok(!/\bKsg\b/.test(pkgJs) && !/\bKsg\b/.test(pkgCss) && !/\bKsg\b/.test(html), 'Forbidden Ksg abbreviation detected');
   assert.ok(!pkgJs.includes('window.alert(') && !pkgJs.includes('window.confirm('), 'pkg-module must not use browser alert/confirm');

@@ -179,28 +179,22 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     assert.ok(guruBatchId, 'Response must include batch_id');
     console.log('4. PASS: Guru edit with mandatory reason succeeded & created immutable audit log.');
 
-    // 6. Publish period, then Admin edits same student's score (84 -> 90) -> post-publish flag TRUE
-    await reqJson(server, 'PUT', '/api/v1/grades/publish', {
-      academic_year_id: testYear,
-      assessment_type: testPeriod,
-      is_published: true
-    }, adminAuth);
-
-    const editByAdminPostPub = await reqJson(server, 'POST', '/api/v1/grades/batch', {
+    // 6. Admin edits same student's score (84 -> 90) -> logged in audit & is_post_publish=false (publication removed)
+    const editByAdmin = await reqJson(server, 'POST', '/api/v1/grades/batch', {
       academic_year_id: testYear,
       class_id: testClass,
       assessment_type: testPeriod,
       subject_code: targetSubj,
       kkm: 75,
       change_category: 'SALAH_KETIK',
-      change_reason: 'Koreksi salah ketik pasca publikasi atas permintaan wali kelas',
+      change_reason: 'Koreksi salah ketik atas permintaan wali kelas',
       source: 'MANUAL',
       entries: [{ student_id: testStudent, score: 90 }]
     }, adminAuth);
-    assert.strictEqual(editByAdminPostPub.status, 200);
-    assert.strictEqual(editByAdminPostPub.body.data.is_post_publish, true);
-    const adminBatchId = editByAdminPostPub.body.data.batch_id;
-    console.log('5. PASS: Post-publish Admin edit logged with is_post_publish=true.');
+    assert.strictEqual(editByAdmin.status, 200);
+    assert.strictEqual(editByAdmin.body.data.is_post_publish, false);
+    const adminBatchId = editByAdmin.body.data.batch_id;
+    console.log('5. PASS: Admin grade edit logged cleanly in immutable audit trail.');
 
     // 7. Verify Read-Only Audit API & RBAC (Admin=200, Guru=200, Parent=403, DELETE=404)
     const adminLogs = await reqJson(server, 'GET', `/api/v1/grades/audit-logs?academic_year_id=${encodeURIComponent(testYear)}&assessment_type=${testPeriod}&student_id=${testStudent}`, null, adminAuth);
@@ -208,7 +202,7 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     assert.strictEqual(adminLogs.body.data.logs.length, 2, 'Admin must see both audit rows');
     assert.strictEqual(adminLogs.body.data.logs[0].old_score, 84);
     assert.strictEqual(adminLogs.body.data.logs[0].new_score, 90);
-    assert.strictEqual(adminLogs.body.data.logs[0].is_post_publish, true);
+    assert.strictEqual(adminLogs.body.data.logs[0].is_post_publish, false);
 
     const guruLogs = await reqJson(server, 'GET', `/api/v1/grades/audit-logs?academic_year_id=${encodeURIComponent(testYear)}&assessment_type=${testPeriod}&student_id=${testStudent}`, null, guruAuth);
     assert.strictEqual(guruLogs.status, 200);
@@ -216,6 +210,9 @@ function reqJson(server, method, urlPath, body, headers = {}) {
 
     const parentLogs = await reqJson(server, 'GET', '/api/v1/grades/audit-logs', null, parentAuth);
     assert.strictEqual(parentLogs.status, 403, 'ORANG_TUA must be forbidden from accessing audit logs');
+
+    const parentOverview = await reqJson(server, 'GET', '/api/v1/grades/overview', null, parentAuth);
+    assert.strictEqual(parentOverview.status, 403, 'ORANG_TUA must be forbidden from Menu Nilai overview');
 
     const delAttempt = await reqJson(server, 'DELETE', `/api/v1/grades/audit-logs/${adminLogs.body.data.logs[0].audit_id}`, null, adminAuth);
     assert.strictEqual(delAttempt.status, 404, 'No DELETE endpoint must exist for grade_audit_logs');
@@ -226,19 +223,17 @@ function reqJson(server, method, urlPath, body, headers = {}) {
     assert.strictEqual(adminNotif.status, 200);
     const adminFeed = adminNotif.body.data.feed || [];
     const guruEditNotifForAdmin = adminFeed.find((n) => n.id === `grade-audit-${guruBatchId}`);
-    const postPubNotifForAdmin = adminFeed.find((n) => n.id === `grade-audit-${adminBatchId}`);
     assert.ok(guruEditNotifForAdmin, 'Admin must receive notification when Guru edits existing grade');
     assert.strictEqual(guruEditNotifForAdmin.action_menu, 'menu-grades');
     assert.strictEqual(guruEditNotifForAdmin.action_payload.tab, 'audit');
-    assert.ok(postPubNotifForAdmin && postPubNotifForAdmin.priority === 'urgent', 'Post-publish edit must trigger urgent notification');
 
     const guruNotif = await reqJson(server, 'GET', '/api/v1/notifications', null, guruAuth);
     assert.strictEqual(guruNotif.status, 200);
     const guruFeed = guruNotif.body.data.feed || [];
     const adminEditNotifForGuru = guruFeed.find((n) => n.id === `grade-audit-${adminBatchId}`);
     assert.ok(adminEditNotifForGuru, 'Guru must receive notification when Admin edits their scheduled subject');
-    assert.strictEqual(adminEditNotifForGuru.priority, 'urgent');
-    console.log('7. PASS: Two-way notifications verified (Guru -> Admin & Admin -> Subject Guru, urgent on post-publish).');
+    assert.strictEqual(adminEditNotifForGuru.priority, 'warning');
+    console.log('7. PASS: Two-way notifications verified (Guru -> Admin & Admin -> Subject Guru).');
 
     console.log('=== ALL SMT-NILAI-009 TESTS PASSED ===\n');
     process.exitCode = 0;

@@ -1009,12 +1009,11 @@ class NotificationsService {
           for (const b of batches) {
             const actorRoleUpper = String(b.actor_role || '').toUpperCase();
             const isSelf = Boolean(user?.user_id && b.actor_user_id && String(user.user_id) === String(b.actor_user_id));
-            const isPostPub = Boolean(b.is_post_publish);
 
             let shouldShow = false;
             if (isAdmin) {
-              // Admin notified whenever a Guru edits existing grades, OR on any post-publish edit
-              shouldShow = (actorRoleUpper === 'GURU') || isPostPub;
+              // Admin notified whenever a Guru edits existing grades
+              shouldShow = (actorRoleUpper === 'GURU');
             } else if (viewerTeacherId && !isSelf && actorRoleUpper === 'ADMIN') {
               // Teacher notified when Admin edits existing grades on their scheduled subject
               const pairKey = `${b.class_id}|${b.subject_code}`;
@@ -1032,18 +1031,16 @@ class NotificationsService {
               ? `${b.sample_student || 'Siswa'} (${oldTxt} \u2192 ${newTxt}) & ${b.changed_count - 1} lainnya`
               : `${b.sample_student || 'Siswa'} (${oldTxt} \u2192 ${newTxt})`;
             const actorLabel = `${b.actor_name || 'Pengguna'} (${actorRoleUpper === 'ADMIN' ? 'Admin' : 'Guru'})`;
-            const title = isPostPub
-              ? `Perubahan Nilai Pasca-Publikasi: ${b.subject_name} (${b.class_name || b.class_id})`
-              : (actorRoleUpper === 'ADMIN'
-                  ? `Admin Mengubah Nilai ${b.subject_name} (${b.class_name || b.class_id})`
-                  : `Perubahan Nilai: ${b.subject_name} (${b.class_name || b.class_id})`);
+            const title = actorRoleUpper === 'ADMIN'
+              ? `Admin Mengubah Nilai ${b.subject_name} (${b.class_name || b.class_id})`
+              : `Perubahan Nilai: ${b.subject_name} (${b.class_name || b.class_id})`;
             const reasonClean = String(b.change_reason || '').trim();
             const msg = `${actorLabel} mengubah ${b.changed_count} nilai: ${sampleDesc}. Alasan: ${reasonClean}`;
 
             feed.push({
               id: `grade-audit-${b.batch_id}`,
               category: 'peringatan',
-              priority: isPostPub ? 'urgent' : 'warning',
+              priority: 'warning',
               title,
               message: msg,
               timestamp: `${fmtWibStamp(b.latest_at)} \u2022 Audit Nilai`,
@@ -1060,7 +1057,6 @@ class NotificationsService {
               snoozable: true,
               meta: {
                 batch_id: b.batch_id,
-                is_post_publish: isPostPub,
                 changed_count: Number(b.changed_count || 1),
                 actor_role: actorRoleUpper
               }
