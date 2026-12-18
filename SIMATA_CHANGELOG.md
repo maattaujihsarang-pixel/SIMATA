@@ -67,6 +67,15 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESENSI-006` — Kembalikan Default Filter Tahun Ajaran ke `(Semua Tahun)` saat Membuka Presensi
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt032` (`calendar.css`, `simata-client.js`, `calendar-module.js`)
+- **Ringkasan**:
+  - Menghapus pengisian otomatis filter Tahun Ajaran ke `2026/2027 (Aktif)` di `renderAttendanceAcademicYearDropdowns()` / `loadAttendanceArchiveYearsMetadata()` pada `public/dashboard.html`, sehingga saat membuka **Presensi Siswa** atau **Presensi Guru** tidak ada filter aktif (`FILTER AKTIF`) sebelum dipilih sendiri oleh pengguna.
+- **File Terkait**: `public/dashboard.html`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-PRESENSI-005` — Tahap 2 Penyederhanaan Presensi Jangka Panjang: Ringkasan Bulanan Otomatis & Arsip Tahun Ajaran (Zero Data Loss)
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt031` (`calendar.css`, `simata-client.js`, `calendar-module.js`)

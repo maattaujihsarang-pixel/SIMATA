@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt031">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt032">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt031"></script>
+  <script src="/js/simata-client.js?v=smt032"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt031"></script>
+  <script src="/js/calendar-module.js?v=smt032"></script>
 </head>
 
 
@@ -20836,8 +20836,6 @@ function renderAttendanceAcademicYearDropdowns(preferActiveDefault) {
         sel.innerHTML = optionsHtml;
         if (prevVal && yearMap[prevVal]) {
             sel.value = prevVal;
-        } else if (preferActiveDefault && activeYearId) {
-            sel.value = activeYearId;
         }
     });
     syncAttendanceArchiveBanner('student');
@@ -20848,9 +20846,7 @@ function loadAttendanceArchiveYearsMetadata() {
     if (!window.simataClient || typeof simataClient.getAttendanceArchiveYears !== 'function') return;
     simataClient.withSuccessHandler(function(res) {
         window._attendanceAcademicYearsMeta = (res && Array.isArray(res.data)) ? res.data : [];
-        const wasInitialized = Boolean(window._attendanceYearsDefaultApplied);
-        window._attendanceYearsDefaultApplied = true;
-        renderAttendanceAcademicYearDropdowns(!wasInitialized);
+        renderAttendanceAcademicYearDropdowns(false);
     }).withFailureHandler(function(){}).getAttendanceArchiveYears();
 }
 
