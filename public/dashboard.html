@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt032">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt033">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt032"></script>
+  <script src="/js/simata-client.js?v=smt033"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt032"></script>
+  <script src="/js/calendar-module.js?v=smt033"></script>
 </head>
 
 
@@ -4822,33 +4822,33 @@ html, body {
               <form id="calEventFormElement" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
                 <div class="student-modal-body">
                   <div class="student-form-section">
-                    <div class="student-section-title"><span>Informasi Utama Agenda</span></div>
+                    <div class="student-section-title"><span>Info Agenda</span></div>
                     <div class="student-form-grid">
                       <div class="student-form-group student-col-span-2">
                         <label for="calFormTitleInput" class="student-form-label">Judul Agenda <span class="field-required">*</span></label>
-                        <input id="calFormTitleInput" type="text" class="input-box" maxlength="160" placeholder="Contoh: Rapat Dewan Guru / Libur Nasional / ASAS Ganjil" required />
+                        <input id="calFormTitleInput" type="text" class="input-box" maxlength="160" placeholder="Mis. Ngaji Kitab, Rapat Guru, Libur Nasional" required />
                       </div>
                       <div class="student-form-group">
                         <label for="calFormCategorySelect" class="student-form-label">Kategori <span class="field-required">*</span></label>
                         <select id="calFormCategorySelect" class="input-box" required>
                           <option value="KEGIATAN">Kegiatan Madrasah</option>
-                          <option value="LIBUR">Libur / Non-KBM</option>
-                          <option value="UJIAN">Ujian ASTS / ASAS</option>
+                          <option value="LIBUR">Hari Libur</option>
+                          <option value="UJIAN">Ujian (ASTS / ASAS)</option>
                           <option value="RAPAT">Rapat Guru</option>
-                          <option value="PONDOK">Pondok / Non-KBM</option>
-                          <option value="LAINNYA">Lainnya (Isi Sendiri)</option>
+                          <option value="PONDOK">Kegiatan Pondok</option>
+                          <option value="LAINNYA">Lainnya (Tulis Sendiri)</option>
                         </select>
                       </div>
                       <div class="student-form-group">
-                        <label for="calFormAudienceSelect" class="student-form-label">Target Audiens</label>
+                        <label for="calFormAudienceSelect" class="student-form-label">Ditampilkan Untuk</label>
                         <select id="calFormAudienceSelect" class="input-box">
-                          <option value="ALL">Semua (Admin, Guru, Wali Murid)</option>
-                          <option value="STAFF_ONLY">Internal Staf (Admin &amp; Guru saja)</option>
+                          <option value="ALL">Semua (Admin, Guru, Wali)</option>
+                          <option value="STAFF_ONLY">Khusus Admin &amp; Guru</option>
                         </select>
                       </div>
                       <div id="calFormCustomCategoryGroup" class="student-form-group student-col-span-2" style="display:none;">
-                        <label for="calFormCustomCategoryInput" class="student-form-label">Nama Kategori Kustom <span class="field-required">*</span></label>
-                        <input id="calFormCustomCategoryInput" type="text" class="input-box" maxlength="60" placeholder="Contoh: Wisuda, Ekstrakurikuler, Bakti Sosial, Studi Tour..." />
+                        <label for="calFormCustomCategoryInput" class="student-form-label">Nama Kategori <span class="field-required">*</span></label>
+                        <input id="calFormCustomCategoryInput" type="text" class="input-box" maxlength="60" placeholder="Mis. Wisuda, Lomba, Bakti Sosial, Studi Tour" />
                       </div>
                       <div class="student-form-group">
                         <label for="calFormStartDateInput" class="student-form-label">Tanggal Mulai <span class="field-required">*</span></label>
@@ -4859,27 +4859,69 @@ html, body {
                         <input id="calFormEndDateInput" type="date" class="input-box" />
                       </div>
                       <div class="student-form-group">
-                        <label for="calFormStartTimeInput" class="student-form-label">Jam Mulai (Opsional)</label>
+                        <label for="calFormStartTimeInput" class="student-form-label">Jam Mulai</label>
                         <input id="calFormStartTimeInput" type="time" class="input-box" />
                       </div>
                       <div class="student-form-group">
-                        <label for="calFormEndTimeInput" class="student-form-label">Jam Selesai (Opsional)</label>
+                        <label for="calFormEndTimeInput" class="student-form-label">Jam Selesai</label>
                         <input id="calFormEndTimeInput" type="time" class="input-box" />
                       </div>
                     </div>
                   </div>
 
                   <div class="student-form-section">
-                    <div class="student-section-title"><span>Integrasi &amp; Lokasi</span></div>
+                    <div class="student-section-title"><span>Pengaturan Absensi</span></div>
                     <div class="student-form-grid">
                       <div class="student-form-group">
-                        <label for="calFormLocationInput" class="student-form-label">Lokasi / Cakupan</label>
-                        <input id="calFormLocationInput" type="text" class="input-box" maxlength="120" placeholder="Contoh: Ruang Guru / Seluruh Kelas" />
+                        <label for="calFormAttendanceModeSelect" class="student-form-label">Mode Absensi</label>
+                        <select id="calFormAttendanceModeSelect" class="input-box">
+                          <option value="KBM_NORMAL">KBM Normal (Per Jam)</option>
+                          <option value="DAILY_ONCE">Kegiatan 1× Sehari</option>
+                          <option value="HOLIDAY">Libur (Tanpa Absensi)</option>
+                        </select>
+                      </div>
+                      <div id="calFormAttendanceTargetGroup" class="student-form-group" style="display:none;">
+                        <label for="calFormAttendanceTargetSelect" class="student-form-label">Peserta Absensi</label>
+                        <select id="calFormAttendanceTargetSelect" class="input-box">
+                          <option value="ALL">Guru &amp; Siswa</option>
+                          <option value="TEACHERS_ONLY">Khusus Guru</option>
+                          <option value="STUDENTS_ONLY">Khusus Siswa</option>
+                        </select>
+                      </div>
+                      <div class="student-form-group student-col-span-2">
+                        <div class="cal-opt-check-stack">
+                          <label class="cal-opt-check-card">
+                            <input type="checkbox" id="calFormIncludeFridaysCheck" />
+                            <span class="cal-opt-check-text">
+                              <span class="cal-opt-check-title">Sertakan Hari Jumat</span>
+                              <span class="cal-opt-check-sub">Biarkan kosong agar otomatis melewati libur rutin Jumat.</span>
+                            </span>
+                          </label>
+                          <div id="calFormDailyAutoAlpaGroup" style="display:none;">
+                            <label class="cal-opt-check-card is-purple">
+                              <input type="checkbox" id="calFormDailyAutoAlpaCheck" />
+                              <span class="cal-opt-check-text">
+                                <span class="cal-opt-check-title">Auto-Alpa Guru (1×)</span>
+                                <span class="cal-opt-check-sub">Guru yang belum absen otomatis ditandai Alpa di akhir hari.</span>
+                              </span>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="student-form-section">
+                    <div class="student-section-title"><span>Detail Tambahan</span></div>
+                    <div class="student-form-grid">
+                      <div class="student-form-group">
+                        <label for="calFormLocationInput" class="student-form-label">Lokasi</label>
+                        <input id="calFormLocationInput" type="text" class="input-box" maxlength="120" placeholder="Mis. Aula, Ruang Guru, Semua Kelas" />
                       </div>
                       <div class="student-form-group">
-                        <label for="calFormAssessmentSelect" class="student-form-label">Terkait Periode Nilai (Opsional)</label>
+                        <label for="calFormAssessmentSelect" class="student-form-label">Terkait Nilai</label>
                         <select id="calFormAssessmentSelect" class="input-box">
-                          <option value="">Tidak Terkait Periode Nilai</option>
+                          <option value="">Tidak Ada</option>
                           <option value="ASTS_GANJIL">ASTS Ganjil</option>
                           <option value="ASAS_GANJIL">ASAS Ganjil</option>
                           <option value="ASTS_GENAP">ASTS Genap</option>
@@ -4887,35 +4929,9 @@ html, body {
                           <option value="RAPOR">Pembagian Rapor</option>
                         </select>
                       </div>
-                      <div class="student-form-group">
-                        <label for="calFormAttendanceModeSelect" class="student-form-label">Mode Kehadiran &amp; Presensi</label>
-                        <select id="calFormAttendanceModeSelect" class="input-box">
-                          <option value="KBM_NORMAL">KBM Normal (Presensi Per Jam 1–10)</option>
-                          <option value="DAILY_ONCE">Masuk Non-KBM (Presensi Harian 1×)</option>
-                          <option value="HOLIDAY">Libur Penuh (Tidak Masuk Sekolah)</option>
-                        </select>
-                      </div>
-                      <div id="calFormAttendanceTargetGroup" class="student-form-group" style="display:none;">
-                        <label for="calFormAttendanceTargetSelect" class="student-form-label">Peserta Wajib Hadir (Mode 1×)</label>
-                        <select id="calFormAttendanceTargetSelect" class="input-box">
-                          <option value="ALL">Semua (Guru &amp; Siswa via QR Kelas)</option>
-                          <option value="TEACHERS_ONLY">Khusus Guru Saja (Mis. Rapat Guru)</option>
-                          <option value="STUDENTS_ONLY">Khusus Siswa Saja</option>
-                        </select>
-                      </div>
-                      <div class="student-form-group student-col-span-2" style="gap:8px;">
-                        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:600;color:#0f172a;cursor:pointer;">
-                          <input type="checkbox" id="calFormIncludeFridaysCheck" style="width:16px;height:16px;margin-top:2px;accent-color:#116944;flex-shrink:0;" />
-                          <span>Termasuk Hari Jumat (Kosongkan agar agenda rentang multi-hari otomatis melewati Libur Jumat rutin)</span>
-                        </label>
-                        <label id="calFormDailyAutoAlpaGroup" style="display:none;align-items:flex-start;gap:8px;font-size:12.5px;color:#5b21b6;font-weight:600;cursor:pointer;">
-                          <input type="checkbox" id="calFormDailyAutoAlpaCheck" style="width:16px;height:16px;margin-top:2px;accent-color:#7c3aed;flex-shrink:0;" />
-                          <span>Aktifkan Auto-Alpa Harian (1×) bila guru belum presensi hingga batas waktu (Auto-Alpa per jam tetap nonaktif)</span>
-                        </label>
-                      </div>
                       <div class="student-form-group student-col-span-2">
-                        <label for="calFormDescInput" class="student-form-label">Keterangan Tambahan</label>
-                        <textarea id="calFormDescInput" class="input-box" rows="2" placeholder="Catatan singkat agenda..."></textarea>
+                        <label for="calFormDescInput" class="student-form-label">Catatan</label>
+                        <textarea id="calFormDescInput" class="input-box" rows="2" placeholder="Keterangan singkat (opsional)..."></textarea>
                       </div>
                     </div>
                   </div>

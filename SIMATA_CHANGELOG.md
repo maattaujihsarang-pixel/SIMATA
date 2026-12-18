@@ -67,6 +67,16 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-009` — Perapian Tampilan & Penyederhanaan Bahasa Modal Tambah Agenda Kalender
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt033` (`calendar.css`, `simata-client.js`, `calendar-module.js`)
+- **Ringkasan**:
+  - Memisahkan formulir modal `#calEventFormModal` menjadi 3 bagian ringkas (**Info Agenda**, **Pengaturan Absensi**, **Detail Tambahan**) dengan label, opsi dropdown, dan placeholder yang singkat & mudah dipahami.
+  - Mengubah dua kotak centang (`Sertakan Hari Jumat` & `Auto-Alpa Guru (1×)`) menjadi kartu opsi `.cal-opt-check-card` berjarak rapi dengan wrapper `#calFormDailyAutoAlpaGroup` terpisah agar `display: flex` tidak terputus saat mode `Kegiatan 1× Sehari` diaktifkan.
+- **File Terkait**: `public/dashboard.html`, `public/css/calendar.css`, `backend/tests/test_smt_kalender_001.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-PRESENSI-006` — Kembalikan Default Filter Tahun Ajaran ke `(Semua Tahun)` saat Membuka Presensi
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt032` (`calendar.css`, `simata-client.js`, `calendar-module.js`)
