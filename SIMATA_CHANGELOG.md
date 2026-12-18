@@ -12,6 +12,7 @@ Dokumen ini menjadi catatan resmi seluruh perubahan kode dan deployment **SIMATA
   - `SMT-PRESTASI-xxx` : Menu Prestasi Siswa (Pencatatan, Sertifikat, Papan Peringkat, & Integrasi Rapor)
   - `SMT-JADWAL-xxx` : Jadwal Pelajaran & Responder
   - `SMT-FINANCE-xxx` : Modul Keuangan Madrasah (Dashboard Keuangan, Pengaturan, Kategori Biaya, Tagihan/Invoice, Pembayaran, & Mapping Wali)
+  - `SMT-PKG-xxx` : Menu PKG (Penilaian Kinerja Guru Madrasah Kepdirjen Pendis No. 1843/2021) Khusus Admin
   - `SMT-CORE-xxx` : Infrastruktur, Auth, Dashboard Umum, dan Keamanan
 - **Tag Cache Aset (`dashboard.html`)**: `?v=smt<NNN>` mengikuti nomor rilis aktif.
 - **Aturan Pencatatan**: Hanya perubahan yang benar-benar terverifikasi di Git & produksi yang dicatat di sini.
@@ -66,6 +67,23 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 ---
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
+
+### `SMT-PKG-001` — Menu Baru PKG (Penilaian Kinerja Guru Madrasah Juknis 1843/2021) Khusus Admin
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt034` (`style.css`, `pkg.css`, `simata-client.js`, `pkg-module.js`)
+- **Ringkasan**:
+  - **Katalog Resmi 10 Instrumen PKG (`backend/src/data/pkg-instruments.data.js`)**:
+    - Mengekstrak 100% verbatim seluruh 3 jalur Guru Utama (`GURU_MAPEL` 14 komp/66 ind, `GURU_BK` 17 komp/68 ind, `GURU_TIK` 12 komp/65 ind) dan 7 jalur Tugas Tambahan (`WAKA_AKADEMIK`, `WAKA_KESISWAAN`, `WAKA_SARPRAS`, `WAKA_HUMAS`, `WAKA_ASRAMA` masing-masing 5 komp/32 ind; `KEPALA_PERPUSTAKAAN` 4 komp/11 ind; `KEPALA_LABORATORIUM` 6 komp/33 ind) beserta tabel Golongan `III.a–IV.e` dan predikat Juknis Kepdirjen Pendis No. 1843 Tahun 2021.
+  - **Skema Database & API Admin-Only (`021_pkg_module.sql`, `pkg.service.js`, `pkg.controller.js`, `pkg.routes.js`)**:
+    - Menambahkan tabel `pkg_settings` dan `pkg_assessments` dengan unique constraint `(academic_year_id, teacher_id, assessment_kind)` serta endpoint `/api/v1/pkg/*` yang dilindungi `authMiddleware` + `requireAdmin` (akun non-admin mendapat `403`).
+    - Implementasi mesin hitung otomatis: nilai kompetensi `1–4`, konversi `0–100`, 5 predikat + persentase NPK, rumus AK tahunan (`((AKK - AKPKB - AKP) * min(1, JM/JWM) * NPK) / 4`), bobot gabungan `50% Utama + 50% Tugas Tambahan`, dukungan mode **Non-ASN / GTY**, serta penarikan referensi kehadiran dari `teacher_attendance`.
+  - **UI Desktop & Mobile Standar SIMATA (`dashboard.html`, `pkg.css`, `pkg-module.js`, `simata-client.js`, `style.css`)**:
+    - Menempatkan `#menu-pkg` (`PKG (Kinerja Guru)`) di grup sidebar **`LAPORAN & SISTEM`** antara Laporan dan Pengaturan (Opsi 1), plus `#sheetMenuPkg` di Mobile Bottom Sheet, keduanya hanya tampil untuk akun `ADMIN`.
+    - Portal Utama dengan 4 KPI cards, Portal Cepat 3 jalur guru + 7 tugas tambahan, tabel daftar penilaian per tahun ajaran, modal Identitas & SK Penilai (dengan sinkronisasi Pengaturan Cetak SIMATA), serta Workspace 5 Tahap (*Identitas, Instrumen Guru, Tugas Tambahan, Rekap & AK, Laporan & Cetak*) dengan panel kalkulator skor & AK real-time.
+    - Mendukung Export Excel (`.xlsx`) dan Cetak Paket 6 Dokumen Resmi (Sampul, Identitas, Instrumen, Rekap, AK, & Laporan Persetujuan dengan QR TTE Kepala Madrasah) pada Desktop, serta antarmuka supervisi kelas 1-tap `0/1/2` di Mobile (`≤ 768px`) dengan seluruh tombol cetak/ekspor tersembunyi.
+- **File Terkait**: `backend/migrations/021_pkg_module.sql`, `backend/src/data/pkg-instruments.data.js`, `backend/src/services/pkg.service.js`, `backend/src/controllers/pkg.controller.js`, `backend/src/routes/pkg.routes.js`, `backend/src/routes/index.js`, `public/js/simata-client.js`, `public/js/pkg-module.js`, `public/css/pkg.css`, `public/css/style.css`, `public/dashboard.html`, `backend/tests/test_smt_pkg_001.js`, `backend/tests/test_smt_kalender_001.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `SIMATA_CHANGELOG.md`.
+
+---
 
 ### `SMT-KALENDER-009` — Perapian Tampilan & Penyederhanaan Bahasa Modal Tambah Agenda Kalender
 - **Tanggal**: 2026-12-18

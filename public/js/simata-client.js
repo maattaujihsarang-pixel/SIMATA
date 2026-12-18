@@ -2374,6 +2374,84 @@
         body: JSON.stringify({})
       });
       return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    // 47. PKG — Penilaian Kinerja Guru (SMT-PKG-001)
+    getPkgCatalog: async function () {
+      const res = await apiFetch('/pkg/catalog');
+      return { success: true, data: res.data || {} };
+    },
+
+    getPkgOverview: async function (filters = {}) {
+      const f = filters && typeof filters === 'object' ? filters : {};
+      const qs = new URLSearchParams();
+      if (f.academic_year_id) qs.append('academic_year_id', f.academic_year_id);
+      if (f.primary_type) qs.append('primary_type', f.primary_type);
+      if (f.additional_role) qs.append('additional_role', f.additional_role);
+      if (f.assessment_kind) qs.append('assessment_kind', f.assessment_kind);
+      if (f.status) qs.append('status', f.status);
+      if (f.search) qs.append('search', f.search);
+      const queryStr = qs.toString();
+      const res = await apiFetch(`/pkg/overview${queryStr ? '?' + queryStr : ''}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    getPkgSettings: async function (academicYearId = '') {
+      const qs = academicYearId ? `?academic_year_id=${encodeURIComponent(academicYearId)}` : '';
+      const res = await apiFetch(`/pkg/settings${qs}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    savePkgSettings: async function (payload = {}) {
+      const res = await apiFetch('/pkg/settings', {
+        method: 'PUT',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    createPkgAssessment: async function (payload = {}) {
+      const res = await apiFetch('/pkg/assessments', {
+        method: 'POST',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    getPkgAssessmentDetail: async function (pkgId) {
+      const res = await apiFetch(`/pkg/assessments/${encodeURIComponent(pkgId)}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    updatePkgAssessment: async function (pkgId, payload = {}) {
+      const res = await apiFetch(`/pkg/assessments/${encodeURIComponent(pkgId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    finalizePkgAssessment: async function (pkgId) {
+      const res = await apiFetch(`/pkg/assessments/${encodeURIComponent(pkgId)}/finalize`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    reopenPkgAssessment: async function (pkgId) {
+      const res = await apiFetch(`/pkg/assessments/${encodeURIComponent(pkgId)}/reopen`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    deletePkgAssessment: async function (pkgId) {
+      const res = await apiFetch(`/pkg/assessments/${encodeURIComponent(pkgId)}`, {
+        method: 'DELETE'
+      });
+      return { success: true, message: res.message, data: res.data || {} };
     }
   };
 

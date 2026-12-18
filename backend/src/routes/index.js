@@ -20,6 +20,7 @@ const achievementsRoutes = require('./achievements.routes');
 const calendarRoutes = require('./calendar.routes');
 const printSettingsRoutes = require('./print-settings.routes');
 const attendanceArchiveRoutes = require('./attendance-archive.routes');
+const pkgRoutes = require('./pkg.routes');
 const masterService = require('../services/master.service');
 const authMiddleware = require('../middleware/auth.middleware');
 
@@ -74,6 +75,7 @@ router.use('/grades', gradesRoutes);
 router.use('/achievements', achievementsRoutes);
 router.use('/calendar', calendarRoutes);
 router.use('/print-settings', printSettingsRoutes);
+router.use('/pkg', pkgRoutes);
 
 module.exports = router;
 

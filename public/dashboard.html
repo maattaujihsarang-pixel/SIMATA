@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=smt018">
+  <link rel="stylesheet" href="/css/style.css?v=smt034">
   <link rel="stylesheet" href="/css/notifications.css?v=bug66_notif3">
   <link rel="stylesheet" href="/css/finance.css">
   <style>
@@ -819,6 +819,7 @@ html, body {
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt033">
+  <link rel="stylesheet" href="/css/pkg.css?v=smt034">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +830,13 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt033"></script>
+  <script src="/js/simata-client.js?v=smt034"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
   <script src="/js/calendar-module.js?v=smt033"></script>
+  <script src="/js/pkg-module.js?v=smt034"></script>
 </head>
 
 
@@ -1080,6 +1082,19 @@ html, body {
               </svg>
             </span>
             <span class="menu-text">Laporan</span>
+          </li>
+
+          <!-- PKG (Penilaian Kinerja Guru - Khusus Admin) -->
+          <li id="menu-pkg" style="display:none;">
+            <span class="menu-icon">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M8 9h8"/>
+                <path d="M8 13h4"/>
+                <path d="M14.5 14.5l1.5 1.5 3-3"/>
+              </svg>
+            </span>
+            <span class="menu-text">PKG (Kinerja Guru)</span>
           </li>
 
           <!-- PENGATURAN -->
@@ -5270,6 +5285,59 @@ html, body {
               </div>
             </div>
           </dialog>
+        </section>
+
+        <!-- PKG CONTENT (PENILAIAN KINERJA GURU - ADMIN ONLY - SMT-PKG-001) -->
+        <section id="pkgContent" class="content" style="display:none;">
+          <div id="pkgHubView" class="pkg-shell"></div>
+          <div id="pkgWorkspaceView" class="pkg-shell" style="display:none;"></div>
+
+          <!-- Modal Identitas Madrasah, Kamad & SK Penilai PKG -->
+          <div id="pkgSettingsModal" class="pkg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pkgSettingsModalTitle">
+            <div class="pkg-modal-card">
+              <div class="pkg-modal-head">
+                <h3 id="pkgSettingsModalTitle">Identitas Madrasah, Kamad &amp; SK Penilai PKG</h3>
+                <button type="button" id="pkgSettingsCloseBtn" class="pkg-modal-close" aria-label="Tutup">&times;</button>
+              </div>
+              <div id="pkgSettingsModalBody" class="pkg-modal-body"></div>
+              <div class="pkg-modal-foot">
+                <button type="button" id="pkgSettingsCancelBtn" class="pkg-btn pkg-btn--outline">Batal</button>
+                <button type="button" id="pkgSettingsSaveBtn" class="pkg-btn pkg-btn--primary">Simpan Pengaturan PKG</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Buat Penilaian PKG Baru -->
+          <div id="pkgCreateModal" class="pkg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pkgCreateModalTitle">
+            <div class="pkg-modal-card">
+              <div class="pkg-modal-head">
+                <h3 id="pkgCreateModalTitle">Buat Penilaian PKG Baru</h3>
+                <button type="button" id="pkgCreateCloseBtn" class="pkg-modal-close" aria-label="Tutup">&times;</button>
+              </div>
+              <div id="pkgCreateModalBody" class="pkg-modal-body"></div>
+              <div class="pkg-modal-foot">
+                <button type="button" id="pkgCreateCancelBtn" class="pkg-btn pkg-btn--outline">Batal</button>
+                <button type="button" id="pkgCreateSubmitBtn" class="pkg-btn pkg-btn--primary">Buat &amp; Mulai Nilai</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Konfirmasi Custom SIMATA PKG -->
+          <div id="pkgConfirmModal" class="pkg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pkgConfirmTitle">
+            <div class="pkg-modal-card is-sm">
+              <div class="pkg-modal-head">
+                <h3 id="pkgConfirmTitle">Konfirmasi</h3>
+                <button type="button" id="pkgConfirmCloseBtn" class="pkg-modal-close" aria-label="Tutup">&times;</button>
+              </div>
+              <div class="pkg-modal-body">
+                <p id="pkgConfirmMessage" style="margin:0;font-size:13.5px;color:#334155;line-height:1.55;"></p>
+              </div>
+              <div class="pkg-modal-foot">
+                <button type="button" id="pkgConfirmCancelBtn" class="pkg-btn pkg-btn--outline">Batal</button>
+                <button type="button" id="pkgConfirmOkBtn" class="pkg-btn pkg-btn--primary">Ya, Lanjutkan</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- SCHEDULES CONTENT (BUG 59 / BUG 60: JADWAL PELAJARAN DESKTOP + MOBILE) -->
@@ -10784,6 +10852,7 @@ function guardDashboard() {
             try { initGradesModule(); } catch (e) {}
             try { initAchievementsModule(); } catch (e) {}
             try { initCalendarModule(); } catch (e) {}
+            try { initPkgModule(); } catch (e) {}
             try { initReportsModule(); } catch (e) {}
             try { initAttendanceModule(); } catch (e) {}
             // Teacher Attendance module will be initialized after dashboard data loads (role-based)
@@ -15897,6 +15966,35 @@ function showCalendarView(opts) {
     updatePageContext('calendar', 'AKADEMIK', 'Kalender Akademik');
     if (typeof window.__simataOpenCalendarModule === 'function') {
         window.__simataOpenCalendarModule(opts || null);
+    }
+}
+
+function initPkgModule() {
+    const menuPkg = document.getElementById('menu-pkg');
+    if (menuPkg) {
+        menuPkg.addEventListener('click', function() {
+            showPkgView();
+        });
+    }
+}
+
+function showPkgView(opts) {
+    if (!isCurrentUserAdmin) {
+        if (typeof window.showToast === 'function') {
+            window.showToast('error', 'Akses Ditolak', 'Menu PKG khusus untuk akun Administrator.');
+        }
+        if (typeof showDashboard === 'function') showDashboard();
+        return;
+    }
+    hideAllViews();
+    const pkgContent = document.getElementById('pkgContent');
+    if (pkgContent) pkgContent.style.display = '';
+    document.querySelectorAll('.sidebar-menu li').forEach(function(li){ li.classList.remove('active'); });
+    const menu = document.getElementById('menu-pkg');
+    if (menu) menu.classList.add('active');
+    updatePageContext('pkg', 'LAPORAN & SISTEM', 'Penilaian Kinerja Guru (PKG)');
+    if (typeof window.__simataOpenPkgModule === 'function') {
+        window.__simataOpenPkgModule(opts || null);
     }
 }
 
@@ -34864,9 +34962,10 @@ function hideAllViews() {
     if (typeof window.stopKtsQuickCameraStream === 'function') window.stopKtsQuickCameraStream();
     if (typeof window.__simataSyncAchievementsLeave === 'function') window.__simataSyncAchievementsLeave();
     if (typeof window.__simataSyncCalendarLeave === 'function') window.__simataSyncCalendarLeave();
+    if (typeof window.__simataSyncPkgLeave === 'function') window.__simataSyncPkgLeave();
     const views = [
         'dashboardContent', 'studentsContent', 'ktsContent', 'teachersContent',
-        'classesContent', 'schedulesContent', 'gradesContent', 'achievementsContent', 'calendarContent', 'attendanceContent',
+        'classesContent', 'schedulesContent', 'gradesContent', 'achievementsContent', 'calendarContent', 'pkgContent', 'attendanceContent',
         'teacherAttendanceContent', 'journalContent', 'reportsContent', 'responderContent',
         'settingsContent', 'financeInvoicesContent', 'financePaymentsContent'
     ];
@@ -35104,6 +35203,16 @@ function onDashboardLoaded(data) {
         pNote.textContent = isAdmin
             ? 'Akun ini memiliki hak akses Administrator penuh untuk mengelola pengguna, master data (Guru, Siswa, Kelas), presensi sekolah, dan bertindak sebagai Responder presensi.'
             : 'Akun ini memiliki hak akses Guru untuk menjalankan tugas Responder presensi, pengisian jurnal mengajar, dan mengakses informasi akun personal.';
+    }
+
+    // Menu: PKG (Admin-only)
+    const menuPkgSidebar = document.getElementById('menu-pkg');
+    if (menuPkgSidebar) {
+        menuPkgSidebar.style.display = isAdmin ? '' : 'none';
+    }
+    const sheetPkgBtn = document.getElementById('sheetMenuPkg');
+    if (sheetPkgBtn) {
+        sheetPkgBtn.style.display = isAdmin ? '' : 'none';
     }
 
     // Menu: Pengaturan (Single sidebar item untuk ADMIN dan GURU)
@@ -39985,6 +40094,15 @@ window.addEventListener('beforeunload', function() {
           </div>
           <span class="more-item-name">Laporan</span>
         </button>
+
+        <button type="button" class="more-grid-item" id="sheetMenuPkg" style="display:none;">
+          <div class="more-item-icon icon-reports" style="background:#ecfdf5;color:#15803d;">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h4"/><path d="M14.5 14.5l1.5 1.5 3-3"/>
+            </svg>
+          </div>
+          <span class="more-item-name">PKG Guru</span>
+        </button>
       </div>
 
       <!-- Section: Pengaturan & Sesi -->
@@ -40188,6 +40306,9 @@ window.addEventListener('beforeunload', function() {
 
   const smReports = document.getElementById('sheetMenuReports');
   if (smReports) smReports.addEventListener('click', function() { showReportsView(); });
+
+  const smPkg = document.getElementById('sheetMenuPkg');
+  if (smPkg) smPkg.addEventListener('click', function() { showPkgView(); });
 
   const smSettings = document.getElementById('sheetMenuSettings');
   if (smSettings) smSettings.addEventListener('click', function() { showSettingsView(); });
