@@ -84,11 +84,11 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   }
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
-  assert.ok(html.includes('/css/calendar.css?v=smt029'), 'Missing calendar.css?v=smt029');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt029'), 'Missing calendar-module.js?v=smt029');
+  assert.ok(html.includes('/css/calendar.css?v=smt030'), 'Missing calendar.css?v=smt030');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt030'), 'Missing calendar-module.js?v=smt030');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');
   assert.ok(html.includes('id="calFormAttendanceModeSelect"') && html.includes('id="batchDailyModeBanner"'), 'Missing SMT-KALENDER-005 3-mode & Responder daily anchors');
-  assert.ok(html.includes('/js/simata-client.js?v=smt029'), 'Missing simata-client.js?v=smt029');
+  assert.ok(html.includes('/js/simata-client.js?v=smt030'), 'Missing simata-client.js?v=smt030');
 
   // Revision assertions (SMT-KALENDER-008): existing attendance confirmation modal & QR Kelas correction mode
   assert.ok(html.includes('id="calExistingAttConfirmModal"') && html.includes('Perbarui Presensi Kelas'), 'Missing SMT-KALENDER-008 existing attendance modal or correction CTA');

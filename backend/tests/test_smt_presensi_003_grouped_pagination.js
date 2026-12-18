@@ -41,9 +41,9 @@ async function runTests() {
   assert.ok(stat.size > 2000000, `dashboard.html size too small: ${stat.size}`);
 
   const html = fs.readFileSync(DASHBOARD_PATH, 'utf8');
-  assert.ok(html.includes('/css/calendar.css?v=smt029'), 'Missing calendar.css?v=smt029');
-  assert.ok(html.includes('/js/simata-client.js?v=smt029'), 'Missing simata-client.js?v=smt029');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt029'), 'Missing calendar-module.js?v=smt029');
+  assert.ok(html.includes('/css/calendar.css?v=smt030'), 'Missing calendar.css?v=smt030');
+  assert.ok(html.includes('/js/simata-client.js?v=smt030'), 'Missing simata-client.js?v=smt030');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt030'), 'Missing calendar-module.js?v=smt030');
 
   // Scope bar anchors
   assert.ok(html.includes('id="studentAttScopeBar"'), 'Missing #studentAttScopeBar');
@@ -55,12 +55,16 @@ async function runTests() {
   assert.ok(html.includes('setTeacherAttendanceViewMode(\'grouped\')'), 'Missing teacher grouped mode toggle');
   assert.ok(html.includes('setTeacherAttendanceViewMode(\'detail\')'), 'Missing teacher detail mode toggle');
 
-  // Shared helpers & mobile breakdown
+  // Shared helpers & mobile breakdown + SMT-PRESENSI-004 assertions
   assert.ok(html.includes('function resolveAttendancePresetRange('), 'Missing resolveAttendancePresetRange');
   assert.ok(html.includes('function toggleGroupedAttendanceDetail('), 'Missing toggleGroupedAttendanceDetail');
   assert.ok(html.includes('function flattenAttendanceMasterRecords('), 'Missing flattenAttendanceMasterRecords');
+  assert.ok(html.includes('function buildGroupedPeriodTimeline('), 'Missing buildGroupedPeriodTimeline');
   assert.ok(html.includes('function renderGroupedSubRowsHtml('), 'Missing renderGroupedSubRowsHtml');
   assert.ok(html.includes('function renderMobileGroupedPeriodListHtml('), 'Missing renderMobileGroupedPeriodListHtml');
+  assert.ok(html.includes('att-daily-mode-badge') && !html.includes('att-period-badge-daily'), 'Must use official .att-daily-mode-badge for Kegiatan 1x');
+  assert.ok(html.includes('Harian (KBM)') && !html.includes('\\u2713 Hadir'), 'Must use simplified Hadir status and Harian (KBM) label');
+  assert.ok(html.includes('is-nonkbm-info'), 'Missing is-nonkbm-info timeline support');
   assert.ok(html.includes('Ringkas Harian') && html.includes('Detail Per Jam'), 'Missing view mode labels');
   assert.ok(!/\bKsg\b/.test(html), 'Found forbidden abbreviation Ksg in dashboard.html');
 
@@ -85,6 +89,8 @@ async function runTests() {
   assert.ok(css.includes('.att-summary-pill'), 'Missing .att-summary-pill in calendar.css');
   assert.ok(css.includes('.att-group-detail-row.is-expanded'), 'Missing .att-group-detail-row.is-expanded in calendar.css');
   assert.ok(css.includes('.att-mobile-period-list'), 'Missing .att-mobile-period-list in calendar.css');
+  assert.ok(css.includes('.att-group-subrow.is-nonkbm-info') && css.includes('.att-nonkbm-badge.is-pb'), 'Missing Non-KBM synthetic CSS classes in calendar.css');
+  assert.ok(css.includes('td.att-mobile-col-name'), 'Missing mobile purple highlight for att-row-daily-mode in calendar.css');
   assert.ok(css.includes('att-group-detail-row') && css.includes('display: none !important;'), 'Mobile media query must hide desktop .att-group-detail-row');
   console.log('[PASS] calendar.css desktop & mobile rules passed');
 

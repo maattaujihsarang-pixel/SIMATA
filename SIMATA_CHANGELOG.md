@@ -67,6 +67,21 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESENSI-004` — Revisi Highlight `Kegiatan (1×)`, Ringkasan Kolom Jam/Status, & Rincian Slot PB/Upacara Non-KBM
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt030` (`calendar.css`, `simata-client.js`, `calendar-module.js`)
+- **Ringkasan**:
+  - **Perbaikan Highlight Ungu `Kegiatan (1×)` (`dashboard.html`, `calendar.css`)**:
+    - Menggunakan kelas resmi `.att-daily-mode-badge` pada baris ringkas harian dan di dalam rincian jam untuk `period = 0`, serta menambahkan `.att-row-daily-mode td.att-mobile-col-name` di viewport mobile (`≤ 768px`) agar garis aksen ungu tetap tampil saat kolom pertama tersembunyi.
+  - **Penyederhanaan Kolom `Jam ke-` & `Status` pada Mode `Ringkas Harian`**:
+    - Kolom `Jam ke-` untuk baris KBM multi-jam kini menampilkan label ringkas **`Harian (KBM)`** (menggantikan rincian `9 Jam (2–10)`).
+    - Kolom `Status` ketika seluruh jam bernilai seragam kini memakai badge standar SIMATA (**`Hadir`**, **`Sakit`**, **`Izin`**, **`Alpa`** tanpa awalan `✓` dan tanpa imbuhan `(9 Jam)`); baris 1 periode langsung menampilkan tombol **Edit** & **Detail**, sedangkan baris multi-jam menampilkan tombol **`Rincian ▾`**.
+  - **Rincian Otomatis Slot Non-KBM (PB / Upacara Bendera) di Jam ke-1 & Jam ke-2 (`buildGroupedPeriodTimeline`)**:
+    - Pada menu Presensi Siswa mode `Ringkas Harian`, panel **`Rincian`** (Desktop `.att-group-sublist` dan Mobile `.att-mobile-period-list`) otomatis memadukan jadwal **Pembelajaran Bahasa (PB)** dan **Upacara Bendera** Non-KBM dari `simataNonKbmHelper.getNonKbmInfo` secara berurutan mulai Jam ke-1 (`Otomatis Terpenuhi • Non-KBM`).
+- **File Terkait**: `public/dashboard.html`, `public/css/calendar.css`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-PRESENSI-003` — Penyederhanaan Daftar Presensi Tahap 1 (Ringkas Harian, Preset Rentang Tanggal, Server Pagination, & Mobile Breakdown)
 - **Tanggal**: 2026-12-17
 - **Tag Cache Aset**: `?v=smt029` (`calendar.css`, `simata-client.js`, `calendar-module.js`)

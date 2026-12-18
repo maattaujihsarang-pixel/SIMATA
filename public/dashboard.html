@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt029">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt030">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt029"></script>
+  <script src="/js/simata-client.js?v=smt030"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt029"></script>
+  <script src="/js/calendar-module.js?v=smt030"></script>
 </head>
 
 
@@ -13858,6 +13858,15 @@ function loadTeachers(filter) {
     const visibleCols = masterTeacherColumnDefs.filter(function(c) { return masterTeacherTableState.visibleColumns[c.key]; });
     renderTableLoading(tbody, visibleCols.length || 8, 'Memuat data guru...');
 
+    if (window.simataNonKbmHelper && typeof window.simataNonKbmHelper.ensureOverview === 'function' && !window._nonKbmOverviewPrimedForAtt) {
+        window._nonKbmOverviewPrimedForAtt = true;
+        window.simataNonKbmHelper.ensureOverview().then(function() {
+            if (studentAttendanceTableState.viewMode === 'grouped' && Array.isArray(studentAttendanceMasterList) && studentAttendanceMasterList.length > 0) {
+                renderStudentAttendanceTbody();
+            }
+        });
+    }
+
     simataClient.withSuccessHandler(function(result){
         if (!result || !result.success) {
             tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#ef4444;">Gagal memuat guru.</td></tr>';
@@ -14515,6 +14524,15 @@ function loadClasses(filter) {
     renderMasterClassThead();
     const tbody = document.getElementById('classesTbody'); if (!tbody) return;
     renderTableLoading(tbody, masterClassColumnDefs.length || 7, 'Memuat data kelas...');
+    if (window.simataNonKbmHelper && typeof window.simataNonKbmHelper.ensureOverview === 'function' && !window._nonKbmOverviewPrimedForAtt) {
+        window._nonKbmOverviewPrimedForAtt = true;
+        window.simataNonKbmHelper.ensureOverview().then(function() {
+            if (studentAttendanceTableState.viewMode === 'grouped' && Array.isArray(studentAttendanceMasterList) && studentAttendanceMasterList.length > 0) {
+                renderStudentAttendanceTbody();
+            }
+        });
+    }
+
     simataClient.withSuccessHandler(function(result){
         if (!result || !result.success) {
             tbody.innerHTML = '<tr><td colspan="' + (masterClassColumnDefs.length || 7) + '" style="text-align:center;padding:24px;color:#ef4444;">Gagal memuat kelas.</td></tr>';
@@ -18970,6 +18988,15 @@ function loadGrades(filter) {
     if (semester) filters.semester = semester;
     if (academicYear) filters.academicYear = academicYear;
 
+    if (window.simataNonKbmHelper && typeof window.simataNonKbmHelper.ensureOverview === 'function' && !window._nonKbmOverviewPrimedForAtt) {
+        window._nonKbmOverviewPrimedForAtt = true;
+        window.simataNonKbmHelper.ensureOverview().then(function() {
+            if (studentAttendanceTableState.viewMode === 'grouped' && Array.isArray(studentAttendanceMasterList) && studentAttendanceMasterList.length > 0) {
+                renderStudentAttendanceTbody();
+            }
+        });
+    }
+
     simataClient.withSuccessHandler(function(result){
         if (!result || !result.success) {
             tbody.innerHTML = '<tr><td colspan="11">Gagal memuat nilai.</td></tr>';
@@ -19625,16 +19652,12 @@ function formatGroupedPeriodSummary(item) {
     }
     const nums = Array.from(new Set(recs.map(function(r) { return parseInt(r.period, 10); }).filter(function(n) { return !isNaN(n) && n > 0; }))).sort(function(a, b) { return a - b; });
     if (nums.length === 0) {
-        return item.isDailyMode ? 'Kegiatan (1\u00d7)' : (totalCount + ' Jam');
+        return item.isDailyMode ? 'Kegiatan (1\u00d7)' : 'Harian (KBM)';
     }
     if (nums.length === 1 && totalCount === 1) {
         return 'Jam ke-' + nums[0];
     }
-    const minP = nums[0];
-    const maxP = nums[nums.length - 1];
-    const isContiguous = (maxP - minP + 1) === nums.length;
-    const rangeLabel = isContiguous ? (minP + '\u2013' + maxP) : nums.join(',');
-    return totalCount + ' Jam (' + rangeLabel + ')';
+    return 'Harian (KBM)';
 }
 
 function renderGroupedStatusSummary(item, includeMethodTags) {
@@ -19644,17 +19667,10 @@ function renderGroupedStatusSummary(item, includeMethodTags) {
     const s = Number(item.sakitCount || 0);
     const a = Number(item.alpaCount || 0);
     const canonical = item.canonicalStatus || 'Alpa';
-    const countLabel = (total > 1 && !item.isDailyMode) ? (' (' + total + ' Jam)') : '';
 
     let pillHtml = '';
-    if (h === total && total > 0) {
-        pillHtml = '<span class="att-summary-pill is-full">\u2713 Hadir' + escapeHtml(countLabel) + '</span>';
-    } else if (a === total && total > 0) {
-        pillHtml = '<span class="att-summary-pill is-absent">\u2715 Alpa' + escapeHtml(countLabel) + '</span>';
-    } else if (s === total && total > 0) {
-        pillHtml = '<span class="att-summary-pill is-mixed">Sakit' + escapeHtml(countLabel) + '</span>';
-    } else if (i === total && total > 0) {
-        pillHtml = '<span class="att-summary-pill is-mixed">' + escapeHtml(canonical === 'TugasLuar' ? 'Tugas Luar' : 'Izin') + escapeHtml(countLabel) + '</span>';
+    if (total > 0 && (h === total || a === total || s === total || i === total)) {
+        pillHtml = renderAttendanceStatusBadge(canonical);
     } else {
         const parts = [];
         if (h > 0) parts.push('H:' + h);
@@ -19672,6 +19688,30 @@ function renderGroupedStatusSummary(item, includeMethodTags) {
     else if (item.hasSusulan) tags.push('<div class="att-method-subtag is-susulan"><span class="att-subtag-full">Susulan Admin</span><span class="att-subtag-compact">Susulan</span></div>');
 
     return tags.length > 0 ? ('<div class="att-status-stack">' + pillHtml + tags.join('') + '</div>') : pillHtml;
+}
+
+function buildGroupedPeriodTimeline(kind, item) {
+    const timeline = (Array.isArray(item && item.records) ? item.records : []).slice();
+    if (kind === 'student' && item && !item.isDailyMode && item.date && window.simataNonKbmHelper && typeof window.simataNonKbmHelper.getNonKbmInfo === 'function') {
+        const recordedPeriods = new Set(timeline.map(function(r) { return parseInt(r.period, 10); }).filter(function(n) { return !isNaN(n); }));
+        for (let p = 1; p <= 10; p++) {
+            if (recordedPeriods.has(p)) continue;
+            const nk = window.simataNonKbmHelper.getNonKbmInfo(item.date, p, item.classId || '');
+            if (nk) {
+                timeline.push({
+                    isNonKbmSynthetic: true,
+                    period: p,
+                    subject_code: nk.subject_code || 'NON_KBM',
+                    subject_name: nk.subject_name || 'Kegiatan Non-KBM',
+                    short_badge: nk.short_badge || nk.subject_code || 'NON-KBM',
+                    isPb: Boolean(nk.isPb),
+                    isUpacara: Boolean(nk.isUpacara)
+                });
+            }
+        }
+    }
+    timeline.sort(function(x, y) { return (parseInt(x.period, 10) || 0) - (parseInt(y.period, 10) || 0); });
+    return timeline;
 }
 
 function buildAttendanceRecordActionsHtml(kind, rec) {
@@ -19697,7 +19737,20 @@ function buildAttendanceRecordActionsHtml(kind, rec) {
 
 function renderGroupedSubRowsHtml(kind, idx, records, totalColSpan) {
     const subRowsHtml = (records || []).map(function(rec) {
-        const periodLabel = formatAttendancePeriod(rec.period);
+        if (rec && rec.isNonKbmSynthetic) {
+            const badgeTone = rec.isPb ? 'is-pb' : (rec.isUpacara ? 'is-upacara' : 'is-pb');
+            const badgeLabel = rec.isPb ? 'PB' : (rec.isUpacara ? 'Upacara' : (rec.short_badge || 'Non-KBM'));
+            return '<div class="att-group-subrow is-nonkbm-info">' +
+                '<div class="att-group-subrow-main">' +
+                    '<span class="att-group-subrow-period">Jam ke-' + escapeHtml(String(rec.period)) + '</span>' +
+                    '<span class="att-group-subrow-time">\u2014</span>' +
+                    '<span class="att-nonkbm-badge ' + badgeTone + '">' + escapeHtml(badgeLabel) + '</span>' +
+                    '<span class="att-group-subrow-meta">' + escapeHtml(rec.subject_name || 'Kegiatan Non-KBM') + ' \u2022 <em>Otomatis Terpenuhi</em></span>' +
+                '</div>' +
+                '<div class="att-group-subrow-actions"><span class="att-nonkbm-tag">Non-KBM</span></div>' +
+            '</div>';
+        }
+        const periodHtml = renderAttendancePeriodHtml(rec.period);
         const timeStr = formatAttendanceTime(rec.recorded_at || rec.timestamp);
         const statusBadge = renderAttendanceStatusBadge(rec.status);
         let metaHtml = '';
@@ -19715,7 +19768,7 @@ function renderGroupedSubRowsHtml(kind, idx, records, totalColSpan) {
         }
         return '<div class="att-group-subrow">' +
             '<div class="att-group-subrow-main">' +
-                '<span class="att-group-subrow-period">' + escapeHtml(periodLabel) + '</span>' +
+                '<span class="att-group-subrow-period">' + periodHtml + '</span>' +
                 '<span class="att-group-subrow-time">' + escapeHtml(timeStr) + '</span>' +
                 statusBadge +
                 '<span class="att-group-subrow-meta">' + metaHtml + '</span>' +
@@ -19733,8 +19786,19 @@ function renderGroupedSubRowsHtml(kind, idx, records, totalColSpan) {
 function renderMobileGroupedPeriodListHtml(kind, records) {
     if (!Array.isArray(records) || records.length === 0) return '';
     const itemsHtml = records.map(function(rec) {
+        if (rec && rec.isNonKbmSynthetic) {
+            const badgeTone = rec.isPb ? 'is-pb' : (rec.isUpacara ? 'is-upacara' : 'is-pb');
+            const badgeLabel = rec.isPb ? 'PB' : (rec.isUpacara ? 'Upacara' : (rec.short_badge || 'Non-KBM'));
+            return '<div class="att-mobile-period-item is-nonkbm-info">' +
+                '<div class="att-mobile-period-info">' +
+                    '<div class="att-mobile-period-top"><span>Jam ke-' + escapeHtml(String(rec.period)) + '</span><span class="att-nonkbm-badge ' + badgeTone + '">' + escapeHtml(badgeLabel) + '</span></div>' +
+                    '<div class="att-mobile-period-sub">' + escapeHtml(rec.subject_name || 'Kegiatan Non-KBM') + ' \u2022 Otomatis Terpenuhi</div>' +
+                '</div>' +
+                '<div class="att-mobile-period-right"><span class="att-nonkbm-tag">Non-KBM</span></div>' +
+            '</div>';
+        }
         const attId = escapeAttr(rec.attendanceId || rec.attendance_id || '');
-        const periodLabel = formatAttendancePeriod(rec.period);
+        const periodHtml = renderAttendancePeriodHtml(rec.period);
         const timeStr = formatAttendanceTime(rec.recorded_at || rec.timestamp);
         const statusBadge = renderAttendanceStatusBadge(rec.status);
         let subLine = timeStr;
@@ -19752,14 +19816,14 @@ function renderMobileGroupedPeriodListHtml(kind, records) {
         const detailMini = '<button type="button" class="btn-att-mini" onclick="' + (kind === 'student' ? 'openAttendanceModal' : 'openTeacherAttendanceModal') + '(\'view\', \'' + attId + '\')">Detail</button>';
         return '<div class="att-mobile-period-item">' +
             '<div class="att-mobile-period-info">' +
-                '<div class="att-mobile-period-top"><span>' + escapeHtml(periodLabel) + '</span>' + statusBadge + '</div>' +
+                '<div class="att-mobile-period-top"><span>' + periodHtml + '</span>' + statusBadge + '</div>' +
                 '<div class="att-mobile-period-sub">' + escapeHtml(subLine) + '</div>' +
             '</div>' +
             '<div class="att-mobile-period-right">' + editMini + detailMini + '</div>' +
         '</div>';
     }).join('');
     return '<div class="att-mobile-period-list">' +
-        '<div class="att-mobile-period-title">Rincian Per Jam (' + records.length + ')</div>' +
+        '<div class="att-mobile-period-title">Rincian Per Jam</div>' +
         itemsHtml +
     '</div>';
 }
@@ -20082,16 +20146,19 @@ function renderStudentAttendanceTbody() {
         if (a.isGrouped) {
             const periodSummary = formatGroupedPeriodSummary(a);
             const periodHtml = a.isDailyMode && Number(a.totalPeriods) <= 1
-                ? '<span class="att-period-badge-daily">Kegiatan (1\u00d7)</span>'
+                ? '<span class="att-daily-mode-badge">Kegiatan (1\u00d7)</span>'
                 : '<span class="att-period-summary-tag">' + escapeHtml(periodSummary) + '</span>';
             const statusBadge = renderGroupedStatusSummary(a, false);
             const timeText = formatAttendanceTime(a.lastRecordedAt || a.timestamp || a.recorded_at);
-            const recCount = Array.isArray(a.records) ? a.records.length : (a.totalPeriods || 0);
-            const expandBtn = '<div class="student-action-group" style="justify-content:center;">' +
-                '<button type="button" class="btn-group-expand" id="studentGroupBtn_' + idx + '" aria-expanded="false" onclick="toggleGroupedAttendanceDetail(\'student\', ' + idx + ')">' +
-                    '<span>Rincian (' + recCount + ')</span><span class="att-expand-chevron">\u25be</span>' +
-                '</button>' +
-            '</div>';
+            const timeline = buildGroupedPeriodTimeline('student', a);
+            const isSingleDirect = timeline.length === 1 && !timeline[0].isNonKbmSynthetic;
+            const singleActionButtons = isSingleDirect
+                ? ('<div class="student-action-group" style="justify-content:center;">' + buildAttendanceRecordActionsHtml('student', timeline[0]) + '</div>')
+                : ('<div class="student-action-group" style="justify-content:center;">' +
+                    '<button type="button" class="btn-group-expand" id="studentGroupBtn_' + idx + '" aria-expanded="false" onclick="toggleGroupedAttendanceDetail(\'student\', ' + idx + ')">' +
+                        '<span>Rincian</span><span class="att-expand-chevron">\u25be</span>' +
+                    '</button>' +
+                '</div>');
 
             const cells = [];
             if (studentAttendanceTableState.visibleColumns.no) cells.push('<td class="att-desktop-cell" style="padding:10px 8px;text-align:center;color:#64748b;font-size:12.5px;">' + no + '</td>');
@@ -20104,20 +20171,22 @@ function renderStudentAttendanceTbody() {
             if (studentAttendanceTableState.visibleColumns.status) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;">' + statusBadge + '</td>');
             if (studentAttendanceTableState.visibleColumns.time) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#64748b;font-family:monospace;">' + timeText + '</td>');
             if (studentAttendanceTableState.visibleColumns.note) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#475569;">' + escapeHtml(a.noteSummary || '-') + '</td>');
-            if (studentAttendanceTableState.visibleColumns.action) cells.push('<td class="att-desktop-cell" style="padding:10px 12px;text-align:center;">' + expandBtn + '</td>');
+            if (studentAttendanceTableState.visibleColumns.action) cells.push('<td class="att-desktop-cell" style="padding:10px 12px;text-align:center;">' + singleActionButtons + '</td>');
 
-            const studentInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className + ' &bull; ' + escapeHtml(periodSummary);
-            cells.push(renderMobileAttendanceSummaryCells('student', idx, studentName, studentInfoSummary, statusBadge, 'Buka rincian jam presensi siswa'));
+            const studentInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + className +
+                (a.isDailyMode ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1\u00d7)</span>' : '');
+            cells.push(renderMobileAttendanceSummaryCells('student', idx, studentName, studentInfoSummary, statusBadge, 'Buka rincian presensi siswa'));
 
-            const mobileExtraHtml = renderMobileGroupedPeriodListHtml('student', a.records || []);
+            const mobileExtraHtml = isSingleDirect ? '' : renderMobileGroupedPeriodListHtml('student', timeline);
+            const mobileActions = isSingleDirect ? singleActionButtons : '';
             const mobileDetailRowHtml = renderMobileAttendanceDetailRow('student', idx, [
                 { label: 'Tanggal', value: formattedDate },
-                { label: 'Ringkasan', value: periodSummary },
+                { label: 'Mode', value: periodSummary },
                 { label: 'Kelas', value: a.className || attendanceClassLookup[a.classId] || a.classId || '-' },
                 { label: 'NIS', value: a.studentNis || studentInfo.nis || '-' }
-            ], '', mobileExtraHtml);
+            ], mobileActions, mobileExtraHtml);
 
-            const desktopSubRowHtml = renderGroupedSubRowsHtml('student', idx, a.records || [], totalVisibleColCount);
+            const desktopSubRowHtml = isSingleDirect ? '' : renderGroupedSubRowsHtml('student', idx, timeline, totalVisibleColCount);
             return '<tr class="simata-table-row att-expandable-row' + (a.isDailyMode ? ' att-row-daily-mode' : '') + '" id="studentAttRow_' + idx + '">' + cells.join('') + '</tr>' + desktopSubRowHtml + mobileDetailRowHtml;
         }
 
@@ -20599,6 +20668,15 @@ function loadStudentAttendance(opts) {
     renderTableLoading(tbody, visibleCols.length || 9, 'Memuat data presensi siswa...');
 
     const filters = buildStudentAttendanceQueryFilters(opts);
+
+    if (window.simataNonKbmHelper && typeof window.simataNonKbmHelper.ensureOverview === 'function' && !window._nonKbmOverviewPrimedForAtt) {
+        window._nonKbmOverviewPrimedForAtt = true;
+        window.simataNonKbmHelper.ensureOverview().then(function() {
+            if (studentAttendanceTableState.viewMode === 'grouped' && Array.isArray(studentAttendanceMasterList) && studentAttendanceMasterList.length > 0) {
+                renderStudentAttendanceTbody();
+            }
+        });
+    }
 
     simataClient.withSuccessHandler(function(result){
         studentAttendanceMasterList = result.attendances || [];
@@ -21818,19 +21896,22 @@ function renderTeacherAttendanceTbody() {
         if (a.isGrouped) {
             const periodSummary = formatGroupedPeriodSummary(a);
             const periodHtml = a.isDailyMode && Number(a.totalPeriods) <= 1
-                ? '<span class="att-period-badge-daily">Kegiatan (1\u00d7)</span>'
+                ? '<span class="att-daily-mode-badge">Kegiatan (1\u00d7)</span>'
                 : '<span class="att-period-summary-tag">' + escapeHtml(periodSummary) + '</span>';
             const classSummaryHtml = escapeHtml(a.classesSummary || '-');
             const subjectSummary = escapeHtml(a.subjectsSummary || '-');
             const materiSummary = escapeHtml(a.materiSummary || '-');
             const statusBadge = renderGroupedStatusSummary(a, true);
             const timeText = formatAttendanceTime(a.lastRecordedAt || a.timestamp || a.recorded_at);
-            const recCount = Array.isArray(a.records) ? a.records.length : (a.totalPeriods || 0);
-            const expandBtn = '<div class="student-action-group" style="justify-content:center;">' +
-                '<button type="button" class="btn-group-expand" id="teacherGroupBtn_' + idx + '" aria-expanded="false" onclick="toggleGroupedAttendanceDetail(\'teacher\', ' + idx + ')">' +
-                    '<span>Rincian (' + recCount + ')</span><span class="att-expand-chevron">\u25be</span>' +
-                '</button>' +
-            '</div>';
+            const timeline = buildGroupedPeriodTimeline('teacher', a);
+            const isSingleDirect = timeline.length === 1 && !timeline[0].isNonKbmSynthetic;
+            const singleActionButtons = isSingleDirect
+                ? ('<div class="student-action-group" style="justify-content:center;">' + buildAttendanceRecordActionsHtml('teacher', timeline[0]) + '</div>')
+                : ('<div class="student-action-group" style="justify-content:center;">' +
+                    '<button type="button" class="btn-group-expand" id="teacherGroupBtn_' + idx + '" aria-expanded="false" onclick="toggleGroupedAttendanceDetail(\'teacher\', ' + idx + ')">' +
+                        '<span>Rincian</span><span class="att-expand-chevron">\u25be</span>' +
+                    '</button>' +
+                '</div>');
 
             const cells = [];
             if (teacherAttendanceTableState.visibleColumns.no) cells.push('<td class="att-desktop-cell" style="padding:10px 8px;text-align:center;color:#64748b;font-size:12.5px;">' + no + '</td>');
@@ -21844,21 +21925,23 @@ function renderTeacherAttendanceTbody() {
             if (teacherAttendanceTableState.visibleColumns.status) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;">' + statusBadge + '</td>');
             if (teacherAttendanceTableState.visibleColumns.time) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:center;font-size:12.5px;color:#64748b;font-family:monospace;">' + timeText + '</td>');
             if (teacherAttendanceTableState.visibleColumns.note) cells.push('<td class="att-desktop-cell" style="padding:10px 10px;text-align:left;font-size:12.5px;color:#475569;">' + escapeHtml(a.noteSummary || '-') + '</td>');
-            if (teacherAttendanceTableState.visibleColumns.action) cells.push('<td class="att-desktop-cell" style="padding:10px 12px;text-align:center;">' + expandBtn + '</td>');
+            if (teacherAttendanceTableState.visibleColumns.action) cells.push('<td class="att-desktop-cell" style="padding:10px 12px;text-align:center;">' + singleActionButtons + '</td>');
 
-            const teacherInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + subjectSummary + ' &bull; ' + escapeHtml(periodSummary);
-            cells.push(renderMobileAttendanceSummaryCells('teacher', idx, teacherName, teacherInfoSummary, statusBadge, 'Buka rincian jam presensi guru'));
+            const teacherInfoSummary = escapeHtml(formatMobileShortDate(formattedDate)) + ' &bull; ' + subjectSummary +
+                (a.isDailyMode ? ' &bull; <span style="color:#6d28d9;font-weight:700;">Kegiatan (1\u00d7)</span>' : '');
+            cells.push(renderMobileAttendanceSummaryCells('teacher', idx, teacherName, teacherInfoSummary, statusBadge, 'Buka rincian presensi guru'));
 
-            const mobileExtraHtml = renderMobileGroupedPeriodListHtml('teacher', a.records || []);
+            const mobileExtraHtml = isSingleDirect ? '' : renderMobileGroupedPeriodListHtml('teacher', timeline);
+            const mobileActions = isSingleDirect ? singleActionButtons : '';
             const mobileDetailRowHtml = renderMobileAttendanceDetailRow('teacher', idx, [
                 { label: 'Tanggal', value: formattedDate },
-                { label: 'Ringkasan', value: periodSummary },
+                { label: 'Mode', value: periodSummary },
                 { label: 'Kelas', value: a.classesSummary || '-' },
                 { label: 'Mapel', value: a.subjectsSummary || '-' },
                 { label: 'Materi', value: a.materiSummary || '-' }
-            ], '', mobileExtraHtml);
+            ], mobileActions, mobileExtraHtml);
 
-            const desktopSubRowHtml = renderGroupedSubRowsHtml('teacher', idx, a.records || [], totalVisibleColCount);
+            const desktopSubRowHtml = isSingleDirect ? '' : renderGroupedSubRowsHtml('teacher', idx, timeline, totalVisibleColCount);
             return '<tr class="simata-table-row att-expandable-row' + (a.isDailyMode ? ' att-row-daily-mode' : '') + '" id="teacherAttRow_' + idx + '">' + cells.join('') + '</tr>' + desktopSubRowHtml + mobileDetailRowHtml;
         }
 
@@ -22446,6 +22529,15 @@ function loadTeacherAttendance(opts) {
     renderTableLoading(tbody, visibleCols.length || 9, 'Memuat data presensi guru...');
 
     const filters = buildTeacherAttendanceQueryFilters(opts);
+
+    if (window.simataNonKbmHelper && typeof window.simataNonKbmHelper.ensureOverview === 'function' && !window._nonKbmOverviewPrimedForAtt) {
+        window._nonKbmOverviewPrimedForAtt = true;
+        window.simataNonKbmHelper.ensureOverview().then(function() {
+            if (studentAttendanceTableState.viewMode === 'grouped' && Array.isArray(studentAttendanceMasterList) && studentAttendanceMasterList.length > 0) {
+                renderStudentAttendanceTbody();
+            }
+        });
+    }
 
     simataClient.withSuccessHandler(function(result){
         teacherAttendanceMasterList = result.attendances || [];
