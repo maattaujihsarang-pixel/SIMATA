@@ -67,6 +67,22 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-PRESENSI-005` — Tahap 2 Penyederhanaan Presensi Jangka Panjang: Ringkasan Bulanan Otomatis & Arsip Tahun Ajaran (Zero Data Loss)
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt031` (`calendar.css`, `simata-client.js`, `calendar-module.js`)
+- **Ringkasan**:
+  - **Skema Database & Indeks Kinerja (`020_attendance_summary_archives.sql`)**:
+    - Menambahkan tabel `student_attendance_monthly_summary`, `teacher_attendance_monthly_summary`, dan `attendance_year_archives`, serta 4 indeks komposit `(academic_year_id, attendance_date/summary_month DESC)` untuk menjaga performa kueri presensi lintas tahun ajaran.
+  - **Layanan Ringkasan Bulanan Otomatis, Arsip Tahun Ajaran & Scheduler (`attendance-archive.service.js`, `attendance-archive.controller.js`, `attendance-archive.routes.js`, `server.js`)**:
+    - `rebuildMonthlySummary()` mengagregasi status harian & total JP siswa/guru per bulan ke tabel ringkasan dan mengunci otomatis bulan yang telah lewat (`is_locked = TRUE`), dijalankan otomatis tiap 6 jam oleh scheduler server serta bisa dipicu manual dari UI Admin.
+    - `setYearArchiveState()` mengarsipkan atau membuka kunci tahun ajaran tanpa menghapus 1 record pun (*Zero Data Loss*), sementara `assertYearNotArchived()` melindungi `student-attendance.service.js` & `teacher-attendance.service.js` agar presensi tahun berstatus arsip bersifat *read-only* (`409 ATTENDANCE_YEAR_ARCHIVED`).
+  - **UI Admin Pengaturan `Arsip & Ringkasan` + Filter Tahun Ajaran (`dashboard.html`, `calendar.css`, `simata-client.js`)**:
+    - Menambahkan tab Admin **`Arsip & Ringkasan`** di menu Pengaturan (`#settingsTab_arsip_presensi` & `#settingsPanel_arsip_presensi`) lengkap dengan 4 kartu KPI statistik/ukuran DB PostgreSQL, tabel ringkasan bulanan + modal pratinjau detail & export Excel (tombol Excel disembunyikan pada mobile `≤ 768px`), serta kontrol **Arsipkan Tahun / Buka Kunci Arsip**.
+    - Dropdown filter Tahun Ajaran di menu Presensi Siswa & Presensi Guru kini menandai `(Aktif)` / `(Arsip)`, otomatis memilih tahun aktif saat dibuka, dan menampilkan banner mode arsip (`#studentArchiveYearBanner`, `#teacherArchiveYearBanner`) ketika memilih tahun arsip.
+- **File Terkait**: `backend/migrations/020_attendance_summary_archives.sql`, `backend/src/services/attendance-archive.service.js`, `backend/src/controllers/attendance-archive.controller.js`, `backend/src/routes/attendance-archive.routes.js`, `backend/src/routes/index.js`, `backend/src/server.js`, `backend/src/services/student-attendance.service.js`, `backend/src/services/teacher-attendance.service.js`, `public/js/simata-client.js`, `public/css/calendar.css`, `public/dashboard.html`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_kalender_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-PRESENSI-004` — Revisi Highlight `Kegiatan (1×)`, Ringkasan Kolom Jam/Status, & Rincian Slot PB/Upacara Non-KBM
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt030` (`calendar.css`, `simata-client.js`, `calendar-module.js`)

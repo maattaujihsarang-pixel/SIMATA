@@ -6,6 +6,7 @@ const attendanceEvidenceRepository = require('../repositories/attendance-evidenc
 const evidenceService = require('./evidence.service');
 const schedulesService = require('./schedules.service');
 const calendarService = require('./calendar.service');
+const attendanceArchiveService = require('./attendance-archive.service');
 const db = require('../config/database');
 const { withTransaction } = db;
 const { generateUUID } = require('../utils/id-generator.util');
@@ -300,6 +301,7 @@ class TeacherAttendanceService {
     if (!activeYear) {
       throw new BadRequestError('Tahun ajaran aktif belum dikonfigurasi');
     }
+    await attendanceArchiveService.assertYearNotArchived(activeYear.academic_year_id);
 
     // 1. Pre-check calendar mode compatibility & duplicates before doing any storage write
     await this.assertCalendarAndModeCompatibility(targetDate, parsedPeriods, teacher_id, null);
@@ -502,6 +504,7 @@ class TeacherAttendanceService {
     if (!existing) {
       throw new NotFoundError(`Presensi guru dengan ID '${attendanceId}' tidak ditemukan`);
     }
+    await attendanceArchiveService.assertYearNotArchived(existing.academic_year_id);
 
     if (String(updaterRole || 'ADMIN').toUpperCase() === 'GURU' && status === 'Alpa') {
       throw new ForbiddenError('Status Alpa hanya dapat diatur oleh Admin / Operator');

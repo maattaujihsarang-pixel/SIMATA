@@ -2329,6 +2329,51 @@
         body: JSON.stringify(payload || {})
       });
       return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    // SMT-PRESENSI-005: Monthly Summary & Academic Year Archives
+    getAttendanceArchiveYears: async function () {
+      const res = await apiFetch('/attendance/archives/years');
+      return { success: true, data: Array.isArray(res.data) ? res.data : [] };
+    },
+
+    getAttendanceArchiveOverview: async function () {
+      const res = await apiFetch('/attendance/archives/overview');
+      return { success: true, data: res.data || {} };
+    },
+
+    getAttendanceMonthlySummaryDetail: async function (params = {}) {
+      const qs = new URLSearchParams();
+      if (params.academic_year_id || params.academicYearId) qs.append('academic_year_id', params.academic_year_id || params.academicYearId);
+      if (params.month) qs.append('month', params.month);
+      if (params.type) qs.append('type', params.type);
+      if (params.class_id || params.classId) qs.append('class_id', params.class_id || params.classId);
+      const res = await apiFetch(`/attendance/archives/monthly-detail?${qs.toString()}`);
+      return { success: true, data: res.data || {} };
+    },
+
+    rebuildAttendanceMonthlySummary: async function (payload = {}) {
+      const res = await apiFetch('/attendance/archives/rebuild', {
+        method: 'POST',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    archiveAttendanceAcademicYear: async function (academicYearId, payload = {}) {
+      const res = await apiFetch(`/attendance/archives/years/${encodeURIComponent(academicYearId)}/archive`, {
+        method: 'POST',
+        body: JSON.stringify(payload || {})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
+    },
+
+    unarchiveAttendanceAcademicYear: async function (academicYearId) {
+      const res = await apiFetch(`/attendance/archives/years/${encodeURIComponent(academicYearId)}/unarchive`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      return { success: true, message: res.message, data: res.data || {} };
     }
   };
 

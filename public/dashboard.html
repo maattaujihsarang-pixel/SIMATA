@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt024">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt030">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt031">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -829,12 +829,12 @@ html, body {
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- QRCode.js: QR Code generator library for Student QR Preview & Print -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="/js/simata-client.js?v=smt030"></script>
+  <script src="/js/simata-client.js?v=smt031"></script>
   <script src="/js/print-helper.js?v=smt024"></script>
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt024"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt030"></script>
+  <script src="/js/calendar-module.js?v=smt031"></script>
 </head>
 
 
@@ -2453,6 +2453,9 @@ html, body {
             <button type="button" class="btn-clear-all-filters" id="studentClearAllFiltersBtn" onclick="resetAllStudentAttendanceFilters()">Reset Filter</button>
           </div>
 
+          <!-- ARCHIVED YEAR NOTICE BANNER (SMT-PRESENSI-005) -->
+          <div id="studentArchiveYearBanner" class="att-archive-banner" style="display:none;"></div>
+
           <!-- SCOPE BAR: DATE PRESETS & VIEW MODE TOGGLE (SMT-PRESENSI-003) -->
           <div class="att-scope-bar" id="studentAttScopeBar">
             <div class="att-scope-presets" role="group" aria-label="Rentang tanggal presensi siswa">
@@ -2796,6 +2799,9 @@ html, body {
             <div class="active-filter-chips" id="teacherActiveFilterChips"></div>
             <button type="button" class="btn-clear-all-filters" id="teacherClearAllFiltersBtn" onclick="resetAllTeacherAttendanceFilters()">Reset Filter</button>
           </div>
+
+          <!-- ARCHIVED YEAR NOTICE BANNER (SMT-PRESENSI-005) -->
+          <div id="teacherArchiveYearBanner" class="att-archive-banner" style="display:none;"></div>
 
           <!-- SCOPE BAR: DATE PRESETS & VIEW MODE TOGGLE (SMT-PRESENSI-003) -->
           <div class="att-scope-bar" id="teacherAttScopeBar">
@@ -7823,6 +7829,17 @@ html, body {
                   <small>Kop, logo &amp; TTD QR</small>
                 </span>
               </button>
+
+              <!-- Tab 7: Arsip & Ringkasan Presensi (Admin Only - SMT-PRESENSI-005) -->
+              <button id="settingsTab_arsip_presensi" class="settings-nav-item" type="button" onclick="switchSettingsCategory('arsip_presensi')" style="display:none;">
+                <span class="settings-nav-icon">
+                  <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                </span>
+                <span class="settings-nav-text">
+                  <strong>Arsip &amp; Ringkasan</strong>
+                  <small>Rekap bulanan &amp; arsip tahun</small>
+                </span>
+              </button>
             </nav>
 
             <!-- Settings Content Panels -->
@@ -8425,6 +8442,124 @@ html, body {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <!-- PANEL G: ARSIP & RINGKASAN PRESENSI OTOMATIS (Admin Only - SMT-PRESENSI-005) -->
+              <div id="settingsPanel_arsip_presensi" class="settings-panel" style="display:none;">
+                <div class="settings-panel-card">
+                  <div class="settings-panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+                    <div style="min-width:0;flex:1 1 260px;">
+                      <h3 style="font-size:16px;font-weight:700;color:#0f172a;margin:0 0 4px 0;">Arsip Tahun Ajaran &amp; Ringkasan Bulanan Otomatis</h3>
+                      <p style="font-size:13px;color:#64748b;margin:0;">Kelola ringkasan presensi per bulan dan pengarsipan tahun ajaran tanpa menghapus 1 record pun (<em>Zero Data Loss</em>).</p>
+                    </div>
+                    <button type="button" id="attArchiveRebuildBtn" class="login-button" onclick="rebuildAttendanceArchiveSummaries()" style="margin:0;width:auto;padding:9px 16px;font-size:12.5px;border-radius:10px;">
+                      Perbarui Ringkasan Sekarang
+                    </button>
+                  </div>
+
+                  <div class="att-archive-kpi-grid" id="attArchiveKpiGrid">
+                    <div class="att-archive-kpi-card">
+                      <span class="att-archive-kpi-label">Log Presensi Siswa</span>
+                      <span class="att-archive-kpi-val" id="attArchKpiStudentRows">--</span>
+                      <span class="att-archive-kpi-sub" id="attArchKpiStudentSize">Ukuran: --</span>
+                    </div>
+                    <div class="att-archive-kpi-card">
+                      <span class="att-archive-kpi-label">Log Presensi Guru</span>
+                      <span class="att-archive-kpi-val" id="attArchKpiTeacherRows">--</span>
+                      <span class="att-archive-kpi-sub" id="attArchKpiTeacherSize">Ukuran: --</span>
+                    </div>
+                    <div class="att-archive-kpi-card">
+                      <span class="att-archive-kpi-label">Baris Ringkasan Bulanan</span>
+                      <span class="att-archive-kpi-val" id="attArchKpiSummaryRows">--</span>
+                      <span class="att-archive-kpi-sub" id="attArchKpiSummarySize">Ukuran: --</span>
+                    </div>
+                    <div class="att-archive-kpi-card">
+                      <span class="att-archive-kpi-label">Scheduler Otomatis</span>
+                      <span class="att-archive-kpi-val" style="font-size:15px;color:#166534;">Aktif (6 Jam)</span>
+                      <span class="att-archive-kpi-sub" id="attArchKpiSchedulerRun">Sinkron: otomatis</span>
+                    </div>
+                  </div>
+
+                  <!-- SECTION 1: RINGKASAN BULANAN -->
+                  <div class="att-archive-section">
+                    <div class="att-archive-section-head">
+                      <div>
+                        <strong style="font-size:14px;color:#0f172a;display:block;">Ringkasan Bulanan Otomatis</strong>
+                        <small style="font-size:12px;color:#64748b;">Bulan yang telah lewat otomatis terkunci dan siap dilihat per siswa/guru atau diunduh ke Excel.</small>
+                      </div>
+                    </div>
+                    <div class="att-archive-table-wrap">
+                      <table class="att-archive-table">
+                        <thead>
+                          <tr>
+                            <th>Bulan</th>
+                            <th>Tahun Ajaran</th>
+                            <th>Siswa (Log Asli)</th>
+                            <th>Rekap Siswa (H/S/I/A)</th>
+                            <th>Guru (Log Asli)</th>
+                            <th>Status</th>
+                            <th style="text-align:center;">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody id="attArchiveMonthsTableBody">
+                          <tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">Memuat ringkasan bulanan...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- SECTION 2: ARSIP TAHUN AJARAN -->
+                  <div class="att-archive-section" style="margin-bottom:0;">
+                    <div class="att-archive-section-head">
+                      <div>
+                        <strong style="font-size:14px;color:#0f172a;display:block;">Arsip Tahun Ajaran (Hanya Baca / Cold Archive)</strong>
+                        <small style="font-size:12px;color:#64748b;">Tahun ajaran yang diarsipkan tidak bisa diubah/ditambah presensinya secara tidak sengaja, namun seluruh data historis tetap aman dan dapat dibuka kembali.</small>
+                      </div>
+                    </div>
+                    <div style="padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12px;color:#166534;margin-bottom:12px;">
+                      <strong>Jaminan Zero Data Loss:</strong> Mengarsipkan tahun ajaran <strong>tidak menghapus satu baris pun</strong> di PostgreSQL. Semua filter laporan, Buku Absensi, dan pencarian historis tetap bisa memilih tahun arsip kapan saja.
+                    </div>
+                    <div id="attArchiveYearsList" class="att-archive-year-list">
+                      <div style="text-align:center;color:#64748b;padding:14px;font-size:13px;">Memuat daftar tahun ajaran...</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL PREVIEW DETAIL RINGKASAN BULANAN (SMT-PRESENSI-005) -->
+          <div id="attMonthlySummaryModal" class="modal-overlay" style="display:none;z-index:1060;">
+            <div class="modal-card" style="max-width:920px;width:95%;max-height:90vh;display:flex;flex-direction:column;">
+              <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div>
+                  <h3 id="attMonthlySummaryModalTitle" style="margin:0;font-size:16px;font-weight:700;color:#0f172a;">Detail Ringkasan Bulanan</h3>
+                  <small id="attMonthlySummaryModalSub" style="font-size:12px;color:#64748b;"></small>
+                </div>
+                <button type="button" class="modal-close-btn" onclick="closeAttMonthlySummaryModal()" aria-label="Tutup">&times;</button>
+              </div>
+              <div style="padding:10px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:#f8fafc;">
+                <div class="att-view-mode-toggle">
+                  <button type="button" id="attSumTabStudents" class="att-mode-btn is-active" onclick="switchAttMonthlySummaryType('students')">Siswa</button>
+                  <button type="button" id="attSumTabTeachers" class="att-mode-btn" onclick="switchAttMonthlySummaryType('teachers')">Guru</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <select id="attMonthlySummaryClassFilter" class="input-box" style="width:auto;min-width:150px;padding:6px 10px;font-size:12.5px;" onchange="renderAttMonthlySummaryModalRows()">
+                    <option value="">(Semua Kelas)</option>
+                  </select>
+                  <button type="button" class="btn-table-tool att-archive-excel-btn" onclick="exportAttMonthlySummaryExcel()">Export Excel</button>
+                </div>
+              </div>
+              <div class="modal-body" style="overflow-y:auto;padding:14px 20px;flex:1 1 auto;">
+                <div class="att-archive-table-wrap">
+                  <table class="att-archive-table" id="attMonthlySummaryDetailTable">
+                    <thead id="attMonthlySummaryModalThead"></thead>
+                    <tbody id="attMonthlySummaryModalTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="modal-footer" style="display:flex;justify-content:flex-end;padding:12px 20px;border-top:1px solid #e2e8f0;">
+                <button type="button" class="btn-secondary" onclick="closeAttMonthlySummaryModal()">Tutup</button>
               </div>
             </div>
           </div>
@@ -20391,6 +20526,7 @@ function resetAllStudentAttendanceFilters() {
     studentAttendanceTableState.searchQuery = '';
     studentAttendanceTableState.datePreset = '7d';
     studentAttendanceTableState.currentPage = 1;
+    syncAttendanceArchiveBanner('student');
     syncAttendanceScopeBarUI('student', studentAttendanceTableState.datePreset, studentAttendanceTableState.viewMode, '');
     loadStudentAttendance();
 }
@@ -20521,6 +20657,13 @@ function initAttendanceModule() {
     const resetBtn = document.getElementById('resetAttendanceButton');
     if (resetBtn) resetBtn.addEventListener('click', resetAllStudentAttendanceFilters);
 
+    const yearFilter = document.getElementById('attendanceAcademicYearFilter');
+    if (yearFilter) {
+        yearFilter.addEventListener('change', function() {
+            onAttendanceAcademicYearFilterChange('student');
+        });
+    }
+
     const periodFilter = document.getElementById('attendancePeriodFilter'); if (periodFilter) periodFilter.addEventListener('change', function(){ loadStudentAttendance(); });
     document.querySelectorAll('input[name="sa_period"]').forEach(function(cb) {
         if (cb.dataset.dailyExclusiveBound) return;
@@ -20641,11 +20784,107 @@ function initAttendanceModule() {
             if (teacherClassSel) teacherClassSel.innerHTML = '<option value="">(Semua Kelas)</option>' + cRes.classes.map(function(c){ return '<option value="'+c.classId+'">'+(c.className||c.classId)+'</option>'; }).join('');
 
             const years = Array.from(new Set(cRes.classes.map(function(c){ return c.academicYear || ''; }).filter(Boolean))).sort();
-            const yearsHtml = '<option value="">(Semua Tahun)</option>' + years.map(function(y){ return '<option value="'+y+'">'+y+'</option>'; }).join('');
-            if (yearSel) yearSel.innerHTML = yearsHtml;
-            if (teacherYearSel) teacherYearSel.innerHTML = yearsHtml;
+            window._attendanceClassAcademicYears = years;
+            if (typeof renderAttendanceAcademicYearDropdowns === 'function') {
+                renderAttendanceAcademicYearDropdowns();
+            } else {
+                const yearsHtml = '<option value="">(Semua Tahun)</option>' + years.map(function(y){ return '<option value="'+y+'">'+y+'</option>'; }).join('');
+                if (yearSel) yearSel.innerHTML = yearsHtml;
+                if (teacherYearSel) teacherYearSel.innerHTML = yearsHtml;
+            }
         }
     }).withFailureHandler(function(){}).getClasses();
+
+    if (typeof loadAttendanceArchiveYearsMetadata === 'function') {
+        loadAttendanceArchiveYearsMetadata();
+    }
+}
+
+window._attendanceAcademicYearsMeta = [];
+window._attendanceClassAcademicYears = [];
+
+function renderAttendanceAcademicYearDropdowns(preferActiveDefault) {
+    const metaList = Array.isArray(window._attendanceAcademicYearsMeta) ? window._attendanceAcademicYearsMeta : [];
+    const fallbackYears = Array.isArray(window._attendanceClassAcademicYears) ? window._attendanceClassAcademicYears : [];
+    const yearMap = {};
+    metaList.forEach(function(item) {
+        if (item && item.academic_year_id) yearMap[item.academic_year_id] = item;
+    });
+    fallbackYears.forEach(function(y) {
+        if (y && !yearMap[y]) {
+            yearMap[y] = { academic_year_id: y, is_active: false, is_archived: false };
+        }
+    });
+    const keys = Object.keys(yearMap).sort(function(a, b) {
+        const ma = yearMap[a];
+        const mb = yearMap[b];
+        if (Boolean(ma.is_active) !== Boolean(mb.is_active)) return ma.is_active ? -1 : 1;
+        return String(b).localeCompare(String(a));
+    });
+    const activeItem = keys.map(function(k) { return yearMap[k]; }).find(function(x) { return x && x.is_active; });
+    const activeYearId = activeItem ? activeItem.academic_year_id : '';
+    const optionsHtml = '<option value="">(Semua Tahun)</option>' + keys.map(function(k) {
+        const m = yearMap[k];
+        const suffix = m.is_archived ? ' (Arsip)' : (m.is_active ? ' (Aktif)' : '');
+        return '<option value="' + escapeAttr(k) + '">' + escapeHtml(k + suffix) + '</option>';
+    }).join('');
+
+    ['attendanceAcademicYearFilter', 'teacherAttendanceAcademicYearFilter'].forEach(function(selId) {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        const prevVal = sel.value;
+        sel.innerHTML = optionsHtml;
+        if (prevVal && yearMap[prevVal]) {
+            sel.value = prevVal;
+        } else if (preferActiveDefault && activeYearId) {
+            sel.value = activeYearId;
+        }
+    });
+    syncAttendanceArchiveBanner('student');
+    syncAttendanceArchiveBanner('teacher');
+}
+
+function loadAttendanceArchiveYearsMetadata() {
+    if (!window.simataClient || typeof simataClient.getAttendanceArchiveYears !== 'function') return;
+    simataClient.withSuccessHandler(function(res) {
+        window._attendanceAcademicYearsMeta = (res && Array.isArray(res.data)) ? res.data : [];
+        const wasInitialized = Boolean(window._attendanceYearsDefaultApplied);
+        window._attendanceYearsDefaultApplied = true;
+        renderAttendanceAcademicYearDropdowns(!wasInitialized);
+    }).withFailureHandler(function(){}).getAttendanceArchiveYears();
+}
+
+function syncAttendanceArchiveBanner(scope) {
+    const isTeacher = scope === 'teacher';
+    const sel = document.getElementById(isTeacher ? 'teacherAttendanceAcademicYearFilter' : 'attendanceAcademicYearFilter');
+    const banner = document.getElementById(isTeacher ? 'teacherArchiveYearBanner' : 'studentArchiveYearBanner');
+    if (!banner) return;
+    const selectedYear = sel ? String(sel.value || '').trim() : '';
+    const metaList = Array.isArray(window._attendanceAcademicYearsMeta) ? window._attendanceAcademicYearsMeta : [];
+    const meta = metaList.find(function(x) { return x && x.academic_year_id === selectedYear; });
+    if (meta && meta.is_archived) {
+        banner.innerHTML = '<span><strong>Mode Arsip (Hanya Baca):</strong> Menampilkan data historis Tahun Ajaran <strong>' + escapeHtml(selectedYear) + '</strong>. Seluruh rekaman tetap utuh dan tidak dihapus.</span>' +
+            '<span style="font-weight:700;">' + escapeHtml(isTeacher ? (meta.teacher_raw_rows || 0) : (meta.student_raw_rows || 0)) + ' log tercatat</span>';
+        banner.style.display = 'flex';
+    } else {
+        banner.style.display = 'none';
+        banner.innerHTML = '';
+    }
+}
+
+function onAttendanceAcademicYearFilterChange(scope) {
+    const isTeacher = scope === 'teacher';
+    const sel = document.getElementById(isTeacher ? 'teacherAttendanceAcademicYearFilter' : 'attendanceAcademicYearFilter');
+    const selectedYear = sel ? String(sel.value || '').trim() : '';
+    const metaList = Array.isArray(window._attendanceAcademicYearsMeta) ? window._attendanceAcademicYearsMeta : [];
+    const meta = metaList.find(function(x) { return x && x.academic_year_id === selectedYear; });
+    const tableState = isTeacher ? teacherAttendanceTableState : studentAttendanceTableState;
+    if (selectedYear && (!meta || meta.is_archived || !meta.is_active) && (tableState.datePreset === '7d' || tableState.datePreset === 'today')) {
+        tableState.datePreset = 'all';
+    }
+    syncAttendanceArchiveBanner(scope);
+    if (isTeacher) loadTeacherAttendance();
+    else loadStudentAttendance();
 }
 
 function showAttendanceView() {
@@ -22181,6 +22420,7 @@ function resetAllTeacherAttendanceFilters() {
     teacherAttendanceTableState.searchQuery = '';
     teacherAttendanceTableState.datePreset = '7d';
     teacherAttendanceTableState.currentPage = 1;
+    syncAttendanceArchiveBanner('teacher');
     syncAttendanceScopeBarUI('teacher', teacherAttendanceTableState.datePreset, teacherAttendanceTableState.viewMode, '');
     loadTeacherAttendance();
 }
@@ -22342,6 +22582,12 @@ function initTeacherAttendanceModule() {
                 });
             });
         });
+        const tYearFilter = document.getElementById('teacherAttendanceAcademicYearFilter');
+        if (tYearFilter) {
+            tYearFilter.addEventListener('change', function() {
+                onAttendanceAcademicYearFilterChange('teacher');
+            });
+        }
         const classFilter = document.getElementById('teacherAttendanceClassFilter'); if (classFilter) classFilter.addEventListener('change', function(){ loadTeacherAttendance(); });
         const subjectFilter = document.getElementById('teacherAttendanceSubjectFilter'); if (subjectFilter) subjectFilter.addEventListener('change', function(){ loadTeacherAttendance(); });
 
@@ -34864,6 +35110,10 @@ function onDashboardLoaded(data) {
     if (cetakTab) {
         cetakTab.style.display = isAdmin ? '' : 'none';
     }
+    const arsipTab = document.getElementById('settingsTab_arsip_presensi');
+    if (arsipTab) {
+        arsipTab.style.display = isAdmin ? '' : 'none';
+    }
     if (window.SimataPrint && typeof window.SimataPrint.loadSettings === 'function') {
         window.SimataPrint.loadSettings().catch(function(){});
     }
@@ -35054,16 +35304,19 @@ function showSettingsView(initialCategory) {
     const tabCetak = document.getElementById('settingsTab_cetak');
     if (tabCetak) tabCetak.style.display = isCurrentUserAdmin ? '' : 'none';
 
+    const tabArsip = document.getElementById('settingsTab_arsip_presensi');
+    if (tabArsip) tabArsip.style.display = isCurrentUserAdmin ? '' : 'none';
+
     // Default to 'akun' or requested category (guarantees NO BLANK STATE)
     switchSettingsCategory(initialCategory || 'akun');
 }
 
 function switchSettingsCategory(catKey) {
-    const tabs = ['akun', 'akses', 'keamanan', 'bukti_foto', 'auto_alpa', 'cetak'];
+    const tabs = ['akun', 'akses', 'keamanan', 'bukti_foto', 'auto_alpa', 'cetak', 'arsip_presensi'];
     let target = (tabs.indexOf(catKey) !== -1) ? catKey : 'akun';
 
     // Role security check: Non-admin cannot access admin-only tabs
-    if (!isCurrentUserAdmin && (target === 'keamanan' || target === 'bukti_foto' || target === 'auto_alpa' || target === 'cetak')) {
+    if (!isCurrentUserAdmin && (target === 'keamanan' || target === 'bukti_foto' || target === 'auto_alpa' || target === 'cetak' || target === 'arsip_presensi')) {
         target = 'akun';
     }
 
@@ -35102,6 +35355,11 @@ function switchSettingsCategory(catKey) {
     // Auto-load Print Settings when Admin switches to 'cetak'
     if (target === 'cetak' && isCurrentUserAdmin) {
         loadPrintSettingsForm();
+    }
+
+    // Auto-load Attendance Archives & Monthly Summaries when Admin switches to 'arsip_presensi'
+    if (target === 'arsip_presensi' && isCurrentUserAdmin) {
+        loadAttendanceArchiveSettings();
     }
 }
 
@@ -35239,6 +35497,299 @@ function saveTeacherAutoAlpaSettings() {
         }
         alert(msg);
     }).updateTeacherAutoAlpaConfig(payload);
+}
+
+// === SMT-PRESENSI-005: ARSIP TAHUN AJARAN & RINGKASAN BULANAN ===
+window._attMonthlyModalState = {
+    academicYearId: '',
+    month: '',
+    type: 'students',
+    rows: []
+};
+
+function formatSummaryMonthLabel(monthStr) {
+    if (!monthStr || !/^\d{4}-\d{2}$/.test(String(monthStr))) return monthStr || '-';
+    const monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const parts = String(monthStr).split('-');
+    const idx = parseInt(parts[1], 10) - 1;
+    return (monthsId[idx] || parts[1]) + ' ' + parts[0];
+}
+
+function loadAttendanceArchiveSettings() {
+    if (!isCurrentUserAdmin || !window.simataClient) return;
+    const monthsBody = document.getElementById('attArchiveMonthsTableBody');
+    const yearsList = document.getElementById('attArchiveYearsList');
+    if (monthsBody) monthsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">Memuat data ringkasan bulanan...</td></tr>';
+    if (yearsList) yearsList.innerHTML = '<div style="text-align:center;color:#64748b;padding:14px;font-size:13px;">Memuat daftar tahun ajaran...</div>';
+
+    simataClient.withSuccessHandler(function(res) {
+        const data = (res && res.data) || {};
+        const stats = data.storage_stats || {};
+        const months = Array.isArray(data.monthly_summaries) ? data.monthly_summaries : [];
+        const years = Array.isArray(data.academic_years) ? data.academic_years : [];
+        window._attendanceAcademicYearsMeta = years;
+        renderAttendanceAcademicYearDropdowns(false);
+
+        const elSR = document.getElementById('attArchKpiStudentRows');
+        const elSS = document.getElementById('attArchKpiStudentSize');
+        const elTR = document.getElementById('attArchKpiTeacherRows');
+        const elTS = document.getElementById('attArchKpiTeacherSize');
+        const elSumR = document.getElementById('attArchKpiSummaryRows');
+        const elSumS = document.getElementById('attArchKpiSummarySize');
+        const elRun = document.getElementById('attArchKpiSchedulerRun');
+
+        if (elSR) elSR.textContent = Number(stats.student_raw_rows || 0).toLocaleString('id-ID');
+        if (elSS) elSS.textContent = 'Ukuran DB: ' + (stats.student_raw_size || '-');
+        if (elTR) elTR.textContent = Number(stats.teacher_raw_rows || 0).toLocaleString('id-ID');
+        if (elTS) elTS.textContent = 'Ukuran DB: ' + (stats.teacher_raw_size || '-');
+        const totalSumRows = Number(stats.student_summary_rows || 0) + Number(stats.teacher_summary_rows || 0);
+        if (elSumR) elSumR.textContent = totalSumRows.toLocaleString('id-ID');
+        if (elSumS) elSumS.textContent = 'Siswa ' + (stats.student_summary_size || '-') + ' • Guru ' + (stats.teacher_summary_size || '-');
+        if (elRun) {
+            const lastRun = data.scheduler_status && data.scheduler_status.last_run_at
+                ? formatAttendanceDate(data.scheduler_status.last_run_at) + ' ' + formatAttendanceTime(data.scheduler_status.last_run_at)
+                : 'Otomatis 6 jam';
+            elRun.textContent = 'Terakhir: ' + lastRun;
+        }
+
+        if (monthsBody) {
+            if (months.length === 0) {
+                monthsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">Belum ada ringkasan bulanan. Klik <strong>Perbarui Ringkasan Sekarang</strong> di kanan atas.</td></tr>';
+            } else {
+                monthsBody.innerHTML = months.map(function(m) {
+                    const monthLabel = formatSummaryMonthLabel(m.summary_month);
+                    const statusBadge = m.is_locked
+                        ? '<span class="att-archive-badge is-locked">Terkunci</span>'
+                        : '<span class="att-archive-badge is-open">Bulan Berjalan</span>';
+                    const sRekap = 'H:' + (m.student_hadir_days || 0) + ' • S:' + (m.student_sakit_days || 0) + ' • I:' + (m.student_izin_days || 0) + ' • A:' + (m.student_alpa_days || 0);
+                    return '<tr>' +
+                        '<td><strong>' + escapeHtml(monthLabel) + '</strong><br><small style="color:#64748b;">' + escapeHtml(m.summary_month) + '</small></td>' +
+                        '<td>' + escapeHtml(m.academic_year_id) + '</td>' +
+                        '<td><strong>' + (m.student_summary_rows || 0) + '</strong> siswa<br><small style="color:#64748b;">' + Number(m.student_raw_rows || 0).toLocaleString('id-ID') + ' log</small></td>' +
+                        '<td style="font-size:12px;">' + escapeHtml(sRekap) + '</td>' +
+                        '<td><strong>' + (m.teacher_summary_rows || 0) + '</strong> guru<br><small style="color:#64748b;">' + Number(m.teacher_raw_rows || 0).toLocaleString('id-ID') + ' log</small></td>' +
+                        '<td>' + statusBadge + '</td>' +
+                        '<td style="text-align:center;white-space:nowrap;">' +
+                            '<button type="button" class="btn-action btn-action-detail" style="margin-right:4px;" onclick="openAttMonthlySummaryModal(\'' + escapeAttr(m.academic_year_id) + '\', \'' + escapeAttr(m.summary_month) + '\', \'students\')">Lihat</button>' +
+                            '<button type="button" class="btn-action btn-action-edit att-archive-excel-btn" onclick="openAttMonthlySummaryModal(\'' + escapeAttr(m.academic_year_id) + '\', \'' + escapeAttr(m.summary_month) + '\', \'students\', true)">Excel</button>' +
+                        '</td>' +
+                    '</tr>';
+                }).join('');
+            }
+        }
+
+        if (yearsList) {
+            if (years.length === 0) {
+                yearsList.innerHTML = '<div style="text-align:center;color:#64748b;padding:14px;">Belum ada data tahun ajaran.</div>';
+            } else {
+                yearsList.innerHTML = years.map(function(y) {
+                    const badge = y.is_archived
+                        ? '<span class="att-archive-badge is-archived">Diarsipkan (Hanya Baca)</span>'
+                        : (y.is_active ? '<span class="att-archive-badge is-active">Tahun Aktif</span>' : '<span class="att-archive-badge is-open">Terbuka</span>');
+                    const btnHtml = y.is_archived
+                        ? '<button type="button" class="btn-secondary" style="padding:7px 14px;font-size:12.5px;" onclick="toggleAcademicYearArchiveState(\'' + escapeAttr(y.academic_year_id) + '\', false)">Buka Kunci Arsip</button>'
+                        : '<button type="button" class="login-button" style="margin:0;width:auto;padding:7px 14px;font-size:12.5px;border-radius:8px;background:#b45309;" onclick="toggleAcademicYearArchiveState(\'' + escapeAttr(y.academic_year_id) + '\', true)">Arsipkan Tahun</button>';
+                    const metaInfo = 'Log Siswa: ' + Number(y.student_raw_rows || 0).toLocaleString('id-ID') +
+                        ' • Log Guru: ' + Number(y.teacher_raw_rows || 0).toLocaleString('id-ID') +
+                        ' • Ringkasan: ' + (Number(y.student_summary_rows || 0) + Number(y.teacher_summary_rows || 0));
+                    return '<div class="att-archive-year-card">' +
+                        '<div style="min-width:0;flex:1 1 240px;">' +
+                            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+                                '<strong style="font-size:14px;color:#0f172a;">' + escapeHtml(y.name || y.academic_year_id) + '</strong>' +
+                                badge +
+                            '</div>' +
+                            '<div style="font-size:12px;color:#475569;">' + escapeHtml(metaInfo) + '</div>' +
+                            (y.archived_at ? '<div style="font-size:11.5px;color:#92400e;margin-top:2px;">Diarsipkan pada: ' + escapeHtml(formatAttendanceDate(y.archived_at)) + (y.archive_note ? (' • ' + escapeHtml(y.archive_note)) : '') + '</div>' : '') +
+                        '</div>' +
+                        '<div>' + btnHtml + '</div>' +
+                    '</div>';
+                }).join('');
+            }
+        }
+    }).withFailureHandler(function(err) {
+        const msg = (err && err.message) || 'Gagal memuat overview arsip presensi.';
+        if (monthsBody) monthsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#ef4444;padding:18px;">' + escapeHtml(msg) + '</td></tr>';
+        if (yearsList) yearsList.innerHTML = '<div style="text-align:center;color:#ef4444;padding:14px;">' + escapeHtml(msg) + '</div>';
+    }).getAttendanceArchiveOverview();
+}
+
+function rebuildAttendanceArchiveSummaries() {
+    if (!isCurrentUserAdmin) return;
+    if (typeof showToast === 'function') showToast('loading', 'Memproses Ringkasan', 'Menyusun ringkasan presensi bulanan...');
+    simataClient.withSuccessHandler(function(res) {
+        if (typeof hideToast === 'function') hideToast();
+        if (typeof showToast === 'function') showToast('success', 'Berhasil', (res && res.message) || 'Ringkasan bulanan diperbarui.');
+        loadAttendanceArchiveSettings();
+    }).withFailureHandler(function(err) {
+        if (typeof hideToast === 'function') hideToast();
+        if (typeof showToast === 'function') showToast('error', 'Gagal', (err && err.message) || 'Gagal memperbarui ringkasan bulanan.');
+    }).rebuildAttendanceMonthlySummary({ lock_completed_months: true });
+}
+
+async function toggleAcademicYearArchiveState(academicYearId, archiveIt) {
+    if (!isCurrentUserAdmin) return;
+    const msg = archiveIt
+        ? ('Arsipkan Tahun Ajaran ' + academicYearId + '?\n\nRingkasan bulanan akan dibangun & dikunci otomatis, dan presensi pada tahun tersebut menjadi Hanya Baca (Zero Data Loss — tidak ada record yang dihapus).')
+        : ('Buka kunci arsip Tahun Ajaran ' + academicYearId + ' agar bisa diedit kembali?');
+    const ok = await window.simataConfirm(msg, {
+        title: archiveIt ? 'Arsipkan Tahun Ajaran' : 'Buka Kunci Arsip',
+        confirmText: archiveIt ? 'Ya, Arsipkan' : 'Ya, Buka Kunci',
+        danger: Boolean(archiveIt)
+    });
+    if (!ok) return;
+
+    if (typeof showToast === 'function') showToast('loading', archiveIt ? 'Mengarsipkan...' : 'Membuka Kunci...', 'Memproses status arsip tahun ajaran...');
+    const call = archiveIt
+        ? simataClient.archiveAttendanceAcademicYear(academicYearId, {})
+        : simataClient.unarchiveAttendanceAcademicYear(academicYearId);
+    call.then(function(res) {
+        if (typeof hideToast === 'function') hideToast();
+        if (typeof showToast === 'function') showToast('success', 'Berhasil', (res && res.message) || 'Status arsip diperbarui.');
+        loadAttendanceArchiveSettings();
+        loadAttendanceArchiveYearsMetadata();
+    }).catch(function(err) {
+        if (typeof hideToast === 'function') hideToast();
+        if (typeof showToast === 'function') showToast('error', 'Gagal', (err && err.message) || 'Gagal memperbarui status arsip.');
+    });
+}
+
+function openAttMonthlySummaryModal(academicYearId, month, type, autoExportExcel) {
+    const modal = document.getElementById('attMonthlySummaryModal');
+    if (!modal) return;
+    window._attMonthlyModalState = {
+        academicYearId: academicYearId,
+        month: month,
+        type: type === 'teachers' ? 'teachers' : 'students',
+        rows: []
+    };
+    const titleEl = document.getElementById('attMonthlySummaryModalTitle');
+    const subEl = document.getElementById('attMonthlySummaryModalSub');
+    if (titleEl) titleEl.textContent = 'Ringkasan Presensi • ' + formatSummaryMonthLabel(month);
+    if (subEl) subEl.textContent = 'Tahun Ajaran ' + academicYearId;
+    syncAttMonthlySummaryTabs();
+    modal.style.display = 'flex';
+    fetchAttMonthlySummaryModalData(Boolean(autoExportExcel));
+}
+
+function closeAttMonthlySummaryModal() {
+    const modal = document.getElementById('attMonthlySummaryModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function switchAttMonthlySummaryType(type) {
+    window._attMonthlyModalState.type = type === 'teachers' ? 'teachers' : 'students';
+    syncAttMonthlySummaryTabs();
+    fetchAttMonthlySummaryModalData(false);
+}
+
+function syncAttMonthlySummaryTabs() {
+    const isTeachers = window._attMonthlyModalState.type === 'teachers';
+    const bS = document.getElementById('attSumTabStudents');
+    const bT = document.getElementById('attSumTabTeachers');
+    const cFilter = document.getElementById('attMonthlySummaryClassFilter');
+    if (bS) bS.classList.toggle('is-active', !isTeachers);
+    if (bT) bT.classList.toggle('is-active', isTeachers);
+    if (cFilter) cFilter.style.display = isTeachers ? 'none' : '';
+}
+
+function fetchAttMonthlySummaryModalData(autoExportExcel) {
+    const st = window._attMonthlyModalState;
+    const tbody = document.getElementById('attMonthlySummaryModalTbody');
+    const thead = document.getElementById('attMonthlySummaryModalThead');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:20px;">Memuat detail ringkasan...</td></tr>';
+
+    simataClient.withSuccessHandler(function(res) {
+        const rows = (res && res.data && Array.isArray(res.data.rows)) ? res.data.rows : [];
+        st.rows = rows;
+        const cFilter = document.getElementById('attMonthlySummaryClassFilter');
+        if (cFilter && st.type === 'students') {
+            const cur = cFilter.value;
+            const classesMap = {};
+            rows.forEach(function(r) {
+                if (r.class_id) classesMap[r.class_id] = r.class_name || r.class_id;
+            });
+            const cIds = Object.keys(classesMap).sort(function(a, b) { return classesMap[a].localeCompare(classesMap[b]); });
+            cFilter.innerHTML = '<option value="">(Semua Kelas)</option>' + cIds.map(function(id) {
+                return '<option value="' + escapeAttr(id) + '">' + escapeHtml(classesMap[id]) + '</option>';
+            }).join('');
+            if (cur && classesMap[cur]) cFilter.value = cur;
+        }
+        renderAttMonthlySummaryModalRows();
+        if (autoExportExcel) exportAttMonthlySummaryExcel();
+    }).withFailureHandler(function(err) {
+        if (thead) thead.innerHTML = '';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#ef4444;padding:20px;">' + escapeHtml((err && err.message) || 'Gagal memuat detail.') + '</td></tr>';
+    }).getAttendanceMonthlySummaryDetail({
+        academic_year_id: st.academicYearId,
+        month: st.month,
+        type: st.type
+    });
+}
+
+function getFilteredAttMonthlyModalRows() {
+    const st = window._attMonthlyModalState;
+    const rows = Array.isArray(st.rows) ? st.rows : [];
+    if (st.type !== 'students') return rows;
+    const cFilter = document.getElementById('attMonthlySummaryClassFilter');
+    const cid = cFilter ? cFilter.value : '';
+    return cid ? rows.filter(function(r) { return r.class_id === cid; }) : rows;
+}
+
+function renderAttMonthlySummaryModalRows() {
+    const st = window._attMonthlyModalState;
+    const thead = document.getElementById('attMonthlySummaryModalThead');
+    const tbody = document.getElementById('attMonthlySummaryModalTbody');
+    if (!thead || !tbody) return;
+    const rows = getFilteredAttMonthlyModalRows();
+    if (st.type === 'teachers') {
+        thead.innerHTML = '<tr><th>No</th><th>Nama Guru</th><th>Hari</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Total JP</th><th>Auto-Alpa</th></tr>';
+        tbody.innerHTML = rows.length === 0
+            ? '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:18px;">Tidak ada data ringkasan guru.</td></tr>'
+            : rows.map(function(r, i) {
+                return '<tr><td>' + (i + 1) + '</td><td><strong>' + escapeHtml(r.teacher_name || r.teacher_id) + '</strong></td><td>' + r.total_days + '</td><td>' + r.hadir_days + '</td><td>' + r.sakit_days + '</td><td>' + r.izin_days + '</td><td>' + r.alpa_days + '</td><td>' + r.total_jp + '</td><td>' + (r.auto_alpa_jp || 0) + ' JP</td></tr>';
+            }).join('');
+        return;
+    }
+    thead.innerHTML = '<tr><th>No</th><th>Nama Siswa</th><th>Kelas</th><th>Hari</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Total JP</th></tr>';
+    tbody.innerHTML = rows.length === 0
+        ? '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:18px;">Tidak ada data ringkasan siswa.</td></tr>'
+        : rows.map(function(r, i) {
+            return '<tr><td>' + (i + 1) + '</td><td><strong>' + escapeHtml(r.student_name || r.student_id) + '</strong></td><td>' + escapeHtml(r.class_name || r.class_id) + '</td><td>' + r.total_days + '</td><td>' + r.hadir_days + '</td><td>' + r.sakit_days + '</td><td>' + r.izin_days + '</td><td>' + r.alpa_days + '</td><td>' + r.total_jp + '</td></tr>';
+        }).join('');
+}
+
+function exportAttMonthlySummaryExcel() {
+    const st = window._attMonthlyModalState;
+    const rows = getFilteredAttMonthlyModalRows();
+    if (!rows.length) {
+        if (typeof showToast === 'function') showToast('warning', 'Kosong', 'Tidak ada data ringkasan untuk diekspor.');
+        return;
+    }
+    const isTeachers = st.type === 'teachers';
+    const headers = isTeachers
+        ? ['No', 'Nama Guru', 'Total Hari', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Total JP', 'Auto-Alpa JP']
+        : ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Total Hari', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Total JP'];
+    const dataRows = rows.map(function(r, idx) {
+        if (isTeachers) {
+            return [idx + 1, r.teacher_name || r.teacher_id, r.total_days, r.hadir_days, r.sakit_days, r.izin_days, r.alpa_days, r.total_jp, r.auto_alpa_jp || 0];
+        }
+        return [idx + 1, r.student_nis || '-', r.student_name || r.student_id, r.class_name || r.class_id, r.total_days, r.hadir_days, r.sakit_days, r.izin_days, r.alpa_days, r.total_jp];
+    });
+    if (window.SimataPrint && typeof window.SimataPrint.exportFormattedExcel === 'function') {
+        window.SimataPrint.exportFormattedExcel({
+            filename: 'Ringkasan_Bulanan_' + (isTeachers ? 'Guru' : 'Siswa') + '_' + st.month + '.xlsx',
+            sheet_name: 'Ringkasan ' + st.month,
+            title: 'RINGKASAN PRESENSI BULANAN ' + (isTeachers ? 'GURU' : 'SISWA'),
+            subtitle: 'Periode ' + formatSummaryMonthLabel(st.month) + ' • Tahun Ajaran ' + st.academicYearId,
+            orientation: 'landscape',
+            headers: headers,
+            columns: headers.map(function(_, ci) { return { align: ci === 1 || ci === 2 ? 'left' : 'center', type: ci >= headers.length - 6 ? 'int' : 'text', width: ci === 2 ? 26 : 12 }; }),
+            rows: dataRows,
+            include_principal_sig: true
+        }).catch(function() {});
+    } else {
+        exportCsvFile('Ringkasan_Bulanan_' + st.month + '.csv', headers, dataRows);
+    }
 }
 
 // === PENGATURAN CETAK & KOP SURAT RESMI + VISUAL STUDIO EDITOR ===

@@ -19,6 +19,7 @@ const gradesRoutes = require('./grades.routes');
 const achievementsRoutes = require('./achievements.routes');
 const calendarRoutes = require('./calendar.routes');
 const printSettingsRoutes = require('./print-settings.routes');
+const attendanceArchiveRoutes = require('./attendance-archive.routes');
 const masterService = require('../services/master.service');
 const authMiddleware = require('../middleware/auth.middleware');
 
@@ -58,6 +59,7 @@ router.use('/teachers', teachersRoutes);
 router.use('/classes', classesRoutes);
 router.use('/students', studentsRoutes);
 router.use('/users', usersRoutes);
+router.use('/attendance/archives', attendanceArchiveRoutes);
 router.use('/attendance/students', studentAttendanceRoutes);
 router.use('/attendance/teachers', teacherAttendanceRoutes);
 router.use('/responder', responderRoutes);

@@ -41,9 +41,9 @@ async function runTests() {
   assert.ok(stat.size > 2000000, `dashboard.html size too small: ${stat.size}`);
 
   const html = fs.readFileSync(DASHBOARD_PATH, 'utf8');
-  assert.ok(html.includes('/css/calendar.css?v=smt030'), 'Missing calendar.css?v=smt030');
-  assert.ok(html.includes('/js/simata-client.js?v=smt030'), 'Missing simata-client.js?v=smt030');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt030'), 'Missing calendar-module.js?v=smt030');
+  assert.ok(html.includes('/css/calendar.css?v=smt031'), 'Missing calendar.css?v=smt031');
+  assert.ok(html.includes('/js/simata-client.js?v=smt031'), 'Missing simata-client.js?v=smt031');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt031'), 'Missing calendar-module.js?v=smt031');
 
   // Scope bar anchors
   assert.ok(html.includes('id="studentAttScopeBar"'), 'Missing #studentAttScopeBar');

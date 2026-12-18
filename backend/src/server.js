@@ -4,6 +4,7 @@ const logger = require('./utils/logger.util');
 const { closePool } = require('./config/database');
 const evidenceRetentionService = require('./services/evidence-retention.service');
 const teacherAttendanceService = require('./services/teacher-attendance.service');
+const attendanceArchiveService = require('./services/attendance-archive.service');
 
 const server = app.listen(env.PORT, () => {
   logger.info(`=======================================================`);
@@ -14,6 +15,7 @@ const server = app.listen(env.PORT, () => {
   logger.info(`=======================================================`);
   evidenceRetentionService.startScheduler();
   teacherAttendanceService.startAutoAlpaScheduler();
+  attendanceArchiveService.startScheduler();
 });
 
 // Graceful shutdown handlers
@@ -21,6 +23,7 @@ async function handleShutdown(signal) {
   logger.info(`Received ${signal}. Shutting down gracefully...`);
   evidenceRetentionService.stopScheduler();
   teacherAttendanceService.stopAutoAlpaScheduler();
+  attendanceArchiveService.stopScheduler();
   server.close(async () => {
     logger.info('HTTP server closed.');
     await closePool();

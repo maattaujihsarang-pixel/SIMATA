@@ -3,6 +3,7 @@ const studentRepository = require('../repositories/student.repository');
 const classRepository = require('../repositories/class.repository');
 const academicYearRepository = require('../repositories/academic-year.repository');
 const calendarService = require('./calendar.service');
+const attendanceArchiveService = require('./attendance-archive.service');
 const db = require('../config/database');
 const { withTransaction } = db;
 const { generateUUID } = require('../utils/id-generator.util');
@@ -131,6 +132,7 @@ class StudentAttendanceService {
     if (!activeYear) {
       throw new BadRequestError('Tahun ajaran aktif belum dikonfigurasi');
     }
+    await attendanceArchiveService.assertYearNotArchived(activeYear.academic_year_id);
 
     await this.assertCalendarAndModeCompatibility(attendance_date, [periodNum], [student_id], null);
 
@@ -188,6 +190,7 @@ class StudentAttendanceService {
     if (!activeYear) {
       throw new BadRequestError('Tahun ajaran aktif belum dikonfigurasi');
     }
+    await attendanceArchiveService.assertYearNotArchived(activeYear.academic_year_id);
 
     const parsedPeriods = [...new Set(periods.map(p => {
       const num = parseInt(p, 10);
@@ -307,6 +310,7 @@ class StudentAttendanceService {
     if (!activeYear) {
       throw new BadRequestError('Tahun ajaran aktif belum dikonfigurasi');
     }
+    await attendanceArchiveService.assertYearNotArchived(activeYear.academic_year_id);
 
     const today = getTodayISODate();
 
@@ -388,6 +392,7 @@ class StudentAttendanceService {
     if (!existing) {
       throw new NotFoundError(`Presensi siswa dengan ID '${attendanceId}' tidak ditemukan`);
     }
+    await attendanceArchiveService.assertYearNotArchived(existing.academic_year_id);
 
     if (status && !VALID_STATUSES.includes(status)) {
       throw new BadRequestError(`Status tidak valid. Nilai yang diperbolehkan: ${VALID_STATUSES.join(', ')}`);
