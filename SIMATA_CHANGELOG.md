@@ -68,6 +68,22 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-KALENDER-010` — Redesign Tampilan Mobile Kalender Akademik (Opsi A: Clean Emerald & Compact Calendar)
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt036` (`calendar.css`, `calendar-module.js`)
+- **Ringkasan**:
+  - **Penghapusan Header Ganda & Toolbar Tunggal (`dashboard.html`, `calendar.css`, `calendar-module.js`)**:
+    - Menghapus bar duplikat `.cal-mob-topbar` di bawah topbar global mobile SIMATA, menyinkronkan sub-label topbar `#topbarCategoryLabel` menjadi `TA <tahun_ajaran>` di viewport mobile (`<= 768px`), serta menyatukan tab segmented emerald (`Kalender | Daftar | Hari Efektif`) dengan tombol `+ Agenda` dalam satu baris `.cal-mob-toolbar`.
+    - Menambahkan bilah konteks `.cal-mob-year-bar` (`#calMobListSearchInput` & `#calMobYearSelect`) pada tab `Daftar` dan `Hari Efektif` tanpa membebani tampilan awal tab `Kalender`.
+  - **Grid Kalender Mobile Lebih Informatif (`calendar.css`, `calendar-module.js`)**:
+    - Menambahkan tombol cepat **`Hari Ini`** (`.cal-mob-today-pill`), subtitle rentang bulan Hijriah otomatis (mis. `Jumadil Akhir – Rajab 1448 H`), sorotan kolom Jumat berwarna merah muda lembut, serta indikator **strip garis warna horizontal** (`.cal-mob-bars` / `.cal-mob-bar`) per kategori di bawah angka tanggal.
+  - **Kartu Agenda Opsi A, Safe Padding Bottom Nav, & Action Bottom Sheet (`dashboard.html`, `calendar.css`, `calendar-module.js`)**:
+    - Merombak kartu agenda mobile (`.cal-mob-agenda-card`) dengan garis aksen kiri 4px, pill rentang tanggal satu baris (`.cal-mob-date-pill`), badge kategori, metadata ringkas waktu/mode presensi (`Mode Kegiatan 1×` / `Libur Penuh`), dan tombol **`⋯`** yang membuka bottom sheet `#calMobActionSheet` (*Edit Agenda / Hapus Agenda*) agar kartu tidak ramai.
+    - Menambahkan ruang bawah aman (`padding-bottom: 108px`) pada `.cal-mob-shell` sehingga kartu terbawah tidak lagi terpotong tombol `Scan QR` bottom navigation, sementara seluruh tampilan Desktop (`> 768px`), Cetak, & Ekspor Excel tetap utuh.
+- **File Terkait**: `public/dashboard.html`, `public/css/calendar.css`, `public/js/calendar-module.js`, `backend/tests/test_smt_kalender_001.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-NILAI-011` — Penghapusan Skema Akun Orang Tua & Publikasi Wali di Menu Nilai (Khusus Guru & Admin)
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt035` (`grades.css`, `grades-module.js`, `simata-client.js`)

@@ -1007,7 +1007,7 @@
 }
 
 /* ============================================================================
- * MOBILE VIEW (<= 768px) — Matches Approved Mobile Mockup + Global SIMATA Rules
+ * MOBILE VIEW (<= 768px) — Opsi A: Clean Emerald & Compact Calendar
  * ============================================================================ */
 @media (max-width: 768px) {
   #calendarContent .cal-desk-shell {
@@ -1018,7 +1018,7 @@
     display: flex !important;
     flex-direction: column;
     gap: 12px;
-    padding-bottom: 92px;
+    padding-bottom: 108px;
   }
 
   /* CRITICAL: Never show print buttons on mobile */
@@ -1041,141 +1041,191 @@
     gap: 10px;
   }
 
-  .cal-mob-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 10px 12px;
-  }
-
-  .cal-mob-top-left {
+  /* Single-row compact toolbar: Segmented Tabs + "+ Agenda" */
+  .cal-mob-toolbar {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
   }
 
-  .cal-mob-back {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    border: 1px solid #e2e8f0;
-    background: #f8fafc;
-    color: #0f172a;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  .cal-mob-title {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 800;
-    color: #0f172a;
-    white-space: nowrap;
-  }
-
-  .cal-mob-year-select {
-    background: #ecfdf5;
-    color: #116944;
-    border: 1px solid #a7f3d0;
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 11px;
-    font-weight: 700;
-    min-height: 28px !important;
-  }
-
-  .cal-mob-add-btn {
-    background: #116944;
-    color: #ffffff;
-    border: none;
-    border-radius: 10px;
-    padding: 7px 11px;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  /* 3-tab Segmented Bar */
   .cal-mob-tabs {
+    flex: 1;
+    min-width: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: #eef2f6;
-    padding: 4px;
-    border-radius: 12px;
-    gap: 4px;
+    background: #e9eef3;
+    padding: 3px;
+    border-radius: 999px;
+    gap: 2px;
   }
 
   .cal-mob-tab {
     border: none;
     background: transparent;
     color: #475569;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     padding: 8px 6px;
-    border-radius: 9px;
+    border-radius: 999px;
     cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: all 0.16s ease;
   }
 
   .cal-mob-tab.active {
-    background: #ffffff;
-    color: #0f172a;
+    background: #116944;
+    color: #ffffff;
     font-weight: 700;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 2px 6px rgba(17, 105, 68, 0.22);
+  }
+
+  .cal-mob-add-btn {
+    background: #116944;
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(17, 105, 68, 0.2);
+  }
+
+  /* Search & Academic Year Context Bar (Daftar & Hari Efektif tabs) */
+  .cal-mob-year-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cal-mob-year-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  .cal-mob-search-input {
+    flex: 1;
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: #0f172a;
+    outline: none;
+  }
+
+  .cal-mob-search-input:focus {
+    border-color: #116944;
+  }
+
+  .cal-mob-year-select {
+    background: #ecfdf5;
+    color: #116944;
+    border: 1px solid #a7f3d0;
+    border-radius: 11px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 36px !important;
+    flex-shrink: 0;
   }
 
   /* Compact Mobile Month Grid Card */
   .cal-mob-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 12px 12px 14px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    border-radius: 18px;
+    padding: 14px 12px 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
 
   .cal-mob-month-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .cal-mob-month-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .cal-mob-nav-icon {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 20px;
+    line-height: 1;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .cal-mob-nav-icon:active {
+    background: #f1f5f9;
   }
 
   .cal-mob-month-title {
-    text-align: center;
+    text-align: left;
+    min-width: 0;
   }
 
   .cal-mob-month-main {
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 800;
     color: #0f172a;
+    line-height: 1.2;
   }
 
   .cal-mob-month-hijri {
     font-size: 11px;
+    font-weight: 500;
     color: #64748b;
-    margin-top: 1px;
+    margin-top: 2px;
+  }
+
+  .cal-mob-today-pill {
+    background: #ecfdf5;
+    color: #116944;
+    border: 1px solid #d1fae5;
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
   }
 
   .cal-mob-dow-row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     text-align: center;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #64748b;
-    padding-bottom: 6px;
-    border-bottom: 1px solid #f1f5f9;
-    margin-bottom: 4px;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 7px 0;
+    margin-bottom: 6px;
   }
 
   .cal-mob-dow-row span.is-friday {
@@ -1185,18 +1235,18 @@
   .cal-mob-days-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    row-gap: 4px;
+    gap: 4px 2px;
   }
 
   .cal-mob-day-btn {
     border: none;
     background: transparent;
-    height: 40px;
+    height: 42px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     cursor: pointer;
     border-radius: 10px;
     padding: 2px;
@@ -1218,34 +1268,47 @@
     color: #cbd5e1;
   }
 
+  .cal-mob-day-btn.is-friday:not(.is-outside) {
+    background: #fef2f2;
+  }
+
   .cal-mob-day-btn.is-friday:not(.is-outside):not(.is-selected) .cal-mob-day-num {
     color: #dc2626;
+    font-weight: 700;
   }
 
   .cal-mob-day-btn.is-today:not(.is-selected) .cal-mob-day-num {
     border: 1.5px solid #116944;
     color: #116944;
+    background: #ecfdf5;
     font-weight: 800;
+  }
+
+  .cal-mob-day-btn.is-selected {
+    background: #ecfdf5;
   }
 
   .cal-mob-day-btn.is-selected .cal-mob-day-num {
     background: #116944;
     color: #ffffff;
     font-weight: 800;
+    box-shadow: 0 2px 6px rgba(17, 105, 68, 0.28);
   }
 
-  .cal-mob-dots {
+  .cal-mob-bars {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-height: 5px;
+    gap: 2px;
+    width: 24px;
+    min-height: 4px;
   }
 
-  .cal-mob-dot {
-    width: 4.5px;
-    height: 4.5px;
-    border-radius: 50%;
+  .cal-mob-bar {
+    flex: 1;
+    max-width: 22px;
+    height: 3.5px;
+    border-radius: 999px;
   }
 
   /* Horizontal Category Chips */
@@ -1254,8 +1317,14 @@
     align-items: center;
     gap: 7px;
     overflow-x: auto;
-    padding: 2px 0 4px;
+    padding: 2px 0;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .cal-mob-chips::-webkit-scrollbar {
+    display: none;
   }
 
   .cal-mob-chip {
@@ -1263,7 +1332,7 @@
     background: #ffffff;
     color: #334155;
     border-radius: 999px;
-    padding: 6px 13px;
+    padding: 7px 14px;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -1275,19 +1344,43 @@
     background: #116944;
     border-color: #116944;
     color: #ffffff;
+    font-weight: 700;
   }
 
-  /* Stacked Mobile Agenda Cards */
+  /* Agenda Section Header */
   .cal-mob-agenda-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13.5px;
-    font-weight: 800;
-    color: #0f172a;
+    gap: 8px;
     padding: 2px 2px 0;
   }
 
+  .cal-mob-agenda-heading {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+
+  .cal-mob-agenda-count {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #64748b;
+  }
+
+  .cal-mob-scope-btn {
+    border: none;
+    background: none;
+    color: #116944;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 2px 0;
+  }
+
+  /* Opsi A Agenda Cards */
   .cal-mob-agenda-list {
     display: flex;
     flex-direction: column;
@@ -1299,11 +1392,17 @@
     border: 1px solid #e2e8f0;
     border-left: 4px solid #10b981;
     border-radius: 14px;
-    padding: 11px 12px;
+    padding: 12px 13px;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+  }
+
+  .cal-mob-agenda-card:active {
+    transform: scale(0.992);
   }
 
   .cal-mob-agenda-card--LIBUR { border-left-color: #dc2626; }
@@ -1314,58 +1413,182 @@
   .cal-mob-agenda-card--PRESTASI { border-left-color: #0d9488; }
   .cal-mob-agenda-card--LAINNYA { border-left-color: #475569; }
 
-  .cal-mob-datebox {
-    min-width: 48px;
-    border-radius: 10px;
-    padding: 6px 4px;
-    text-align: center;
-    flex-shrink: 0;
-    background: #f1f5f9;
-    color: #0f172a;
+  .cal-mob-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
 
-  .cal-mob-datebox--LIBUR { background: #fef2f2; color: #b91c1c; }
-  .cal-mob-datebox--UJIAN { background: #ede9fe; color: #6d28d9; }
-  .cal-mob-datebox--KEGIATAN { background: #dcfce7; color: #15803d; }
-  .cal-mob-datebox--RAPAT { background: #dbeafe; color: #1d4ed8; }
-  .cal-mob-datebox--PONDOK { background: #fef3c7; color: #b45309; }
-  .cal-mob-datebox--PRESTASI { background: #ccfbf1; color: #0f766e; }
-  .cal-mob-datebox--LAINNYA { background: #f1f5f9; color: #334155; }
-
-  .cal-mob-datebox-num {
-    font-size: 12.5px;
-    font-weight: 800;
-    line-height: 1.15;
-  }
-
-  .cal-mob-datebox-mon {
-    font-size: 10px;
-    font-weight: 600;
-    margin-top: 1px;
-  }
-
-  .cal-mob-card-body {
-    flex: 1;
+  .cal-mob-card-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
     min-width: 0;
   }
 
-  .cal-mob-card-title {
-    font-size: 13px;
+  .cal-mob-date-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-size: 11px;
     font-weight: 700;
+    white-space: nowrap;
+    line-height: 1.25;
+    background: #f1f5f9;
+    color: #334155;
+  }
+
+  .cal-mob-date-pill--LIBUR { background: #fee2e2; color: #b91c1c; }
+  .cal-mob-date-pill--UJIAN { background: #ede9fe; color: #6d28d9; }
+  .cal-mob-date-pill--KEGIATAN { background: #dcfce7; color: #15803d; }
+  .cal-mob-date-pill--RAPAT { background: #dbeafe; color: #1d4ed8; }
+  .cal-mob-date-pill--PONDOK { background: #fef3c7; color: #b45309; }
+  .cal-mob-date-pill--PRESTASI { background: #ccfbf1; color: #0f766e; }
+  .cal-mob-date-pill--LAINNYA { background: #f1f5f9; color: #334155; }
+
+  .cal-mob-more-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 18px;
+    line-height: 1;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .cal-mob-more-btn:active {
+    background: #f1f5f9;
+  }
+
+  .cal-mob-card-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+    margin-top: 1px;
+  }
+
+  .cal-mob-card-meta {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+  }
+
+  .cal-mob-heb-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 2px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .cal-mob-heb-row:last-child {
+    border-bottom: none;
+  }
+
+  /* Bottom Sheet Action Menu */
+  .cal-mob-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 10040;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .cal-mob-sheet-card {
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    border-radius: 20px 20px 0 0;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.16);
+  }
+
+  .cal-mob-sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    margin: 0 auto 2px;
+  }
+
+  .cal-mob-sheet-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cal-mob-sheet-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
     color: #0f172a;
     line-height: 1.3;
   }
 
-  .cal-mob-card-meta {
-    font-size: 11px;
+  .cal-mob-sheet-meta {
+    font-size: 12.5px;
     color: #64748b;
-    margin-top: 3px;
+    line-height: 1.45;
   }
 
-  .cal-mob-card-actions {
+  .cal-mob-sheet-desc {
+    font-size: 12.5px;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 11px;
+    line-height: 1.45;
+  }
+
+  .cal-mob-sheet-actions {
     display: flex;
-    gap: 6px;
-    margin-top: 6px;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .cal-mob-sheet-btn {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .cal-mob-sheet-btn.is-danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+  }
+
+  .cal-mob-sheet-btn.is-cancel {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #475569;
   }
 }
 

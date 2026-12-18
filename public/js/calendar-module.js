@@ -110,11 +110,13 @@
     },
     mobCategoryFilter: 'ALL',
     mobShowAllInMonth: true,
+    mobListSearch: '',
     listSearch: '',
     listCategoryFilter: 'ALL',
     overview: null,
     editingEventId: null,
     pendingDeleteEventId: null,
+    activeSheetEventId: null,
     canManage: false,
     pendingOpenOpts: null
   };
@@ -162,21 +164,42 @@
     return `${parseInt(parts[2], 10)} ${MONTH_SHORT_ID[mIdx] || parts[1]} ${parts[0]}`;
   }
 
-  function formatDateRangeBadge(startIso, endIso) {
-    if (!startIso) return { top: '-', bottom: '' };
+  function formatDateRangeInline(startIso, endIso) {
+    if (!startIso) return '-';
     const s = String(startIso).slice(0, 10);
     const e = String(endIso || s).slice(0, 10);
     const sp = s.split('-');
     const ep = e.split('-');
-    const mon = MONTH_SHORT_ID[parseInt(sp[1], 10)] || sp[1];
+    const sDay = parseInt(sp[2], 10);
+    const eDay = parseInt(ep[2], 10);
+    const sMon = MONTH_SHORT_ID[parseInt(sp[1], 10)] || sp[1];
     if (s === e) {
-      return { top: sp[2], bottom: mon };
+      return `${sDay} ${sMon}`;
     }
     if (sp[0] === ep[0] && sp[1] === ep[1]) {
-      return { top: `${sp[2]}–${ep[2]}`, bottom: mon };
+      return `${sDay} – ${eDay} ${sMon}`;
     }
-    const emon = MONTH_SHORT_ID[parseInt(ep[1], 10)] || ep[1];
-    return { top: `${sp[2]} ${mon}`, bottom: `s.d. ${ep[2]} ${emon}` };
+    const eMon = MONTH_SHORT_ID[parseInt(ep[1], 10)] || ep[1];
+    return `${sDay} ${sMon} – ${eDay} ${eMon}`;
+  }
+
+  function buildMobileEventMetaText(ev) {
+    if (!ev) return '';
+    const timePart = ev.start_time
+      ? `${ev.start_time}${ev.end_time ? ` – ${ev.end_time}` : ''} WIB`
+      : 'Seharian';
+    const mode = resolveEventModeCode(ev);
+    let modePart = 'KBM Aktif';
+    if (mode === 'DAILY_ONCE') {
+      modePart = ev.attendance_target && ev.attendance_target !== 'ALL'
+        ? `Mode Kegiatan 1× (${getEventTargetShortLabel(ev.attendance_target)})`
+        : 'Mode Kegiatan 1×';
+    } else if (mode === 'HOLIDAY') {
+      modePart = 'Libur Penuh';
+    }
+    const parts = [timePart, modePart];
+    if (ev.location) parts.push(ev.location);
+    return parts.join(' • ');
   }
 
   // Hijri date formatting using Intl.DateTimeFormat with arithmetic fallback
@@ -302,21 +325,32 @@
     return `${fb.day} ${fb.monthShort}`;
   }
 
-  function formatHijriMonthSubtitle(year, month) {
-    const midIso = `${year}-${String(month).padStart(2, '0')}-15`;
+  function getHijriMonthYearParts(isoDate) {
     try {
       if (hijriFullFmt && typeof hijriFullFmt.formatToParts === 'function') {
-        const dt = new Date(`${midIso}T00:00:00Z`);
+        const dt = new Date(`${isoDate}T00:00:00Z`);
         const parts = hijriFullFmt.formatToParts(dt);
         const monthLong = (parts.find((p) => p.type === 'month') || {}).value || '';
         const hy = (parts.find((p) => p.type === 'year') || {}).value || '';
         if (monthLong && hy) {
-          return `${monthLong} ${String(hy).replace(/[^0-9]/g, '')} H`;
+          return { monthLong, year: String(hy).replace(/[^0-9]/g, '') };
         }
       }
     } catch (_) {}
-    const fb = arithmeticHijriFallback(midIso);
-    return `${fb.monthLong} ${fb.year} H`;
+    const fb = arithmeticHijriFallback(isoDate);
+    return { monthLong: fb.monthLong, year: fb.year };
+  }
+
+  function formatHijriMonthSubtitle(year, month) {
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const firstIso = `${year}-${String(month).padStart(2, '0')}-01`;
+    const lastIso = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+    const first = getHijriMonthYearParts(firstIso);
+    const last = getHijriMonthYearParts(lastIso);
+    if (first.monthLong && last.monthLong && first.monthLong !== last.monthLong) {
+      return `${first.monthLong} – ${last.monthLong} ${last.year || first.year} H`;
+    }
+    return `${first.monthLong} ${first.year} H`;
   }
 
   function buildMonthCalendarMatrix(year, month) {
@@ -409,6 +443,21 @@
     window.__simataCalendarDailyActivityCache = monthDailyActivityCache;
   }
 
+  function syncMobileTopbarAcademicYear() {
+    const calEl = document.getElementById('calendarContent');
+    if (!calEl || calEl.style.display === 'none') return;
+    const lbl = document.getElementById('topbarCategoryLabel');
+    if (!lbl) return;
+    const isMobile = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 768px)').matches
+      : window.innerWidth <= 768;
+    if (isMobile) {
+      lbl.textContent = `TA ${state.academicYearId || '2026/2027'}`;
+    } else {
+      lbl.textContent = 'AKADEMIK';
+    }
+  }
+
   function renderYearOptions() {
     const years = (state.overview && state.overview.academic_years) || [
       { academic_year_id: state.academicYearId || '2026/2027', is_active: true }
@@ -431,6 +480,7 @@
       })
       .join('');
     if (mobSel) mobSel.innerHTML = mobHtml;
+    syncMobileTopbarAcademicYear();
   }
 
   function renderDesktopKpis() {
@@ -734,6 +784,10 @@
     const mobAgendaHead = document.getElementById('calMobAgendaTitle');
     const mobAgendaList = document.getElementById('calMobAgendaList');
     const mobCalPane = document.getElementById('calMobCalendarPane');
+    const mobChipsWrap = document.getElementById('calMobChipsWrap');
+    const mobYearBar = document.getElementById('calMobYearBar');
+    const mobYearLabel = document.getElementById('calMobYearLabel');
+    const mobListSearch = document.getElementById('calMobListSearchInput');
     const mobHebPane = document.getElementById('calMobHebPane');
 
     if (mobMonthTitle) {
@@ -748,7 +802,19 @@
     });
 
     if (mobCalPane) mobCalPane.style.display = state.mobileTab === 'calendar' ? '' : 'none';
+    if (mobChipsWrap) mobChipsWrap.style.display = state.mobileTab === 'heb' ? 'none' : '';
+    if (mobAgendaHead) mobAgendaHead.style.display = state.mobileTab === 'heb' ? 'none' : '';
     if (mobHebPane) mobHebPane.style.display = state.mobileTab === 'heb' ? '' : 'none';
+
+    if (mobYearBar) {
+      mobYearBar.style.display = state.mobileTab === 'calendar' ? 'none' : 'flex';
+    }
+    if (mobListSearch) {
+      mobListSearch.style.display = state.mobileTab === 'list' ? '' : 'none';
+    }
+    if (mobYearLabel) {
+      mobYearLabel.style.display = state.mobileTab === 'heb' ? '' : 'none';
+    }
 
     const allEvents = (state.overview && Array.isArray(state.overview.events)) ? state.overview.events : [];
     const todayIso = getWibToday();
@@ -769,15 +835,15 @@
           dayEvents.forEach((ev) => {
             if (!uniqueCats.includes(ev.category)) uniqueCats.push(ev.category);
           });
-          const dotsHtml = uniqueCats
+          const barsHtml = uniqueCats
             .slice(0, 3)
-            .map((cat) => `<span class="cal-mob-dot" style="background:${(CATEGORY_META[cat] || {}).color || '#10b981'};"></span>`)
+            .map((cat) => `<span class="cal-mob-bar" style="background:${(CATEGORY_META[cat] || {}).color || '#10b981'};"></span>`)
             .join('');
 
           return `
             <button type="button" class="${classes.join(' ')}" data-cal-mob-date="${esc(cell.iso)}">
               <span class="cal-mob-day-num">${cell.day}</span>
-              <span class="cal-mob-dots">${dotsHtml}</span>
+              <span class="cal-mob-bars">${barsHtml}</span>
             </button>
           `;
         })
@@ -788,7 +854,6 @@
       chip.classList.toggle('active', chip.dataset.calMobCat === state.mobCategoryFilter);
     });
 
-    // Month or selected-date agendas
     let listEvents = state.mobileTab === 'list'
       ? [...allEvents]
       : getEventsForMonth(state.viewYear, state.viewMonth, allEvents);
@@ -801,17 +866,27 @@
       listEvents = listEvents.filter((ev) => ev.category === state.mobCategoryFilter);
     }
 
+    if (state.mobileTab === 'list' && state.mobListSearch && state.mobListSearch.trim()) {
+      const q = state.mobListSearch.trim().toLowerCase();
+      listEvents = listEvents.filter(
+        (ev) =>
+          String(ev.title || '').toLowerCase().includes(q) ||
+          String(ev.location || '').toLowerCase().includes(q) ||
+          String(ev.description || '').toLowerCase().includes(q)
+      );
+    }
+
     if (mobAgendaHead) {
       const mName = MONTH_NAMES_ID[state.viewMonth] || '';
-      const headingLabel = state.mobileTab === 'list'
-        ? `Semua Agenda (${listEvents.length})`
+      const headingText = state.mobileTab === 'list'
+        ? 'Daftar Agenda'
         : (!state.mobShowAllInMonth && state.selectedDate
-            ? `Agenda ${formatDateIdShort(state.selectedDate)} (${listEvents.length})`
-            : `Agenda Bulan ${mName} (${listEvents.length})`);
+            ? `Agenda ${formatDateIdShort(state.selectedDate)}`
+            : `Agenda ${mName}`);
       mobAgendaHead.innerHTML = `
-        <span>${esc(headingLabel)}</span>
+        <div class="cal-mob-agenda-heading">${esc(headingText)} <span class="cal-mob-agenda-count">&bull; ${listEvents.length} Kegiatan</span></div>
         ${state.mobileTab === 'calendar'
-          ? `<button type="button" id="calMobScopeToggleBtn" style="border:none;background:none;color:#116944;font-size:12px;font-weight:700;cursor:pointer;">${state.mobShowAllInMonth ? 'Filter Tgl Terpilih' : 'Tampilkan Sebulan'}</button>`
+          ? `<button type="button" id="calMobScopeToggleBtn" class="cal-mob-scope-btn">${state.mobShowAllInMonth ? 'Filter Tgl Terpilih' : 'Lihat Sebulan'}</button>`
           : ''}
       `;
     }
@@ -826,31 +901,22 @@
         } else {
           mobAgendaList.innerHTML = listEvents
             .map((ev) => {
-              const rangeBox = formatDateRangeBadge(ev.start_date, ev.end_date);
-              const metaTime = ev.start_time
-                ? `${ev.start_time}${ev.end_time ? ` - ${ev.end_time}` : ''} WIB`
-                : (ev.disables_kbm ? 'Seharian • Presensi Nonaktif' : 'Agenda Madrasah');
-              const metaLoc = ev.location ? ` • ${ev.location}` : '';
+              const rangeStr = formatDateRangeInline(ev.start_date, ev.end_date);
               const shortCat = getEventCategoryBadgeText(ev);
-              const adminBtns = state.canManage && !ev.is_overlay
-                ? `<div class="cal-mob-card-actions">
-                     <button type="button" class="cal-mini-btn" data-cal-edit="${esc(ev.event_id)}">Edit</button>
-                     <button type="button" class="cal-mini-btn cal-mini-btn--danger" data-cal-delete="${esc(ev.event_id)}">Hapus</button>
-                   </div>`
-                : '';
+              const metaStr = buildMobileEventMetaText(ev);
+              const moreBtnHtml = `<button type="button" class="cal-mob-more-btn" data-cal-mob-menu="${esc(ev.event_id)}" aria-label="Opsi Agenda">&ctdot;</button>`;
 
               return `
-                <div class="cal-mob-agenda-card cal-mob-agenda-card--${esc(ev.category)}">
-                  <div class="cal-mob-datebox cal-mob-datebox--${esc(ev.category)}">
-                    <div class="cal-mob-datebox-num">${esc(rangeBox.top)}</div>
-                    <div class="cal-mob-datebox-mon">${esc(rangeBox.bottom)}</div>
+                <div class="cal-mob-agenda-card cal-mob-agenda-card--${esc(ev.category)}" data-cal-mob-card="${esc(ev.event_id)}">
+                  <div class="cal-mob-card-top">
+                    <div class="cal-mob-card-badges">
+                      <span class="cal-mob-date-pill cal-mob-date-pill--${esc(ev.category)}">${esc(rangeStr)}</span>
+                      <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc(shortCat)}</span>
+                    </div>
+                    ${moreBtnHtml}
                   </div>
-                  <div class="cal-mob-card-body">
-                    <div class="cal-mob-card-title">${esc(ev.title)}</div>
-                    <div class="cal-mob-card-meta">${esc(metaTime)}${esc(metaLoc)}</div>
-                    ${adminBtns}
-                  </div>
-                  <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc(shortCat)}</span>
+                  <div class="cal-mob-card-title">${esc(ev.title)}</div>
+                  <div class="cal-mob-card-meta">${esc(metaStr)}</div>
                 </div>
               `;
             })
@@ -867,7 +933,7 @@
       const total = (heb && heb.total_year) || {};
       const monthRows = ((heb && heb.months) || [])
         .map((m) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;">
+          <div class="cal-mob-heb-row" data-cal-mob-jump-month="${m.year}-${m.month}">
             <div><strong>${esc(m.month_label)}</strong> <span style="font-size:11px;color:#64748b;">(${m.semester === 'GANJIL' ? 'Ganjil' : 'Genap'})</span></div>
             <div style="text-align:right;"><strong style="color:#116944;">${m.effective_days} HEB</strong> <span style="font-size:11px;color:#dc2626;">/ ${m.non_effective_days} Libur</span></div>
           </div>
@@ -894,6 +960,51 @@
         </div>
       `;
     }
+  }
+
+  function openMobileActionSheet(eventId) {
+    const events = (state.overview && state.overview.events) || [];
+    const ev = events.find((x) => x.event_id === eventId);
+    const sheet = document.getElementById('calMobActionSheet');
+    if (!sheet || !ev) return;
+
+    state.activeSheetEventId = eventId;
+    const badgesEl = document.getElementById('calMobSheetBadges');
+    const titleEl = document.getElementById('calMobSheetTitle');
+    const metaEl = document.getElementById('calMobSheetMeta');
+    const descEl = document.getElementById('calMobSheetDesc');
+    const adminActionsEl = document.getElementById('calMobSheetAdminActions');
+
+    if (badgesEl) {
+      const rangeStr = formatDateRangeInline(ev.start_date, ev.end_date);
+      const shortCat = getEventCategoryBadgeText(ev);
+      badgesEl.innerHTML = `
+        <span class="cal-mob-date-pill cal-mob-date-pill--${esc(ev.category)}">${esc(rangeStr)}</span>
+        <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc(shortCat)}</span>
+        ${buildEventModeBadgeHtml(ev)}
+      `;
+    }
+    if (titleEl) titleEl.textContent = ev.title || '-';
+    if (metaEl) metaEl.textContent = buildMobileEventMetaText(ev);
+    if (descEl) {
+      if (ev.description) {
+        descEl.textContent = ev.description;
+        descEl.style.display = '';
+      } else {
+        descEl.textContent = '';
+        descEl.style.display = 'none';
+      }
+    }
+    if (adminActionsEl) {
+      adminActionsEl.style.display = state.canManage && !ev.is_overlay ? 'flex' : 'none';
+    }
+    sheet.style.display = 'flex';
+  }
+
+  function closeMobileActionSheet() {
+    const sheet = document.getElementById('calMobActionSheet');
+    if (sheet) sheet.style.display = 'none';
+    state.activeSheetEventId = null;
   }
 
   function renderAllViews() {
@@ -1534,7 +1645,26 @@
     if (mobNextBtn) mobNextBtn.addEventListener('click', () => changeMonth(1));
 
     const todayBtn = document.getElementById('calTodayBtn');
+    const mobTodayBtn = document.getElementById('calMobTodayBtn');
     if (todayBtn) todayBtn.addEventListener('click', jumpToToday);
+    if (mobTodayBtn) mobTodayBtn.addEventListener('click', jumpToToday);
+
+    const mobSearch = document.getElementById('calMobListSearchInput');
+    if (mobSearch) {
+      mobSearch.addEventListener('input', () => {
+        state.mobListSearch = mobSearch.value;
+        renderMobileShell();
+      });
+    }
+
+    if (typeof window.matchMedia === 'function') {
+      try {
+        const mq = window.matchMedia('(max-width: 768px)');
+        if (typeof mq.addEventListener === 'function') {
+          mq.addEventListener('change', syncMobileTopbarAcademicYear);
+        }
+      } catch (_) {}
+    }
 
     const hijriToggle = document.getElementById('calHijriToggleInput');
     if (hijriToggle) {
@@ -1586,17 +1716,6 @@
     const prtBtn = document.getElementById('calPrintBtn');
     if (prtBtn) prtBtn.addEventListener('click', handlePrintCalendar);
 
-    const mobBackBtn = document.getElementById('calMobBackBtn');
-    if (mobBackBtn) {
-      mobBackBtn.addEventListener('click', () => {
-        if (typeof window.showDashboardView === 'function') window.showDashboardView();
-        else {
-          const home = document.getElementById('menu-dashboard');
-          if (home) home.click();
-        }
-      });
-    }
-
     // Event delegation on #calendarContent
     const root = document.getElementById('calendarContent');
     if (root) {
@@ -1610,14 +1729,41 @@
         }
         const mobDate = e.target.closest('[data-cal-mob-date]');
         if (mobDate) {
-          state.selectedDate = mobDate.dataset.calMobDate;
-          state.mobShowAllInMonth = false;
+          const clickedIso = mobDate.dataset.calMobDate;
+          if (state.selectedDate === clickedIso && !state.mobShowAllInMonth) {
+            state.mobShowAllInMonth = true;
+          } else {
+            state.selectedDate = clickedIso;
+            state.mobShowAllInMonth = false;
+          }
           renderMobileShell();
           return;
         }
         if (e.target.closest('#calMobScopeToggleBtn')) {
           state.mobShowAllInMonth = !state.mobShowAllInMonth;
           renderMobileShell();
+          return;
+        }
+        const mobJumpMonthEl = e.target.closest('[data-cal-mob-jump-month]');
+        if (mobJumpMonthEl) {
+          const [jy, jm] = mobJumpMonthEl.dataset.calMobJumpMonth.split('-').map((n) => parseInt(n, 10));
+          state.viewYear = jy;
+          state.viewMonth = jm;
+          state.mobileTab = 'calendar';
+          state.mobShowAllInMonth = true;
+          state.selectedDate = `${jy}-${String(jm).padStart(2, '0')}-01`;
+          loadOverview();
+          return;
+        }
+        const mobMenuBtn = e.target.closest('[data-cal-mob-menu]');
+        if (mobMenuBtn) {
+          e.stopPropagation();
+          openMobileActionSheet(mobMenuBtn.dataset.calMobMenu);
+          return;
+        }
+        const mobCardEl = e.target.closest('[data-cal-mob-card]');
+        if (mobCardEl) {
+          openMobileActionSheet(mobCardEl.dataset.calMobCard);
           return;
         }
         if (e.target.closest('#calQuickAddSelectedBtn')) {
@@ -1676,6 +1822,33 @@
     if (modal) {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeEventModal();
+      });
+    }
+
+    // Mobile Action Sheet bindings
+    const mobSheet = document.getElementById('calMobActionSheet');
+    const mobSheetClose = document.getElementById('calMobSheetCloseBtn');
+    const mobSheetEdit = document.getElementById('calMobSheetEditBtn');
+    const mobSheetDelete = document.getElementById('calMobSheetDeleteBtn');
+    if (mobSheetClose) mobSheetClose.addEventListener('click', closeMobileActionSheet);
+    if (mobSheet) {
+      mobSheet.addEventListener('click', (e) => {
+        if (e.target === mobSheet) closeMobileActionSheet();
+      });
+    }
+    if (mobSheetEdit) {
+      mobSheetEdit.addEventListener('click', () => {
+        const evId = state.activeSheetEventId;
+        closeMobileActionSheet();
+        const ev = ((state.overview && state.overview.events) || []).find((x) => x.event_id === evId);
+        if (ev) openEventModal(ev);
+      });
+    }
+    if (mobSheetDelete) {
+      mobSheetDelete.addEventListener('click', () => {
+        const evId = state.activeSheetEventId;
+        closeMobileActionSheet();
+        if (evId) openDeleteConfirmModal(evId);
       });
     }
 

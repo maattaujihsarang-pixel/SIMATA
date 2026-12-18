@@ -818,7 +818,7 @@ html, body {
   <link rel="stylesheet" href="/css/dashboard.css?v=bug67pb">
   <link rel="stylesheet" href="/css/grades.css?v=smt035">
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
-  <link rel="stylesheet" href="/css/calendar.css?v=smt033">
+  <link rel="stylesheet" href="/css/calendar.css?v=smt036">
   <link rel="stylesheet" href="/css/pkg.css?v=smt034">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
@@ -835,7 +835,7 @@ html, body {
   <script src="/js/notifications.js?v=bug65_2"></script>
   <script src="/js/grades-module.js?v=smt035"></script>
   <script src="/js/achievements-module.js?v=smt022"></script>
-  <script src="/js/calendar-module.js?v=smt033"></script>
+  <script src="/js/calendar-module.js?v=smt036"></script>
   <script src="/js/pkg-module.js?v=smt034"></script>
 </head>
 
@@ -4771,31 +4771,34 @@ html, body {
             </div>
           </div>
 
-          <!-- MOBILE SHELL (<= 768px) -->
+          <!-- MOBILE SHELL (<= 768px) — Opsi A: Clean Emerald & Compact Calendar -->
           <div class="cal-mob-shell">
-            <div class="cal-mob-topbar">
-              <div class="cal-mob-top-left">
-                <button type="button" id="calMobBackBtn" class="cal-mob-back" aria-label="Kembali ke Dashboard">&larr;</button>
-                <h2 class="cal-mob-title">Kalender Akademik</h2>
-                <select id="calMobYearSelect" class="cal-mob-year-select" aria-label="Tahun Ajaran Mobile"></select>
+            <div class="cal-mob-toolbar">
+              <div class="cal-mob-tabs" role="tablist" aria-label="Tab Kalender Mobile">
+                <button type="button" class="cal-mob-tab active" data-cal-mob-tab="calendar">Kalender</button>
+                <button type="button" class="cal-mob-tab" data-cal-mob-tab="list">Daftar</button>
+                <button type="button" class="cal-mob-tab" data-cal-mob-tab="heb">Hari Efektif</button>
               </div>
               <button type="button" id="calMobAddBtn" class="cal-mob-add-btn" style="display:none;">+ Agenda</button>
             </div>
 
-            <div class="cal-mob-tabs" role="tablist" aria-label="Tab Kalender Mobile">
-              <button type="button" class="cal-mob-tab active" data-cal-mob-tab="calendar">Kalender</button>
-              <button type="button" class="cal-mob-tab" data-cal-mob-tab="list">Daftar</button>
-              <button type="button" class="cal-mob-tab" data-cal-mob-tab="heb">Hari Efektif</button>
+            <div id="calMobYearBar" class="cal-mob-year-bar" style="display:none;">
+              <span id="calMobYearLabel" class="cal-mob-year-label" style="display:none;">Tahun Ajaran</span>
+              <input type="search" id="calMobListSearchInput" class="cal-mob-search-input" placeholder="Cari agenda..." aria-label="Cari agenda" />
+              <select id="calMobYearSelect" class="cal-mob-year-select" aria-label="Tahun Ajaran Mobile"></select>
             </div>
 
             <div id="calMobCalendarPane" class="cal-mob-card">
               <div class="cal-mob-month-head">
-                <button type="button" id="calMobPrevMonthBtn" class="cal-nav-arrow" aria-label="Bulan Sebelumnya Mobile">&lsaquo;</button>
-                <div class="cal-mob-month-title">
-                  <div id="calMobMonthMain" class="cal-mob-month-main">Desember 2026</div>
-                  <div id="calMobMonthHijri" class="cal-mob-month-hijri">Jumadil Akhir 1448 H</div>
+                <div class="cal-mob-month-nav">
+                  <button type="button" id="calMobPrevMonthBtn" class="cal-mob-nav-icon" aria-label="Bulan Sebelumnya Mobile">&lsaquo;</button>
+                  <div class="cal-mob-month-title">
+                    <div id="calMobMonthMain" class="cal-mob-month-main">Desember 2026</div>
+                    <div id="calMobMonthHijri" class="cal-mob-month-hijri">Jumadil Akhir &ndash; Rajab 1448 H</div>
+                  </div>
+                  <button type="button" id="calMobNextMonthBtn" class="cal-mob-nav-icon" aria-label="Bulan Berikutnya Mobile">&rsaquo;</button>
                 </div>
-                <button type="button" id="calMobNextMonthBtn" class="cal-nav-arrow" aria-label="Bulan Berikutnya Mobile">&rsaquo;</button>
+                <button type="button" id="calMobTodayBtn" class="cal-mob-today-pill">Hari Ini</button>
               </div>
               <div class="cal-mob-dow-row">
                 <span>Sn</span><span>Sl</span><span>Rb</span><span>Km</span><span class="is-friday">Jm</span><span>Sb</span><span>Mg</span>
@@ -4803,13 +4806,13 @@ html, body {
               <div id="calMobDaysGrid" class="cal-mob-days-grid"></div>
             </div>
 
-            <div class="cal-mob-chips">
+            <div id="calMobChipsWrap" class="cal-mob-chips">
               <button type="button" class="cal-mob-chip active" data-cal-mob-cat="ALL">Semua</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="LIBUR">Libur</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="UJIAN">Ujian</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="KEGIATAN">Kegiatan</button>
-              <button type="button" class="cal-mob-chip" data-cal-mob-cat="RAPAT">Rapat</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="PONDOK">Pondok</button>
+              <button type="button" class="cal-mob-chip" data-cal-mob-cat="RAPAT">Rapat</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="PRESTASI">Prestasi</button>
               <button type="button" class="cal-mob-chip" data-cal-mob-cat="LAINNYA">Lainnya</button>
             </div>
@@ -4817,6 +4820,22 @@ html, body {
             <div id="calMobAgendaTitle" class="cal-mob-agenda-head"></div>
             <div id="calMobAgendaList" class="cal-mob-agenda-list"></div>
             <div id="calMobHebPane" style="display:none;"></div>
+          </div>
+
+          <!-- MOBILE BOTTOM SHEET ACTION MENU -->
+          <div id="calMobActionSheet" class="cal-mob-sheet-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="calMobSheetTitle">
+            <div class="cal-mob-sheet-card">
+              <div class="cal-mob-sheet-handle"></div>
+              <div id="calMobSheetBadges" class="cal-mob-sheet-badges"></div>
+              <h4 id="calMobSheetTitle" class="cal-mob-sheet-title">-</h4>
+              <div id="calMobSheetMeta" class="cal-mob-sheet-meta"></div>
+              <div id="calMobSheetDesc" class="cal-mob-sheet-desc" style="display:none;"></div>
+              <div id="calMobSheetAdminActions" class="cal-mob-sheet-actions" style="display:none;">
+                <button type="button" id="calMobSheetEditBtn" class="cal-mob-sheet-btn">Edit Agenda</button>
+                <button type="button" id="calMobSheetDeleteBtn" class="cal-mob-sheet-btn is-danger">Hapus Agenda</button>
+              </div>
+              <button type="button" id="calMobSheetCloseBtn" class="cal-mob-sheet-btn is-cancel">Tutup</button>
+            </div>
           </div>
 
           <!-- MODAL INPUT / EDIT AGENDA KALENDER (STANDAR SIMATA) -->
