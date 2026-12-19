@@ -820,7 +820,7 @@ html, body {
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt036">
   <link rel="stylesheet" href="/css/pkg.css?v=smt034">
-  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt041">
+  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt042">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -838,7 +838,7 @@ html, body {
   <script src="/js/achievements-module.js?v=smt022"></script>
   <script src="/js/calendar-module.js?v=smt040"></script>
   <script src="/js/pkg-module.js?v=smt034"></script>
-  <script src="/js/dashboard-home.js?v=smt040"></script>
+  <script src="/js/dashboard-home.js?v=smt042"></script>
 </head>
 
 
@@ -1639,14 +1639,25 @@ html, body {
               <div class="dash-v3-stat-mini-item"><span class="dash-v3-stat-mini-label"><span class="dash-v3-dot" style="background:#f59e0b"></span>Sakit</span><strong id="dashV3SakitCount">0</strong></div>
               <div class="dash-v3-stat-mini-item"><span class="dash-v3-stat-mini-label"><span class="dash-v3-dot" style="background:#ef4444"></span>Alpa</span><strong id="dashV3AlpaCount">0</strong></div>
             </div>
-            <div class="dash-v3-teacher-bar-box">
-              <div class="dash-v3-teacher-bar-head">
-                <span>Guru Hadir Hari Ini</span>
-                <span id="dashV3TeacherStatText" style="color:#116944;">0 / 0 Guru (0%)</span>
-              </div>
-              <div class="dash-v3-progress-track">
-                <div id="dashV3TeacherProgressFill" class="dash-v3-progress-fill" style="width:0%;"></div>
-              </div>
+          </div>
+        </div>
+        <div class="dash-v3-today-bars">
+          <div class="dash-v3-teacher-bar-box">
+            <div class="dash-v3-teacher-bar-head">
+              <span>Siswa Tercatat Hari Ini</span>
+              <span id="dashV3StudentCovText" style="color:#116944;">0 / 0 Siswa (0%)</span>
+            </div>
+            <div class="dash-v3-progress-track">
+              <div id="dashV3StudentCovFill" class="dash-v3-progress-fill" style="width:0%;"></div>
+            </div>
+          </div>
+          <div class="dash-v3-teacher-bar-box">
+            <div class="dash-v3-teacher-bar-head">
+              <span>Guru Hadir Hari Ini</span>
+              <span id="dashV3TeacherStatText" style="color:#116944;">0 / 0 Guru (0%)</span>
+            </div>
+            <div class="dash-v3-progress-track">
+              <div id="dashV3TeacherProgressFill" class="dash-v3-progress-fill" style="width:0%;"></div>
             </div>
           </div>
         </div>
@@ -1677,6 +1688,15 @@ html, body {
         <div class="dash-v3-cal-pills">
           <span id="dashV3CalHolidayPill" class="dash-v3-pill dash-v3-pill--green">0 Libur</span>
           <span id="dashV3CalAgendaCountPill" class="dash-v3-pill dash-v3-pill--purple">0 Agenda</span>
+        </div>
+        <div class="dash-v3-cal-ratio">
+          <div class="dash-v3-cal-ratio-head">
+            <span>Rasio Efektif Bulan Ini</span>
+            <span id="dashV3CalRatioText" style="color:#116944;">0 / 0 hari (0%)</span>
+          </div>
+          <div class="dash-v3-progress-track">
+            <div id="dashV3CalRatioFill" class="dash-v3-progress-fill" style="width:0%;"></div>
+          </div>
         </div>
         <div class="dash-v3-cal-active-box">
           <div style="min-width:0;">

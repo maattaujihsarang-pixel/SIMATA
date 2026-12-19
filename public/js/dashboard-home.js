@@ -255,6 +255,13 @@
       }
     }
 
+    const totalStu = Number(summary.total_students ?? counts.students ?? 0);
+    const covPct = totalStu > 0 ? Math.min(100, Math.round((totalRec / totalStu) * 100)) : 0;
+    const stuCovEl = document.getElementById('dashV3StudentCovText');
+    const stuCovBarEl = document.getElementById('dashV3StudentCovFill');
+    if (stuCovEl) stuCovEl.textContent = `${totalRec} / ${totalStu} Siswa (${covPct}%)`;
+    if (stuCovBarEl) stuCovBarEl.style.width = `${covPct}%`;
+
     const totalTeachers = Number(summary.total_teachers ?? counts.teachers ?? 0);
     const teachersPresent = Number(summary.teachers_present ?? d.teacher_attendance?.teachers_present ?? 0);
     const teachersPct = totalTeachers > 0 ? Math.min(100, Math.round((teachersPresent / totalTeachers) * 100)) : 0;
@@ -278,9 +285,19 @@
     const hebEl = document.getElementById('dashV3CalHebBig');
     if (hebEl) hebEl.textContent = `${Number(cal.month_effective_days || 0)} Hari Efektif`;
 
+    const effDays = Number(cal.month_effective_days || 0);
+    const holDays = Number(cal.month_holiday_days || 0);
+    const fallbackDaysInMonth = (y && m) ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 0;
+    const totalMonthDays = (effDays + holDays) > 0 ? (effDays + holDays) : fallbackDaysInMonth;
+    const effPct = totalMonthDays > 0 ? Math.min(100, Math.round((effDays / totalMonthDays) * 100)) : 0;
+    const ratioEl = document.getElementById('dashV3CalRatioText');
+    const ratioFillEl = document.getElementById('dashV3CalRatioFill');
+    if (ratioEl) ratioEl.textContent = `${effDays} / ${totalMonthDays} hari (${effPct}%)`;
+    if (ratioFillEl) ratioFillEl.style.width = `${effPct}%`;
+
     const holPill = document.getElementById('dashV3CalHolidayPill');
     const agPill = document.getElementById('dashV3CalAgendaCountPill');
-    if (holPill) holPill.textContent = `${Number(cal.month_holiday_days || 0)} Libur`;
+    if (holPill) holPill.textContent = `${holDays} Libur`;
     if (agPill) agPill.textContent = `${Number(cal.month_event_count || 0)} Agenda`;
 
     const activeLabel = document.getElementById('dashV3CalActiveLabel');

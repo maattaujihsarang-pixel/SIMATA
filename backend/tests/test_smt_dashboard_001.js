@@ -57,8 +57,15 @@ function getJson(server, urlPath, headers = {}) {
   const js = fs.readFileSync(path.join(rootDir, 'public/js/dashboard-home.js'), 'utf8');
 
   assertCssBalanced(css, 'public/css/dashboard-home.css');
-  assert.ok(html.includes('/css/dashboard-home.css?v=smt041'), 'Missing dashboard-home.css?v=smt041');
-  assert.ok(html.includes('/js/dashboard-home.js?v=smt040'), 'Missing dashboard-home.js?v=smt040');
+  assert.ok(html.includes('/css/dashboard-home.css?v=smt042'), 'Missing dashboard-home.css?v=smt042');
+  assert.ok(html.includes('/js/dashboard-home.js?v=smt042'), 'Missing dashboard-home.js?v=smt042');
+  assert.ok(
+    html.includes('id="dashV3StudentCovText"') &&
+    html.includes('id="dashV3StudentCovFill"') &&
+    html.includes('id="dashV3CalRatioText"') &&
+    html.includes('id="dashV3CalRatioFill"'),
+    'Missing SMT-DASHBOARD-006 coverage/effective ratio progress elements'
+  );
   assert.ok(html.includes('id="dashV3GradesSummaryStrip"') && html.includes('id="dashV3CalActiveDate"'), 'Missing SMT-DASHBOARD-004 summary strip or compact date slot');
   assert.ok(
     html.indexOf('id="dashV3TrendCard"') < html.indexOf('id="dashV3CalendarSummaryCard"'),
@@ -130,8 +137,10 @@ function getJson(server, urlPath, headers = {}) {
     [
       'dashHeroAcademicYear', 'dashHeroSubtitle', 'dashHeroStudents', 'dashHeroTeachers', 'dashHeroClasses', 'dashHeroResponderBtn',
       'dashV3TodayModeBadge', 'dashV3HadirCount', 'dashV3IzinCount', 'dashV3SakitCount', 'dashV3AlpaCount',
-      'dashV3DonutSvgHost', 'dashV3DonutPct', 'dashV3DonutLbl', 'dashV3TeacherStatText', 'dashV3TeacherProgressFill',
+      'dashV3DonutSvgHost', 'dashV3DonutPct', 'dashV3DonutLbl',
+      'dashV3StudentCovText', 'dashV3StudentCovFill', 'dashV3TeacherStatText', 'dashV3TeacherProgressFill',
       'dashV3CalMonthEyebrow', 'dashV3CalHebBig', 'dashV3CalHolidayPill', 'dashV3CalAgendaCountPill',
+      'dashV3CalRatioText', 'dashV3CalRatioFill',
       'dashV3CalActiveLabel', 'dashV3CalActiveTitle', 'dashV3CalActiveDate', 'dashV3CalActiveBadge',
       'dashV3TrendChartHost', 'dashV3ClassBarsHost', 'dashV3ShortcutSixth',
       'dashV3LiveKbmBadge', 'dashV3LiveKbmSub', 'dashV3LiveKbmList',
@@ -195,6 +204,10 @@ function getJson(server, urlPath, headers = {}) {
 
     assert.strictEqual(els.dashHeroStudents.textContent, '47');
     assert.strictEqual(els.dashV3DonutPct.textContent, '96%');
+    assert.strictEqual(els.dashV3StudentCovText.textContent, '47 / 47 Siswa (100%)');
+    assert.strictEqual(els.dashV3StudentCovFill.style.width, '100%');
+    assert.strictEqual(els.dashV3CalRatioText.textContent, '15 / 31 hari (48%)');
+    assert.strictEqual(els.dashV3CalRatioFill.style.width, '48%');
     assert.ok(els.dashV3TrendChartHost.innerHTML.includes('<svg'), 'Must render SVG trend chart');
     assert.ok(els.dashV3ClassBarsHost.innerHTML.includes('Kelas 10'), 'Must render class progress cards');
     assert.strictEqual(els.dashV3CalHolidayPill.textContent, '16 Libur');

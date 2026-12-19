@@ -68,6 +68,17 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-006` — Isi Ruang Kosong pada Card Kehadiran Hari Ini & Kalender Efektif
+- **Tanggal**: 2026-12-19
+- **Tag Cache Aset**: `?v=smt042` (`dashboard-home.css`, `dashboard-home.js`)
+- **Ringkasan**:
+  - **Kehadiran Hari Ini (`#dashV3TodayCard`)**: memindahkan progress bar **Guru Hadir Hari Ini** ke panel bawah terpisah (`.dash-v3-today-bars`) bersama metrik baru **Siswa Tercatat Hari Ini** (`#dashV3StudentCovText` & `#dashV3StudentCovFill`) menggunakan data riil `totalRec / total_students` sehingga ruang kosong vertikal di bawah Donut terisi proporsional.
+  - **Kalender Efektif (`#dashV3CalendarSummaryCard`)**: menambahkan strip **Rasio Efektif Bulan Ini** (`.dash-v3-cal-ratio` dengan `#dashV3CalRatioText` & `#dashV3CalRatioFill`) tepat di antara pill `Libur`/`Agenda` dan kotak `Agenda Aktif` menggunakan data riil `month_effective_days` & `month_holiday_days`.
+  - **Akses Cepat SIMATA (`.dash-v3-qa-tile`)**: merapatkan padding dan jarak internal (`padding: 11px 10px; gap: 7px;`) agar tinggi Baris 3 semakin kompak dan seimbang.
+- **File Terkait**: `public/dashboard.html`, `public/css/dashboard-home.css`, `public/js/dashboard-home.js`, `backend/tests/test_smt_dashboard_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-DASHBOARD-005` — Tukar Posisi Card Kalender Efektif dengan Grafik Tren Kehadiran (Grid 5:7 Lurus)
 - **Tanggal**: 2026-12-19
 - **Tag Cache Aset**: `?v=smt041` (`dashboard-home.css`)

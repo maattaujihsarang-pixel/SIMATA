@@ -293,7 +293,16 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  flex: 1;
+  flex: 0 0 auto;
+}
+
+.dash-v3-today-bars {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid #eef2f0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .dash-v3-donut-wrap {
@@ -420,6 +429,22 @@
   margin-bottom: 12px;
 }
 
+.dash-v3-cal-ratio {
+  margin: 4px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-v3-cal-ratio-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
 .dash-v3-cal-active-box {
   margin-top: auto;
   background: #ffffff;
@@ -532,13 +557,13 @@
 .dash-v3-qa-tile {
   border: 1px solid rgba(15, 23, 42, 0.05);
   border-radius: 13px;
-  padding: 13px 10px;
+  padding: 11px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 9px;
+  gap: 7px;
   cursor: pointer;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
