@@ -85,7 +85,7 @@ function reqJson(server, method, urlPath, body, headers = {}) {
   assert.ok(inlineCount >= 1, 'dashboard.html must have inline scripts');
 
   assert.ok(html.includes('/css/calendar.css?v=smt036'), 'Missing calendar.css?v=smt036');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt036'), 'Missing calendar-module.js?v=smt036');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt040'), 'Missing calendar-module.js?v=smt040');
   assert.ok(!html.includes('cal-mob-topbar') && html.includes('cal-mob-toolbar') && html.includes('id="calMobTodayBtn"') && html.includes('id="calMobActionSheet"'), 'Missing SMT-KALENDER-010 mobile Opsi A markup or unremoved duplicate topbar');
   assert.ok(calCss.includes('.cal-mob-bar') && calCss.includes('.cal-mob-date-pill') && calCss.includes('padding-bottom: 108px') && calJs.includes('openMobileActionSheet'), 'Missing SMT-KALENDER-010 mobile Opsi A CSS/JS hooks');
   assert.ok(html.includes('value="LAINNYA"') && html.includes('id="calFormCustomCategoryInput"'), 'Missing Lainnya custom category dropdown option or input');

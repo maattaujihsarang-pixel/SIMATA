@@ -1517,35 +1517,45 @@
     window.__simataTodayCalendarStatus = todaySt;
     if (dashBadge) {
       if (todayMode === 'DAILY_ONCE') {
-        dashBadge.textContent = `Kegiatan 1× • ${todaySt.holiday_title || 'Non-KBM'}`;
+        dashBadge.textContent = 'Kegiatan 1×';
         dashBadge.style.background = '#ede9fe';
         dashBadge.style.color = '#5b21b6';
       } else if (todaySt.is_holiday_or_non_kbm) {
-        dashBadge.textContent = `Libur • ${todaySt.holiday_title || 'Libur'}`;
+        dashBadge.textContent = 'Hari Libur';
         dashBadge.style.background = '#fee2e2';
         dashBadge.style.color = '#b91c1c';
       } else {
-        dashBadge.textContent = `${Number(ov.month_kpi?.effective_days || 0)} Hari Efektif Bulan Ini`;
+        dashBadge.textContent = 'KBM Aktif';
         dashBadge.style.background = '#dcfce7';
         dashBadge.style.color = '#166534';
       }
     }
     if (dashHost) {
-      const up = Array.isArray(ov.upcoming_events) ? ov.upcoming_events.slice(0, 4) : [];
+      const up = Array.isArray(ov.upcoming_events) ? ov.upcoming_events.slice(0, 3) : [];
       if (up.length === 0) {
-        dashHost.innerHTML = `<div style="grid-column:1/-1;font-size:12.5px;color:#64748b;padding:4px 0;">Belum ada agenda terdekat tercatat untuk tahun ajaran ${esc(ov.selected_academic_year_id || '2026/2027')}.</div>`;
+        dashHost.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:4px 0;">Belum ada agenda terdekat untuk TA ${esc(ov.selected_academic_year_id || '2026/2027')}.</div>`;
       } else {
         dashHost.innerHTML = up
-          .map((ev) => `
-            <div class="dash-cal-item dash-cal-item--${esc(ev.category)}" onclick="if(typeof showCalendarView==='function')showCalendarView({date:'${esc(ev.start_date)}'});">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:11px;font-weight:700;color:#475569;">${esc(formatDateIdShort(ev.start_date))}</span>
+          .map((ev) => {
+            const rangeStr = formatDateRangeInline(ev.start_date, ev.end_date);
+            const mode = resolveEventModeCode(ev);
+            const modeSub = mode === 'DAILY_ONCE'
+              ? 'Mode Kegiatan 1×'
+              : (mode === 'HOLIDAY' ? 'Libur Penuh' : 'Agenda Madrasah');
+            const subText = ev.location ? `${modeSub} • ${ev.location}` : modeSub;
+            return `
+              <div class="dash-cal-item dash-cal-item--${esc(ev.category)}" onclick="if(typeof showCalendarView==='function')showCalendarView({date:'${esc(ev.start_date)}'});">
+                <div class="dash-cal-item-left">
+                  <span class="dash-cal-date-pill">${esc(rangeStr)}</span>
+                  <div class="dash-cal-item-text">
+                    <div class="dash-cal-item-title">${esc(ev.title)}</div>
+                    <div class="dash-cal-item-sub">${esc(subText)}</div>
+                  </div>
+                </div>
                 <span class="cal-cat-badge cal-cat-badge--${esc(ev.category)}">${esc(getEventCategoryBadgeText(ev))}</span>
               </div>
-              <div style="font-size:13px;font-weight:700;color:#0f172a;">${esc(ev.title)}</div>
-              <div style="font-size:11.5px;color:#64748b;">${ev.location ? esc(ev.location) : (ev.disables_kbm ? 'Presensi & Auto-Alpa Nonaktif' : 'Agenda Madrasah')}</div>
-            </div>
-          `)
+            `;
+          })
           .join('');
       }
     }

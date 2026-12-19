@@ -43,7 +43,7 @@ async function runTests() {
   const html = fs.readFileSync(DASHBOARD_PATH, 'utf8');
   assert.ok(html.includes('/css/calendar.css?v=smt036'), 'Missing calendar.css?v=smt036');
   assert.ok(html.includes('/js/simata-client.js?v=smt035'), 'Missing simata-client.js?v=smt035');
-  assert.ok(html.includes('/js/calendar-module.js?v=smt036'), 'Missing calendar-module.js?v=smt036');
+  assert.ok(html.includes('/js/calendar-module.js?v=smt040'), 'Missing calendar-module.js?v=smt040');
 
   // Scope bar anchors
   assert.ok(html.includes('id="studentAttScopeBar"'), 'Missing #studentAttScopeBar');

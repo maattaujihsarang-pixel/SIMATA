@@ -25,6 +25,30 @@
 
   const MONTH_SHORT_ID = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const DAY_FULL_ID = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const CATEGORY_SHORT_LABELS = {
+    LIBUR: 'Libur',
+    UJIAN: 'Ujian',
+    KEGIATAN: 'Kegiatan',
+    RAPAT: 'Rapat',
+    PONDOK: 'Pondok',
+    PRESTASI: 'Prestasi',
+    LAINNYA: 'Lainnya'
+  };
+
+  function formatDateRangeCompact(startIso, endIso) {
+    if (!startIso || !/^\d{4}-\d{2}-\d{2}/.test(String(startIso))) return '-';
+    const s = String(startIso).slice(0, 10);
+    const e = String(endIso || s).slice(0, 10);
+    const sp = s.split('-');
+    const ep = e.split('-');
+    const sd = parseInt(sp[2], 10);
+    const ed = parseInt(ep[2], 10);
+    const sm = MONTH_SHORT_ID[parseInt(sp[1], 10)] || sp[1];
+    if (s === e) return `${sd} ${sm}`;
+    if (sp[0] === ep[0] && sp[1] === ep[1]) return `${sd} – ${ed} ${sm}`;
+    const em = MONTH_SHORT_ID[parseInt(ep[1], 10)] || ep[1];
+    return `${sd} ${sm} – ${ed} ${em}`;
+  }
 
   const state = {
     lastData: null,
@@ -249,38 +273,50 @@
     const mName = (MONTH_NAMES_ID[m] || '').toUpperCase();
 
     const eyebrowEl = document.getElementById('dashV3CalMonthEyebrow');
-    if (eyebrowEl) eyebrowEl.textContent = `KALENDER ${mName} ${y}`;
+    if (eyebrowEl) eyebrowEl.textContent = `${mName} ${y}`;
 
     const hebEl = document.getElementById('dashV3CalHebBig');
     if (hebEl) hebEl.textContent = `${Number(cal.month_effective_days || 0)} Hari Efektif`;
 
     const holPill = document.getElementById('dashV3CalHolidayPill');
     const agPill = document.getElementById('dashV3CalAgendaCountPill');
-    if (holPill) holPill.textContent = `${Number(cal.month_holiday_days || 0)} Hari Libur / Non-KBM`;
-    if (agPill) agPill.textContent = `${Number(cal.month_event_count || 0)} Agenda Bulan Ini`;
+    if (holPill) holPill.textContent = `${Number(cal.month_holiday_days || 0)} Libur`;
+    if (agPill) agPill.textContent = `${Number(cal.month_event_count || 0)} Agenda`;
 
     const activeLabel = document.getElementById('dashV3CalActiveLabel');
     const activeTitle = document.getElementById('dashV3CalActiveTitle');
+    const activeDate = document.getElementById('dashV3CalActiveDate');
     const activeBadge = document.getElementById('dashV3CalActiveBadge');
     const ev = cal.active_event;
 
     if (activeLabel && activeTitle && activeBadge) {
       if (ev) {
-        const rangeTxt = ev.start_date === ev.end_date
-          ? formatDateShort(ev.start_date)
-          : `${formatDateShort(ev.start_date)} \u2013 ${formatDateShort(ev.end_date)}`;
-        activeLabel.textContent = ev.is_today ? 'Agenda Berlangsung Saat Ini' : 'Agenda Akademik Terdekat';
-        activeTitle.textContent = `${ev.title} (${rangeTxt})`;
-        activeBadge.textContent = ev.category_label || ev.category || 'Agenda';
+        const rangeTxt = formatDateRangeCompact(ev.start_date, ev.end_date);
+        const catShort = CATEGORY_SHORT_LABELS[String(ev.category || '').toUpperCase()] || ev.category_label || 'Agenda';
+        activeLabel.textContent = ev.is_today ? 'Agenda Aktif' : 'Agenda Terdekat';
+        activeTitle.textContent = ev.title || '-';
+        if (activeDate) {
+          activeDate.textContent = rangeTxt;
+          activeDate.style.display = '';
+        }
+        activeBadge.textContent = catShort;
         activeBadge.style.display = '';
       } else if (cal.is_holiday_or_non_kbm && cal.holiday_title) {
-        activeLabel.textContent = 'Status Kalender Hari Ini';
+        activeLabel.textContent = 'Hari Ini';
         activeTitle.textContent = cal.holiday_title;
+        if (activeDate) {
+          activeDate.textContent = '';
+          activeDate.style.display = 'none';
+        }
         activeBadge.textContent = 'Libur';
         activeBadge.style.display = '';
       } else {
-        activeLabel.textContent = 'Status KBM Hari Ini';
-        activeTitle.textContent = 'KBM Normal Berjalan Sesuai Jadwal';
+        activeLabel.textContent = 'Hari Ini';
+        activeTitle.textContent = 'KBM Normal Berjalan';
+        if (activeDate) {
+          activeDate.textContent = '';
+          activeDate.style.display = 'none';
+        }
         activeBadge.textContent = 'Aktif';
         activeBadge.style.display = '';
       }
@@ -539,17 +575,37 @@
     const gp = (d.analytics && d.analytics.grades_progress) || {};
     const periodEl = document.getElementById('dashV3GradesPeriodLabel');
     const overallEl = document.getElementById('dashV3GradesOverallBadge');
+    const summaryEl = document.getElementById('dashV3GradesSummaryStrip');
     const listEl = document.getElementById('dashV3GradesProgressList');
+    const classes = Array.isArray(gp.classes) ? gp.classes : [];
+    const totalSubj = Number(gp.subjects_total || 0);
+    const filledSubj = Number(gp.filled_total || 0);
 
     if (periodEl) {
       periodEl.textContent = gp.assessment_label ? `Periode ${gp.assessment_label}` : 'Periode Aktif';
     }
     if (overallEl) {
-      const totalSubj = Number(gp.subjects_total || 0);
       overallEl.textContent = totalSubj > 0 ? `${Number(gp.overall_pct || 0)}% Selesai` : 'Belum Ada';
     }
+    if (summaryEl) {
+      if (totalSubj > 0 || classes.length > 0) {
+        summaryEl.style.display = 'grid';
+        summaryEl.innerHTML = `
+          <div class="dash-v3-grd-mini">
+            <span class="dash-v3-grd-mini-lbl">Mapel Terisi</span>
+            <strong class="dash-v3-grd-mini-val">${filledSubj} / ${totalSubj}</strong>
+          </div>
+          <div class="dash-v3-grd-mini">
+            <span class="dash-v3-grd-mini-lbl">Kelas Aktif</span>
+            <strong class="dash-v3-grd-mini-val">${classes.length} Kelas</strong>
+          </div>
+        `;
+      } else {
+        summaryEl.style.display = 'none';
+        summaryEl.innerHTML = '';
+      }
+    }
     if (listEl) {
-      const classes = Array.isArray(gp.classes) ? gp.classes : [];
       if (classes.length === 0) {
         listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:10px 0;">Belum ada data progres input nilai.</div>`;
       } else {

@@ -57,8 +57,9 @@ function getJson(server, urlPath, headers = {}) {
   const js = fs.readFileSync(path.join(rootDir, 'public/js/dashboard-home.js'), 'utf8');
 
   assertCssBalanced(css, 'public/css/dashboard-home.css');
-  assert.ok(html.includes('/css/dashboard-home.css?v=smt039'), 'Missing dashboard-home.css?v=smt039');
-  assert.ok(html.includes('/js/dashboard-home.js?v=smt039'), 'Missing dashboard-home.js?v=smt039');
+  assert.ok(html.includes('/css/dashboard-home.css?v=smt040'), 'Missing dashboard-home.css?v=smt040');
+  assert.ok(html.includes('/js/dashboard-home.js?v=smt040'), 'Missing dashboard-home.js?v=smt040');
+  assert.ok(html.includes('id="dashV3GradesSummaryStrip"') && html.includes('id="dashV3CalActiveDate"'), 'Missing SMT-DASHBOARD-004 summary strip or compact date slot');
   assert.ok(!html.includes('id="financeQuickAccessBanner"'), 'Duplicate financeQuickAccessBanner must be removed per SMT-DASHBOARD-002');
   assert.ok(!html.includes('Radar Kehadiran') && !html.includes('Ringkasan PKG Guru'), 'Radar Kehadiran & Ringkasan PKG Guru must NOT be added per user request');
   assert.ok(html.includes('/css/dashboard.css?v=bug67pb'), 'Legacy dashboard.css?v=bug67pb tag must remain preserved');
@@ -127,10 +128,10 @@ function getJson(server, urlPath, headers = {}) {
       'dashV3TodayModeBadge', 'dashV3HadirCount', 'dashV3IzinCount', 'dashV3SakitCount', 'dashV3AlpaCount',
       'dashV3DonutSvgHost', 'dashV3DonutPct', 'dashV3DonutLbl', 'dashV3TeacherStatText', 'dashV3TeacherProgressFill',
       'dashV3CalMonthEyebrow', 'dashV3CalHebBig', 'dashV3CalHolidayPill', 'dashV3CalAgendaCountPill',
-      'dashV3CalActiveLabel', 'dashV3CalActiveTitle', 'dashV3CalActiveBadge',
+      'dashV3CalActiveLabel', 'dashV3CalActiveTitle', 'dashV3CalActiveDate', 'dashV3CalActiveBadge',
       'dashV3TrendChartHost', 'dashV3ClassBarsHost', 'dashV3ShortcutSixth',
       'dashV3LiveKbmBadge', 'dashV3LiveKbmSub', 'dashV3LiveKbmList',
-      'dashV3GradesPeriodLabel', 'dashV3GradesOverallBadge', 'dashV3GradesProgressList',
+      'dashV3GradesPeriodLabel', 'dashV3GradesOverallBadge', 'dashV3GradesSummaryStrip', 'dashV3GradesProgressList',
       'dashV3ActivityFeedList'
     ].forEach(makeEl);
 
@@ -192,6 +193,10 @@ function getJson(server, urlPath, headers = {}) {
     assert.strictEqual(els.dashV3DonutPct.textContent, '96%');
     assert.ok(els.dashV3TrendChartHost.innerHTML.includes('<svg'), 'Must render SVG trend chart');
     assert.ok(els.dashV3ClassBarsHost.innerHTML.includes('Kelas 10'), 'Must render class progress cards');
+    assert.strictEqual(els.dashV3CalHolidayPill.textContent, '16 Libur');
+    assert.strictEqual(els.dashV3CalAgendaCountPill.textContent, '3 Agenda');
+    assert.strictEqual(els.dashV3CalActiveDate.textContent, '14 – 23 Des');
+    assert.ok(els.dashV3GradesSummaryStrip.innerHTML.includes('11 / 14'), 'Must render grades summary strip');
     assert.ok(els.dashV3LiveKbmList.innerHTML.includes('Sedang Mengajar'), 'Must render live KBM row');
     assert.strictEqual(els.dashV3GradesOverallBadge.textContent, '79% Selesai');
     assert.ok(els.dashV3ActivityFeedList.innerHTML.includes('Ust. Ahmad'), 'Must render activity feed row');

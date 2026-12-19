@@ -68,6 +68,17 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-004` — Perapian Card Kalender, Agenda Terdekat, & Keseimbangan Grid Dashboard
+- **Tanggal**: 2026-12-19
+- **Tag Cache Aset**: `?v=smt040` (`dashboard-home.css`, `dashboard-home.js`, `calendar-module.js`)
+- **Ringkasan**:
+  - **Ringkas & Rapikan `#dashV3CalendarSummaryCard` (`dashboard.html`, `dashboard-home.js`, `dashboard-home.css`)**: menyederhanakan label menjadi `<BULAN> <TAHUN>`, `X Libur`, `Y Agenda`, memisahkan judul agenda dan rentang tanggal ringkas (`14 – 23 Des`, tanpa mengulang tahun), serta memakai badge kategori 1 kata (mis. `Pondok`).
+  - **Rapikan `#dashCalendarCard` (`dashboard.html`, `calendar-module.js`, `dashboard-home.css`)**: merapikan header 1 baris tanpa teks menumpuk (`Agenda Terdekat` + pill singkat `Kegiatan 1×` / `Hari Libur` / `KBM Aktif`), mengubah kartu item menjadi baris horizontal rapi dengan pill tanggal & keterangan mode presensi yang akurat (`Mode Kegiatan 1×`).
+  - **Tata Ulang Keseimbangan Grid & Safe Padding FAB (`dashboard.html`, `dashboard-home.css`, `dashboard-home.js`)**: memindahkan baris **Jadwal KBM & Jam Aktif** (`7`) + **Progres Input Nilai & Rapor** (`5`) ke Baris 4 tepat di atas baris **Sorotan Prestasi** & **Agenda Terdekat** (Baris 5) dan **Aktivitas & Perubahan Terbaru** (Baris 6), menambahkan ringkasan 2 kotak mini (`#dashV3GradesSummaryStrip`: *Mapel Terisi* & *Kelas Aktif*) pada kartu Progres Nilai agar tinggi kartu seimbang tanpa ruang kosong besar, serta menambahkan `padding-bottom: 88px` di desktop agar tidak tertutup tombol Chatbot mengambang.
+- **File Terkait**: `public/dashboard.html`, `public/css/dashboard-home.css`, `public/js/dashboard-home.js`, `public/js/calendar-module.js`, `backend/tests/test_smt_dashboard_001.js`, `backend/tests/test_smt_kalender_001.js`, `backend/tests/test_smt_presensi_003_grouped_pagination.js`, `backend/tests/test_smt_presensi_005_monthly_summary_archives.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-DASHBOARD-003` — Penambahan Widget Jadwal KBM & Jam Aktif, Progres Input Nilai, & Aktivitas Terbaru
 - **Tanggal**: 2026-12-19
 - **Tag Cache Aset**: `?v=smt039` (`dashboard-home.css`, `dashboard-home.js`)
