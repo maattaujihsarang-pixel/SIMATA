@@ -820,6 +820,7 @@ html, body {
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt036">
   <link rel="stylesheet" href="/css/pkg.css?v=smt034">
+  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt037">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -837,6 +838,7 @@ html, body {
   <script src="/js/achievements-module.js?v=smt022"></script>
   <script src="/js/calendar-module.js?v=smt036"></script>
   <script src="/js/pkg-module.js?v=smt034"></script>
+  <script src="/js/dashboard-home.js?v=smt037"></script>
 </head>
 
 
@@ -1299,6 +1301,11 @@ html, body {
       <!-- WELCOME -->
 
       <div class="welcome-card">
+        <svg class="dash-v3-hero-arcs" viewBox="0 0 420 180" fill="none" aria-hidden="true">
+          <circle cx="350" cy="90" r="140" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="350" cy="90" r="100" stroke="#ffffff" stroke-width="1"/>
+          <circle cx="350" cy="90" r="60" stroke="#ffffff" stroke-width="1"/>
+        </svg>
 
         <div class="welcome-content">
 
@@ -1306,6 +1313,7 @@ html, body {
             <span class="section-label">
               DASHBOARD UTAMA
             </span>
+            <span class="dash-v3-hero-eyebrow" id="dashHeroAcademicYear">DASHBOARD UTAMA &bull; TA 2026/2027</span>
             <span class="hero-date-pill" id="mobileHeroDate"></span>
           </div>
 
@@ -1313,7 +1321,7 @@ html, body {
             <span class="welcome-hello">Selamat Datang</span><span id="welcomeGreetingNameWrapper" class="welcome-person"><span class="welcome-comma">, </span><span id="welcomeGreetingName"></span></span>
           </h2>
 
-          <p>
+          <p id="dashHeroSubtitle">
             Kelola dan pantau aktivitas akademik
             MA At-Taujih Sarang melalui SIMATA.
           </p>
@@ -1325,6 +1333,21 @@ html, body {
 
         </div>
 
+        <div class="dash-v3-hero-right">
+          <div class="dash-v3-hero-pill">
+            <strong id="dashHeroStudents">0</strong>
+            <span>Siswa Aktif</span>
+          </div>
+          <div class="dash-v3-hero-pill">
+            <strong id="dashHeroTeachers">0</strong>
+            <span>Guru Aktif</span>
+          </div>
+          <div class="dash-v3-hero-pill">
+            <strong id="dashHeroClasses">0</strong>
+            <span>Rombel</span>
+          </div>
+          <button type="button" id="dashHeroResponderBtn" class="dash-v3-hero-cta">Buka Responder QR &rarr;</button>
+        </div>
 
         <div class="welcome-decoration">
 
@@ -1591,6 +1614,108 @@ html, body {
             <svg class="dashboard-shortcut-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6"/>
             </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- DASHBOARD V3 BENTO ANALYTICS & AKSES CEPAT (SMT-DASHBOARD-001) -->
+      <section id="dashV3TodayCard" class="dash-v3-card" aria-label="Kehadiran Hari Ini">
+        <div class="dash-v3-head">
+          <h2 class="dash-v3-title">Kehadiran Hari Ini</h2>
+          <span id="dashV3TodayModeBadge" class="dash-v3-pill dash-v3-pill--green">&bull; KBM Aktif</span>
+        </div>
+        <div class="dash-v3-today-body">
+          <div class="dash-v3-donut-wrap">
+            <div id="dashV3DonutSvgHost"></div>
+            <div class="dash-v3-donut-center">
+              <strong id="dashV3DonutPct">Belum</strong>
+              <span id="dashV3DonutLbl">Presensi</span>
+            </div>
+          </div>
+          <div class="dash-v3-today-col">
+            <div class="dash-v3-stat-mini-grid">
+              <div class="dash-v3-stat-mini-item"><span class="dash-v3-stat-mini-label"><span class="dash-v3-dot" style="background:#116944"></span>Hadir</span><strong id="dashV3HadirCount">0</strong></div>
+              <div class="dash-v3-stat-mini-item"><span class="dash-v3-stat-mini-label"><span class="dash-v3-dot" style="background:#3b82f6"></span>Izin</span><strong id="dashV3IzinCount">0</strong></div>
+              <div class="dash-v3-stat-mini-item"><span class="dash-v3-stat-mini-label"><span class="dash-v3-dot" style="background:#f59e0b"></span>Sakit</span><strong id="dashV3SakitCount">0</strong></div>
+              <div class="dash-v3-stat-mini-item"><span class="dash-v3-stat-mini-label"><span class="dash-v3-dot" style="background:#ef4444"></span>Alpa</span><strong id="dashV3AlpaCount">0</strong></div>
+            </div>
+            <div class="dash-v3-teacher-bar-box">
+              <div class="dash-v3-teacher-bar-head">
+                <span>Guru Hadir Hari Ini</span>
+                <span id="dashV3TeacherStatText" style="color:#116944;">0 / 0 Guru (0%)</span>
+              </div>
+              <div class="dash-v3-progress-track">
+                <div id="dashV3TeacherProgressFill" class="dash-v3-progress-fill" style="width:0%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashV3CalendarSummaryCard" class="dash-v3-card dash-v3-card--mint" aria-label="Ringkasan Kalender Akademik">
+        <div class="dash-v3-head" style="margin-bottom:10px;align-items:flex-start;">
+          <div>
+            <div id="dashV3CalMonthEyebrow" class="dash-v3-cal-eyebrow">KALENDER AKADEMIK</div>
+            <div id="dashV3CalHebBig" class="dash-v3-cal-big">0 Hari Efektif</div>
+          </div>
+          <button type="button" class="dash-v3-link" onclick="if(typeof showCalendarView==='function')showCalendarView();">Buka Kalender &rarr;</button>
+        </div>
+        <div class="dash-v3-cal-pills">
+          <span id="dashV3CalHolidayPill" class="dash-v3-pill dash-v3-pill--green">0 Hari Libur / Non-KBM</span>
+          <span id="dashV3CalAgendaCountPill" class="dash-v3-pill dash-v3-pill--purple">0 Agenda Bulan Ini</span>
+        </div>
+        <div class="dash-v3-cal-active-box">
+          <div style="min-width:0;">
+            <div id="dashV3CalActiveLabel" class="dash-v3-cal-active-label">Status KBM Hari Ini</div>
+            <div id="dashV3CalActiveTitle" class="dash-v3-cal-active-title">Memuat status kalender...</div>
+          </div>
+          <span id="dashV3CalActiveBadge" class="dash-v3-pill dash-v3-pill--amber">Aktif</span>
+        </div>
+      </section>
+
+      <section id="dashV3TrendCard" class="dash-v3-card" aria-label="Grafik Tren Kehadiran">
+        <div class="dash-v3-head">
+          <h2 class="dash-v3-title">Grafik Tren Kehadiran &amp; Capaian per Kelas</h2>
+          <div class="dash-v3-seg-toggle" role="tablist" aria-label="Filter Grafik Tren">
+            <button type="button" class="dash-v3-seg-btn active" data-dash-trend-tab="student">Siswa</button>
+            <button type="button" class="dash-v3-seg-btn" data-dash-trend-tab="teacher">Guru</button>
+          </div>
+        </div>
+        <div id="dashV3TrendChartHost" class="dash-v3-trend-host">
+          <div style="font-size:12.5px;color:#64748b;">Memuat grafik tren kehadiran...</div>
+        </div>
+        <div id="dashV3ClassBarsHost" class="dash-v3-class-bars"></div>
+      </section>
+
+      <section id="dashV3QuickAccessCard" class="dash-v3-card" aria-label="Akses Cepat SIMATA">
+        <div class="dash-v3-head">
+          <h2 class="dash-v3-title">Akses Cepat SIMATA</h2>
+          <span class="dash-v3-pill dash-v3-pill--slate">6 Pintasan</span>
+        </div>
+        <div class="dash-v3-qa-grid">
+          <button type="button" class="dash-v3-qa-tile dash-v3-tile--mint" data-dashboard-shortcut="menu-attendance">
+            <span class="dash-v3-qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M9 14l2 2 4-4"/></svg></span>
+            <span class="dash-v3-qa-label">Presensi Siswa</span>
+          </button>
+          <button type="button" class="dash-v3-qa-tile dash-v3-tile--blue" data-dashboard-shortcut="menu-teacher-attendance">
+            <span class="dash-v3-qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="7" r="4"/><path d="M3 20c0-3.3 3.1-5.5 7-5.5"/><path d="m16 14 2 2 4-4"/></svg></span>
+            <span class="dash-v3-qa-label">Presensi Guru</span>
+          </button>
+          <button type="button" class="dash-v3-qa-tile dash-v3-tile--purple" data-dashboard-shortcut="menu-grades">
+            <span class="dash-v3-qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="dash-v3-qa-label">Menu Nilai &amp; Rapor</span>
+          </button>
+          <button type="button" class="dash-v3-qa-tile dash-v3-tile--amber" data-dashboard-shortcut="menu-journal">
+            <span class="dash-v3-qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span>
+            <span class="dash-v3-qa-label">Rekap &amp; Cetak</span>
+          </button>
+          <button type="button" class="dash-v3-qa-tile dash-v3-tile--teal" data-dashboard-shortcut="menu-calendar">
+            <span class="dash-v3-qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+            <span class="dash-v3-qa-label">Kalender Akademik</span>
+          </button>
+          <button type="button" id="dashV3ShortcutSixth" class="dash-v3-qa-tile dash-v3-tile--rose" data-dashboard-shortcut="menu-finance">
+            <span class="dash-v3-qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 1.5 5 4a2.5 2.5 0 0 1-5 0M12 6v12"/></svg></span>
+            <span class="dash-v3-qa-label">Pusat Keuangan</span>
           </button>
         </div>
       </section>
@@ -35150,6 +35275,10 @@ function onDashboardLoaded(data) {
 
     document.getElementById("totalClasses").textContent =
         data.statistics.classes;
+
+    if (typeof window.__simataRenderDashboardHome === 'function') {
+        window.__simataRenderDashboardHome(data);
+    }
 
     if (typeof window.__simataRefreshDashboardAchievements === 'function') {
         window.__simataRefreshDashboardAchievements();

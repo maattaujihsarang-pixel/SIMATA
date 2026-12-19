@@ -1,0 +1,626 @@
+/* ============================================================================
+ * SIMATA — Dashboard Utama Redesign (SMT-DASHBOARD-001)
+ * Variasi 1: Opsi C Full-Width (4-Baris Simetris & Lega)
+ * Loaded after dashboard.css/achievements.css/calendar.css/pkg.css
+ * Preserves legacy dashboard.css?v=bug67pb & mobile order:6/7 contracts
+ * ============================================================================ */
+
+@media (min-width: 769px) {
+  #dashboardContent.content {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+  }
+
+  /* Hide legacy plain KPI & shortcut rows on Desktop (preserved in DOM for JS/Mobile) */
+  #dashboardContent > .section-heading,
+  #dashboardContent > .stats-grid,
+  #dashboardContent > .dashboard-shortcuts,
+  #dashboardContent > .mobile-quick-actions {
+    display: none !important;
+  }
+
+  /* ROW 1: FULL-WIDTH TALLER WELCOME HERO CARD */
+  #dashboardContent > .welcome-card {
+    grid-column: 1 / -1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    min-height: 184px;
+    margin: 0;
+    padding: 36px 38px;
+    border-radius: 20px;
+    border: 1px solid #134e35;
+    background: linear-gradient(135deg, #0b442d 0%, #136140 58%, #19774f 100%);
+    box-shadow: 0 12px 28px rgba(17, 105, 68, 0.16);
+    overflow: hidden;
+  }
+
+  #dashboardContent > .welcome-card::before {
+    width: min(400px, 38%);
+    opacity: 0.7;
+  }
+
+  #dashboardContent > .welcome-card .welcome-content {
+    position: relative;
+    z-index: 2;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #dashboardContent > .welcome-card .welcome-label-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+
+  #dashboardContent > .welcome-card .section-label {
+    display: none;
+  }
+
+  #dashboardContent > .welcome-card .dash-v3-hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #dcfce7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  #dashboardContent > .welcome-card h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  #dashboardContent > .welcome-card p {
+    margin: 0;
+    max-width: 650px;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.55;
+  }
+
+  .dash-v3-hero-arcs {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    width: 420px;
+    opacity: 0.13;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .dash-v3-hero-right {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex-shrink: 0;
+  }
+
+  .dash-v3-hero-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 84px;
+    padding: 11px 15px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+  }
+
+  .dash-v3-hero-pill strong {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dash-v3-hero-pill span {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.84);
+    font-weight: 600;
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  .dash-v3-hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    color: #0e4c32;
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 13px 20px;
+    border-radius: 13px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+    margin-left: 4px;
+    white-space: nowrap;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dash-v3-hero-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  }
+
+  /* GRID COLUMN PLACEMENTS FOR ROWS 2, 3, 4 */
+  #dashV3TodayCard {
+    grid-column: span 6;
+  }
+
+  #dashV3CalendarSummaryCard {
+    grid-column: span 6;
+  }
+
+  #dashV3TrendCard {
+    grid-column: span 7;
+  }
+
+  #dashV3QuickAccessCard {
+    grid-column: span 5;
+  }
+
+  /* Align existing Achievements & Calendar widgets cleanly into Row 4 (50% / 50%) */
+  #dashboardContent > #dashAchievementsCard {
+    grid-column: span 6;
+    margin: 0 !important;
+    border-radius: 16px;
+    border: 1px solid #e2e9e5;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  }
+
+  #dashboardContent > #dashCalendarCard {
+    grid-column: span 6;
+    margin: 0 !important;
+    border-radius: 16px;
+    border: 1px solid #e2e9e5;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  }
+
+  #dashboardContent > #financeQuickAccessBanner {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+  }
+}
+
+/* Shared Bento Card Styles (Desktop & Mobile) */
+.dash-v3-card {
+  background: #ffffff;
+  border: 1px solid #e2e9e5;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-v3-card--mint {
+  background: linear-gradient(180deg, #f3fbf7 0%, #ffffff 100%);
+  border: 1px solid #ccead9;
+}
+
+.dash-v3-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dash-v3-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.dash-v3-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #116944;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dash-v3-link:hover {
+  text-decoration: underline;
+}
+
+.dash-v3-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dash-v3-pill--green { background: #dcfce7; color: #166534; }
+.dash-v3-pill--purple { background: #ede9fe; color: #6d28d9; }
+.dash-v3-pill--amber { background: #fef3c7; color: #b45309; }
+.dash-v3-pill--red { background: #fee2e2; color: #b91c1c; }
+.dash-v3-pill--slate { background: #f1f5f9; color: #334155; }
+
+/* Row 2 Left: Today Attendance Donut */
+.dash-v3-today-body {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: 1;
+}
+
+.dash-v3-donut-wrap {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  flex-shrink: 0;
+}
+
+.dash-v3-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.dash-v3-donut-center strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.dash-v3-donut-center span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.dash-v3-today-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.dash-v3-stat-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.dash-v3-stat-mini-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #edf2f0;
+  font-size: 12.5px;
+}
+
+.dash-v3-stat-mini-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.dash-v3-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dash-v3-teacher-bar-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dash-v3-teacher-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.dash-v3-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.dash-v3-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #116944, #10b981);
+  transition: width 0.3s ease;
+}
+
+/* Row 2 Right: Calendar & HEB Summary */
+.dash-v3-cal-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #116944;
+  text-transform: uppercase;
+}
+
+.dash-v3-cal-big {
+  font-size: 27px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+  margin-top: 3px;
+}
+
+.dash-v3-cal-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dash-v3-cal-active-box {
+  margin-top: auto;
+  background: #ffffff;
+  border: 1px solid #cbead9;
+  border-left: 4px solid #d97706;
+  border-radius: 12px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dash-v3-cal-active-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dash-v3-cal-active-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+/* Row 3 Left: 7-Day Trend Chart + Class Breakdown */
+.dash-v3-seg-toggle {
+  display: inline-flex;
+  background: #eef2f0;
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.dash-v3-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+
+.dash-v3-seg-btn.active {
+  background: #116944;
+  color: #ffffff;
+}
+
+.dash-v3-trend-host {
+  min-height: 175px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dash-v3-class-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dash-v3-class-pill-card {
+  border: 1px solid #e5ece8;
+  background: #f9fbfa;
+  border-radius: 11px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-v3-class-pill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.dash-v3-class-pill-pct {
+  color: #116944;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Row 3 Right: Quick Access 2x3 Pastel Tiles */
+.dash-v3-qa-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex: 1;
+}
+
+.dash-v3-qa-tile {
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  border-radius: 13px;
+  padding: 15px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.dash-v3-qa-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.07);
+}
+
+.dash-v3-qa-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.dash-v3-qa-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dash-v3-qa-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.dash-v3-tile--mint { background: #e8f8ef; color: #116944; }
+.dash-v3-tile--blue { background: #eaf2ff; color: #1d4ed8; }
+.dash-v3-tile--purple { background: #f2ecff; color: #6d28d9; }
+.dash-v3-tile--amber { background: #fef6e0; color: #b45309; }
+.dash-v3-tile--teal { background: #e6faf6; color: #0f766e; }
+.dash-v3-tile--rose { background: #ffecef; color: #be123c; }
+
+/* Row 4 Feed Lists (Clean Vertical Cards inside Half-Width Containers) */
+@media (min-width: 769px) {
+  #dashboardContent #dashAchievementsCard .dash-ach-list,
+  #dashboardContent #dashCalendarCard .dash-cal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  #dashboardContent #dashAchievementsCard .dash-ach-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #f8faf9;
+    border: 1px solid #e7eeea;
+  }
+
+  #dashboardContent #dashCalendarCard .dash-cal-item {
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #f8faf9;
+  }
+}
+
+/* ============================================================================
+ * MOBILE VIEW (<= 768px) — Preserves Existing Top Hero, 2x2 Bento, & Order:6/7
+ * ============================================================================ */
+@media (max-width: 768px) {
+  .dash-v3-hero-eyebrow,
+  .dash-v3-hero-arcs,
+  .dash-v3-hero-right,
+  #dashV3QuickAccessCard {
+    display: none !important;
+  }
+
+  #dashV3TodayCard,
+  #dashV3TrendCard,
+  #dashV3CalendarSummaryCard {
+    order: 5;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 14px 15px;
+  }
+
+  .dash-v3-today-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .dash-v3-donut-wrap {
+    margin: 0 auto;
+  }
+
+  .dash-v3-class-bars {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

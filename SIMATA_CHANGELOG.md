@@ -68,6 +68,21 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-001` — Redesign Dashboard Utama Opsi C Variasi 1 (Full-Width Hero, Diagram Analitik, & Akses Cepat Pastel)
+- **Tanggal**: 2026-12-18
+- **Tag Cache Aset**: `?v=smt037` (`dashboard-home.css`, `dashboard-home.js`; `dashboard.css?v=bug67pb` tetap dipertahankan)
+- **Ringkasan**:
+  - **Backend Analitik Real-Time (`dashboard.controller.js`, `dashboard.service.js`)**:
+    - Menambahkan objek `analytics` pada `GET /api/v1/dashboard` berisi `today_summary` (rekap unik harian per siswa & persentase hadir guru), `class_breakdown` (capaian kehadiran per rombel), `trend_7d` (tren kehadiran 7 hari efektif terakhir untuk Siswa dan Guru), serta ringkasan `calendar` (Hari Efektif Bulan Ini, Non-KBM, Mode Presensi hari ini, dan agenda aktif/terdekat), dengan tetap menjaga kompatibilitas penuh seluruh field lama.
+  - **Layout Desktop Opsi C Variasi 1 & Card Selamat Datang Lebih Tinggi (`dashboard.html`, `dashboard-home.css`, `dashboard-home.js`)**:
+    - **Baris 1 (100% Full-Width)**: Card **Selamat Datang** memanjang horizontal penuh dengan tinggi dan ruang vertikal lebih lega (`min-height: 184px; padding: 36px 38px`), menampilkan Tahun Ajaran, tanggal Masehi + **Hijriah**, 3 pill angka inti (`Siswa Aktif`, `Guru Aktif`, `Rombel`), serta tombol CTA **`Buka Responder QR →`**.
+    - **Baris 2 (50% : 50%)**: Kartu **Kehadiran Hari Ini** (SVG Donut multi-segmen + rincian Hadir/Izin/Sakit/Alpa + bar Guru Hadir) sejajar dengan kartu **Kalender Akademik & Hari Efektif** bernuansa mint.
+    - **Baris 3 (7 : 5)**: **Grafik Tren Kehadiran 7 Hari** (toggle **Siswa | Guru**, kurva SVG halus dengan label puncak) + **Capaian per Kelas** di kiri, berdampingan dengan **Akses Cepat SIMATA 2×3** bernuansa pastel di kanan (otomatis adaptif peran **Admin** vs **Guru**).
+    - **Baris 4 (50% : 50%)**: Kartu `#dashAchievementsCard` dan `#dashCalendarCard` tertata simetris berdampingan dengan daftar horizontal rapi, sedangkan layout **Mobile (`≤ 768px`)** tetap menjaga susunan atas khas SIMATA beserta tambahan kartu analitik pada `order: 5`.
+- **File Terkait**: `backend/src/controllers/dashboard.controller.js`, `backend/src/services/dashboard.service.js`, `public/css/dashboard-home.css`, `public/js/dashboard-home.js`, `public/dashboard.html`, `backend/tests/test_smt_dashboard_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-KALENDER-010` — Redesign Tampilan Mobile Kalender Akademik (Opsi A: Clean Emerald & Compact Calendar)
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt036` (`calendar.css`, `calendar-module.js`)
