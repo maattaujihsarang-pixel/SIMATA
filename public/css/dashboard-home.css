@@ -6,12 +6,27 @@
  * ============================================================================ */
 
 @media (min-width: 769px) {
+  body.is-home-view .dashboard-layout .topbar {
+    min-height: 78px;
+    padding: 0 32px;
+  }
+
+  body.is-home-view .dashboard-layout .topbar-left h1 {
+    font-size: 20px;
+  }
+
+  body.is-home-view .dashboard-layout .user-avatar {
+    width: 33px;
+    height: 33px;
+    font-size: 11.5px;
+  }
+
   #dashboardContent.content {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 18px;
+    gap: 15px;
     align-items: stretch;
-    padding-bottom: 88px !important;
+    padding: 20px 26px 80px !important;
   }
 
   /* Hide legacy plain KPI & shortcut rows on Desktop (preserved in DOM for JS/Mobile) */
@@ -29,11 +44,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 28px;
-    min-height: 184px;
+    gap: 22px;
+    min-height: 158px;
     margin: 0;
-    padding: 36px 38px;
-    border-radius: 20px;
+    padding: 28px 32px;
+    border-radius: 18px;
     border: 1px solid #134e35;
     background: linear-gradient(135deg, #0b442d 0%, #136140 58%, #19774f 100%);
     box-shadow: 0 12px 28px rgba(17, 105, 68, 0.16);
@@ -51,7 +66,7 @@
     max-width: 700px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
 
   #dashboardContent > .welcome-card .welcome-label-row {
@@ -69,12 +84,12 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 5px 12px;
+    padding: 4px 11px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.22);
     color: #dcfce7;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -83,7 +98,7 @@
   #dashboardContent > .welcome-card h2 {
     margin: 0;
     color: #ffffff;
-    font-size: 30px;
+    font-size: 27px;
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.2;
@@ -93,7 +108,7 @@
     margin: 0;
     max-width: 650px;
     color: rgba(255, 255, 255, 0.88);
-    font-size: 14.5px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1.55;
   }
@@ -114,7 +129,7 @@
     z-index: 2;
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 9px;
     flex-shrink: 0;
   }
 
@@ -123,9 +138,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-width: 84px;
-    padding: 11px 15px;
-    border-radius: 14px;
+    min-width: 76px;
+    padding: 9px 13px;
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.13);
     border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(8px);
@@ -134,14 +149,14 @@
   }
 
   .dash-v3-hero-pill strong {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 800;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 
   .dash-v3-hero-pill span {
-    font-size: 11px;
+    font-size: 10px;
     color: rgba(255, 255, 255, 0.84);
     font-weight: 600;
     margin-top: 3px;
@@ -154,10 +169,10 @@
     gap: 8px;
     background: #ffffff;
     color: #0e4c32;
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 800;
-    padding: 13px 20px;
-    border-radius: 13px;
+    padding: 11px 17px;
+    border-radius: 11px;
     border: none;
     cursor: pointer;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
@@ -875,6 +890,268 @@
   font-weight: 600;
   line-height: 1.35;
   min-width: 0;
+}
+
+/* ============================================================================
+ * SMT-DASHBOARD-007: DESKTOP 90%-EQUIVALENT PROPORTIONAL CALIBRATION (100% ZOOM)
+ * Placed after shared .dash-v3-* rules to override cleanly on desktop only.
+ * ============================================================================ */
+@media (min-width: 769px) {
+  #dashboardContent .dash-v3-card,
+  #dashboardContent > #dashAchievementsCard,
+  #dashboardContent > #dashCalendarCard {
+    padding: 15px 18px;
+    border-radius: 14px;
+  }
+
+  #dashboardContent .dash-v3-head {
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+
+  #dashboardContent .dash-v3-title,
+  #dashboardContent .dash-card-h3-inline {
+    font-size: 13.5px;
+  }
+
+  #dashboardContent .dash-v3-link {
+    font-size: 11.5px;
+  }
+
+  #dashboardContent .dash-v3-pill {
+    padding: 3px 9px;
+    font-size: 10.5px;
+  }
+
+  #dashboardContent .dash-v3-today-body {
+    gap: 14px;
+  }
+
+  #dashboardContent .dash-v3-donut-wrap {
+    width: 102px;
+    height: 102px;
+  }
+
+  #dashboardContent .dash-v3-donut-wrap svg {
+    width: 102px;
+    height: 102px;
+    display: block;
+  }
+
+  #dashboardContent .dash-v3-donut-center strong {
+    font-size: 19px;
+  }
+
+  #dashboardContent .dash-v3-donut-center span {
+    font-size: 10px;
+  }
+
+  #dashboardContent .dash-v3-stat-mini-grid {
+    gap: 7px 10px;
+  }
+
+  #dashboardContent .dash-v3-stat-mini-item {
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
+  }
+
+  #dashboardContent .dash-v3-today-bars {
+    margin-top: 12px;
+    padding-top: 11px;
+    gap: 8px;
+  }
+
+  #dashboardContent .dash-v3-teacher-bar-head {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-progress-track {
+    height: 6px;
+  }
+
+  #dashboardContent .dash-v3-seg-btn {
+    padding: 3.5px 10px;
+    font-size: 10.5px;
+  }
+
+  #dashboardContent .dash-v3-trend-host {
+    min-height: 150px;
+  }
+
+  #dashboardContent .dash-v3-trend-host svg {
+    height: 150px;
+  }
+
+  #dashboardContent .dash-v3-class-bars {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  #dashboardContent .dash-v3-class-pill-card {
+    padding: 8px 10px;
+    border-radius: 10px;
+    gap: 5px;
+  }
+
+  #dashboardContent .dash-v3-class-pill-top {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-cal-eyebrow {
+    font-size: 9.5px;
+  }
+
+  #dashboardContent .dash-v3-cal-big {
+    font-size: 24px;
+  }
+
+  #dashboardContent .dash-v3-cal-pills {
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  #dashboardContent .dash-v3-cal-ratio {
+    margin: 2px 0 10px;
+    gap: 5px;
+  }
+
+  #dashboardContent .dash-v3-cal-ratio-head {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-cal-active-box {
+    padding: 9px 12px;
+    border-radius: 10px;
+  }
+
+  #dashboardContent .dash-v3-cal-active-label {
+    font-size: 9.5px;
+  }
+
+  #dashboardContent .dash-v3-cal-active-title {
+    font-size: 12.5px;
+  }
+
+  #dashboardContent .dash-v3-cal-active-date {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-qa-grid {
+    gap: 8px;
+  }
+
+  #dashboardContent .dash-v3-qa-tile {
+    padding: 10px 8px;
+    border-radius: 11px;
+    gap: 6px;
+  }
+
+  #dashboardContent .dash-v3-qa-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  #dashboardContent .dash-v3-qa-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  #dashboardContent .dash-v3-qa-label {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-kbm-list {
+    gap: 8px;
+  }
+
+  #dashboardContent .dash-v3-kbm-row {
+    padding: 9px 12px;
+    border-radius: 10px;
+  }
+
+  #dashboardContent .dash-v3-kbm-class {
+    font-size: 12.5px;
+  }
+
+  #dashboardContent .dash-v3-kbm-sub {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-grd-summary {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  #dashboardContent .dash-v3-grd-mini {
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  #dashboardContent .dash-v3-grd-mini-lbl {
+    font-size: 10px;
+  }
+
+  #dashboardContent .dash-v3-grd-mini-val {
+    font-size: 13.5px;
+  }
+
+  #dashboardContent .dash-v3-grd-list {
+    gap: 7px;
+  }
+
+  #dashboardContent .dash-v3-grd-row {
+    grid-template-columns: 64px 78px 1fr 38px;
+    gap: 8px;
+    font-size: 11.5px;
+    padding: 8px 10px;
+    border-radius: 9px;
+  }
+
+  #dashboardContent .dash-v3-grd-count {
+    font-size: 11px;
+  }
+
+  #dashboardContent .dash-v3-card-foot {
+    margin-top: 11px;
+    padding-top: 9px;
+  }
+
+  #dashboardContent #dashAchievementsCard .dash-ach-item,
+  #dashboardContent #dashCalendarCard .dash-cal-item {
+    padding: 9px 12px;
+    border-radius: 10px;
+  }
+
+  #dashboardContent #dashAchievementsCard .dash-ach-icon,
+  #dashboardContent #dashCalendarCard .dash-cal-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  #dashboardContent .dash-cal-date-pill {
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+
+  #dashboardContent .dash-cal-item-title {
+    font-size: 12px;
+  }
+
+  #dashboardContent .dash-cal-item-sub {
+    font-size: 10.5px;
+  }
+
+  #dashboardContent .dash-v3-act-row {
+    padding: 8px 4px;
+    font-size: 11.5px;
+  }
+
+  #dashboardContent .dash-v3-act-time {
+    font-size: 10.5px;
+  }
 }
 
 /* ============================================================================

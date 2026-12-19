@@ -57,7 +57,7 @@ function getJson(server, urlPath, headers = {}) {
   const js = fs.readFileSync(path.join(rootDir, 'public/js/dashboard-home.js'), 'utf8');
 
   assertCssBalanced(css, 'public/css/dashboard-home.css');
-  assert.ok(html.includes('/css/dashboard-home.css?v=smt042'), 'Missing dashboard-home.css?v=smt042');
+  assert.ok(html.includes('/css/dashboard-home.css?v=smt043'), 'Missing dashboard-home.css?v=smt043');
   assert.ok(html.includes('/js/dashboard-home.js?v=smt042'), 'Missing dashboard-home.js?v=smt042');
   assert.ok(
     html.includes('id="dashV3StudentCovText"') &&
@@ -100,7 +100,14 @@ function getJson(server, urlPath, headers = {}) {
     assert.ok(html.includes(id), `dashboard.html must contain ${id}`);
   }
 
-  assert.ok(css.includes('min-height: 184px;') && css.includes('padding: 36px 38px;'), 'Welcome card must be taller per user request');
+  assert.ok(css.includes('min-height: 158px;') && css.includes('padding: 28px 32px;'), 'Welcome card must use calibrated 90%-equivalent desktop sizing per SMT-DASHBOARD-007');
+  assert.ok(
+    css.includes('body.is-home-view .dashboard-layout .topbar') &&
+    css.includes('.dash-v3-donut-wrap svg') &&
+    css.includes('.dash-v3-trend-host svg'),
+    'Missing SMT-DASHBOARD-007 desktop proportional calibration rules'
+  );
+  assert.ok(!/\bzoom\s*:/i.test(css), 'CSS zoom: must NOT be used for desktop scaling');
   assert.ok(css.includes('@media (max-width: 768px)') && css.includes('order: 5;'), 'Mobile layout order:5 must be defined for analytics cards');
   assert.ok(!/\bKsg\b/.test(js) && !/\bKsg\b/.test(css), 'Forbidden abbreviation Ksg found');
   assert.ok(!js.includes('google.script.run'), 'google.script.run forbidden in dashboard-home.js');

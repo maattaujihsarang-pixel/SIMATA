@@ -68,6 +68,16 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-007` — Kalibrasi Skala Default 100% Dashboard Utama Setara Tampilan Zoom 90%
+- **Tanggal**: 2026-12-19
+- **Tag Cache Aset**: `?v=smt043` (`dashboard-home.css`)
+- **Ringkasan**:
+  - Menyesuaikan proporsi visual desktop Dashboard Utama (`min-width: 769px`) agar pada zoom browser default **100%** menampilkan kepadatan, skala huruf, ukuran SVG Donut/Grafik, padding card, dan framing *above-the-fold* setara tampilan **90%** menggunakan CSS proporsional murni (tanpa `zoom:` atau `transform: scale()` sehingga teks tetap tajam, posisi fixed/FAB/modal aman, dan aksesibilitas zoom browser terjaga).
+  - Menyesuaikan tinggi/padding topbar khusus halaman Dashboard (`body.is-home-view .dashboard-layout .topbar`), `#dashboardContent.content`, kartu Welcome Hero (`min-height: 158px; padding: 28px 32px;`), serta override desktop proporsional untuk seluruh kartu Bento, Donut (`102px`), Grafik Tren (`150px`), Akses Cepat, Live KBM, Progres Nilai, Prestasi, Agenda, dan Aktivitas Terbaru tanpa mengubah tampilan mobile (`≤ 768px`) maupun menu lain.
+- **File Terkait**: `public/dashboard.html`, `public/css/dashboard-home.css`, `backend/tests/test_smt_dashboard_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-DASHBOARD-006` — Isi Ruang Kosong pada Card Kehadiran Hari Ini & Kalender Efektif
 - **Tanggal**: 2026-12-19
 - **Tag Cache Aset**: `?v=smt042` (`dashboard-home.css`, `dashboard-home.js`)
