@@ -820,7 +820,7 @@ html, body {
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt036">
   <link rel="stylesheet" href="/css/pkg.css?v=smt034">
-  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt037">
+  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt038">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -1765,27 +1765,6 @@ html, body {
           <div style="grid-column:1/-1;font-size:12.5px;color:#64748b;padding:4px 0;">Memuat agenda kalender akademik...</div>
         </div>
       </section>
-
-      <!-- PUSAT KEUANGAN QUICK ACCESS BANNER (FEATURE 005-C.1) -->
-      <div id="financeQuickAccessBanner" class="finance-banner" style="display:none;">
-        <div class="finance-banner-left">
-          <div class="finance-banner-icon">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="4" width="20" height="16" rx="2"/>
-              <line x1="2" y1="10" x2="22" y2="10"/>
-              <line x1="7" y1="15" x2="11" y2="15"/>
-            </svg>
-          </div>
-          <div class="finance-banner-copy">
-            <div class="finance-banner-eyebrow">Sub-Aplikasi Keuangan</div>
-            <h3 class="finance-banner-title">Pusat Keuangan Madrasah</h3>
-            <p class="finance-banner-desc">Kelola tagihan, pembayaran, tunggakan, dan laporan keuangan madrasah.</p>
-          </div>
-        </div>
-        <button type="button" class="finance-banner-btn" onclick="openFinanceApp('dashboard')">
-          <span>Buka Pusat Keuangan &rarr;</span>
-        </button>
-      </div>
 
 
     </section>
@@ -35298,15 +35277,13 @@ function onDashboardLoaded(data) {
     const isOrangTua = (rawRole === 'ORANG_TUA');
     isCurrentUserAdmin = isAdmin;
 
-    // Feature 005-C.1: Single Sidebar Entry & Quick Access Banner
+    // Feature 005-C.1: Single Sidebar Entry (Banner dihapus pada SMT-DASHBOARD-002 karena sudah ada di Akses Cepat)
     const menuFinance = document.getElementById('menu-finance');
-    const finBanner = document.getElementById('financeQuickAccessBanner');
     const financeActionBtns = document.getElementById('financeActionBtns');
     const paymentsActionBtns = document.getElementById('paymentsActionBtns');
 
     if (isAdmin || isBendahara || isOrangTua) {
         if (menuFinance) menuFinance.style.display = '';
-        if (finBanner) finBanner.style.display = 'flex';
         if (financeActionBtns) financeActionBtns.style.display = isOrangTua ? 'none' : 'flex';
         if (paymentsActionBtns) paymentsActionBtns.style.display = isOrangTua ? 'none' : 'flex';
 
@@ -35316,7 +35293,6 @@ function onDashboardLoaded(data) {
         });
     } else {
         if (menuFinance) menuFinance.style.display = 'none';
-        if (finBanner) finBanner.style.display = 'none';
     }
 
     // Populate Account Profile Card (Pengaturan -> Akun)

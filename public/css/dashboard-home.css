@@ -209,11 +209,6 @@
     flex-direction: column;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
   }
-
-  #dashboardContent > #financeQuickAccessBanner {
-    grid-column: 1 / -1;
-    margin-top: 2px;
-  }
 }
 
 /* Shared Bento Card Styles (Desktop & Mobile) */
@@ -580,6 +575,12 @@
     border-radius: 12px;
     background: #f8faf9;
     border: 1px solid #e7eeea;
+  }
+
+  #dashboardContent #dashAchievementsCard .dash-ach-item .ach-rank-pill,
+  #dashboardContent #dashAchievementsCard .dash-ach-item .ach-badge {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   #dashboardContent #dashCalendarCard .dash-cal-item {

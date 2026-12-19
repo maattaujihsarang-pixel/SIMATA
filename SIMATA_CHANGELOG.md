@@ -68,6 +68,16 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-002` — Penghapusan Banner Duplikat Pusat Keuangan di Dashboard & Perapian Pill Prestasi
+- **Tanggal**: 2026-12-19
+- **Tag Cache Aset**: `?v=smt038` (`dashboard-home.css`)
+- **Ringkasan**:
+  - Menghapus kartu banner hijau besar `#financeQuickAccessBanner` (*Sub-Aplikasi Keuangan — Pusat Keuangan Madrasah*) dari Dashboard Utama karena pintasan **Pusat Keuangan** sudah tersedia di kartu **Akses Cepat SIMATA** dan sidebar.
+  - Merapikan pill peringkat (`.ach-rank-pill`) pada kartu **Sorotan Prestasi Siswa** di Dashboard agar tetap satu baris (`white-space: nowrap`).
+- **File Terkait**: `public/dashboard.html`, `public/css/dashboard-home.css`, `backend/tests/test_smt_dashboard_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-DASHBOARD-001` — Redesign Dashboard Utama Opsi C Variasi 1 (Full-Width Hero, Diagram Analitik, & Akses Cepat Pastel)
 - **Tanggal**: 2026-12-18
 - **Tag Cache Aset**: `?v=smt037` (`dashboard-home.css`, `dashboard-home.js`; `dashboard.css?v=bug67pb` tetap dipertahankan)

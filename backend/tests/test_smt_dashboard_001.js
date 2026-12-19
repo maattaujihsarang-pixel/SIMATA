@@ -57,8 +57,9 @@ function getJson(server, urlPath, headers = {}) {
   const js = fs.readFileSync(path.join(rootDir, 'public/js/dashboard-home.js'), 'utf8');
 
   assertCssBalanced(css, 'public/css/dashboard-home.css');
-  assert.ok(html.includes('/css/dashboard-home.css?v=smt037'), 'Missing dashboard-home.css?v=smt037');
+  assert.ok(html.includes('/css/dashboard-home.css?v=smt038'), 'Missing dashboard-home.css?v=smt038');
   assert.ok(html.includes('/js/dashboard-home.js?v=smt037'), 'Missing dashboard-home.js?v=smt037');
+  assert.ok(!html.includes('id="financeQuickAccessBanner"'), 'Duplicate financeQuickAccessBanner must be removed per SMT-DASHBOARD-002');
   assert.ok(html.includes('/css/dashboard.css?v=bug67pb'), 'Legacy dashboard.css?v=bug67pb tag must remain preserved');
   assert.ok(
     html.indexOf('/css/grades.css') > html.indexOf('/css/dashboard.css'),
