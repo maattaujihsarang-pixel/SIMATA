@@ -485,6 +485,139 @@
     });
   }
 
+  function renderLiveKbmCard(d) {
+    const kbm = (d.analytics && d.analytics.live_kbm) || {};
+    const badgeEl = document.getElementById('dashV3LiveKbmBadge');
+    const subEl = document.getElementById('dashV3LiveKbmSub');
+    const listEl = document.getElementById('dashV3LiveKbmList');
+
+    if (badgeEl) {
+      const st = kbm.status_type || 'OUTSIDE_HOURS';
+      badgeEl.textContent = kbm.badge_text || 'Di Luar Jam KBM';
+      if (st === 'LIVE' || st === 'DAILY_ONCE') {
+        badgeEl.className = 'dash-v3-pill dash-v3-pill--green';
+      } else if (st === 'HOLIDAY') {
+        badgeEl.className = 'dash-v3-pill dash-v3-pill--red';
+      } else if (st === 'BREAK') {
+        badgeEl.className = 'dash-v3-pill dash-v3-pill--amber';
+      } else {
+        badgeEl.className = 'dash-v3-pill dash-v3-pill--slate';
+      }
+    }
+    if (subEl) {
+      subEl.textContent = kbm.subtitle || 'Jadwal & status presensi mengajar hari ini';
+    }
+    if (listEl) {
+      const rows = Array.isArray(kbm.rows) ? kbm.rows : [];
+      if (rows.length === 0) {
+        const emptyMsg = kbm.status_type === 'HOLIDAY'
+          ? 'Tidak ada jadwal KBM berlangsung pada hari libur ini.'
+          : 'Belum ada slot jadwal KBM aktif yang ditampilkan.';
+        listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:10px 4px;">${esc(emptyMsg)}</div>`;
+      } else {
+        listEl.innerHTML = rows
+          .map((r) => {
+            const pillClass = r.status === 'RECORDED'
+              ? 'dash-v3-pill dash-v3-pill--green'
+              : (r.status === 'NON_KBM' ? 'dash-v3-pill dash-v3-pill--slate' : 'dash-v3-pill dash-v3-pill--amber');
+            return `
+              <div class="dash-v3-kbm-row">
+                <div class="dash-v3-kbm-info">
+                  <div class="dash-v3-kbm-class">${esc(r.class_name || '-')}</div>
+                  <div class="dash-v3-kbm-sub">${esc(r.subject_name || '-')} &bull; ${esc(r.teacher_name || '-')}</div>
+                </div>
+                <span class="${pillClass}">${esc(r.status_label || 'Belum Presensi')}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+  }
+
+  function renderGradesProgressCard(d) {
+    const gp = (d.analytics && d.analytics.grades_progress) || {};
+    const periodEl = document.getElementById('dashV3GradesPeriodLabel');
+    const overallEl = document.getElementById('dashV3GradesOverallBadge');
+    const listEl = document.getElementById('dashV3GradesProgressList');
+
+    if (periodEl) {
+      periodEl.textContent = gp.assessment_label ? `Periode ${gp.assessment_label}` : 'Periode Aktif';
+    }
+    if (overallEl) {
+      const totalSubj = Number(gp.subjects_total || 0);
+      overallEl.textContent = totalSubj > 0 ? `${Number(gp.overall_pct || 0)}% Selesai` : 'Belum Ada';
+    }
+    if (listEl) {
+      const classes = Array.isArray(gp.classes) ? gp.classes : [];
+      if (classes.length === 0) {
+        listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:10px 0;">Belum ada data progres input nilai.</div>`;
+      } else {
+        listEl.innerHTML = classes
+          .map((c) => {
+            const pct = Math.min(100, Math.max(0, Number(c.pct || 0)));
+            const countTxt = Number(c.total_subjects || 0) > 0
+              ? `${Number(c.filled_subjects || 0)} / ${Number(c.total_subjects || 0)} Mapel`
+              : 'Belum diatur';
+            return `
+              <div class="dash-v3-grd-row">
+                <span class="dash-v3-grd-cls">${esc(c.class_name || '-')}</span>
+                <span class="dash-v3-grd-count">${esc(countTxt)}</span>
+                <div class="dash-v3-progress-track">
+                  <div class="dash-v3-progress-fill" style="width:${pct}%;"></div>
+                </div>
+                <span class="dash-v3-grd-pct">${pct}%</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+  }
+
+  function renderActivityFeedCard(d) {
+    const listEl = document.getElementById('dashV3ActivityFeedList');
+    if (!listEl) return;
+    const items = (d.analytics && Array.isArray(d.analytics.recent_activities))
+      ? d.analytics.recent_activities
+      : [];
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:8px 4px;">Belum ada aktivitas terbaru tercatat.</div>`;
+      return;
+    }
+
+    const toneDot = {
+      emerald: '#116944',
+      blue: '#2563eb',
+      amber: '#d97706',
+      purple: '#7c3aed'
+    };
+    const tonePill = {
+      emerald: 'dash-v3-pill--green',
+      blue: 'dash-v3-pill--slate',
+      amber: 'dash-v3-pill--amber',
+      purple: 'dash-v3-pill--purple'
+    };
+
+    listEl.innerHTML = items
+      .map((it) => {
+        const dotColor = toneDot[it.tone] || '#116944';
+        const pillCls = tonePill[it.tone] || 'dash-v3-pill--slate';
+        return `
+          <div class="dash-v3-act-row">
+            <div class="dash-v3-act-left">
+              <span class="dash-v3-dot" style="background:${dotColor};"></span>
+              <span class="dash-v3-act-time">${esc(it.time_label || '-')}</span>
+              <span class="dash-v3-act-msg">${esc(it.message || '-')}</span>
+            </div>
+            <span class="dash-v3-pill ${pillCls}">${esc(it.category || 'Sistem')}</span>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
   window.__simataRenderDashboardHome = function (data) {
     bindOnce();
     if (!data || typeof data !== 'object') return;
@@ -494,5 +627,8 @@
     renderCalendarSummaryCard(data);
     renderTrendChartAndClasses(data);
     syncQuickAccessSixthTile(data);
+    renderLiveKbmCard(data);
+    renderGradesProgressCard(data);
+    renderActivityFeedCard(data);
   };
 })(window, document);

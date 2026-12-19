@@ -68,6 +68,19 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-003` — Penambahan Widget Jadwal KBM & Jam Aktif, Progres Input Nilai, & Aktivitas Terbaru
+- **Tanggal**: 2026-12-19
+- **Tag Cache Aset**: `?v=smt039` (`dashboard-home.css`, `dashboard-home.js`)
+- **Ringkasan**:
+  - **Backend Real-Time (`dashboard.service.js`)**: Menambahkan 3 blok analitik baru pada `GET /api/v1/dashboard` (`analytics.live_kbm`, `analytics.grades_progress`, dan `analytics.recent_activities`), tanpa menyertakan *Radar Kehadiran* maupun *Ringkasan PKG Guru* sesuai arahan pengguna.
+  - **Frontend Bento Dashboard (`dashboard.html`, `dashboard-home.css`, `dashboard-home.js`)**:
+    - **Jadwal KBM & Jam Aktif Hari Ini** (`#dashV3LiveKbmCard`, 7 kolom desktop): status jam pelajaran berjalan / istirahat / kegiatan 1× / libur / rekap harian per kelas (`Sedang Mengajar ✓` / `Belum Presensi`) beserta pintasan `Buka Jadwal →`.
+    - **Progres Input Nilai & Rapor** (`#dashV3GradesProgressCard`, 5 kolom desktop): otomatis mendeteksi periode aktif (`ASTS/ASAS`), menampilkan persentase keseluruhan dan progress bar mapel per kelas (`Kelas 10/11/12`) beserta pintasan `Buka Menu Nilai →`.
+    - **Aktivitas & Perubahan Terbaru** (`#dashV3ActivityFeedCard`, lebar penuh): feed 5 aktivitas terakhir gabungan presensi guru, presensi siswa, kalender akademik, dan audit revisi nilai dengan stempel waktu WIB.
+- **File Terkait**: `backend/src/services/dashboard.service.js`, `public/dashboard.html`, `public/css/dashboard-home.css`, `public/js/dashboard-home.js`, `backend/tests/test_smt_dashboard_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-DASHBOARD-002` — Penghapusan Banner Duplikat Pusat Keuangan di Dashboard & Perapian Pill Prestasi
 - **Tanggal**: 2026-12-19
 - **Tag Cache Aset**: `?v=smt038` (`dashboard-home.css`)

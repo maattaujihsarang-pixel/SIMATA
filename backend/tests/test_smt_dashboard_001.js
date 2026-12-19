@@ -57,9 +57,10 @@ function getJson(server, urlPath, headers = {}) {
   const js = fs.readFileSync(path.join(rootDir, 'public/js/dashboard-home.js'), 'utf8');
 
   assertCssBalanced(css, 'public/css/dashboard-home.css');
-  assert.ok(html.includes('/css/dashboard-home.css?v=smt038'), 'Missing dashboard-home.css?v=smt038');
-  assert.ok(html.includes('/js/dashboard-home.js?v=smt037'), 'Missing dashboard-home.js?v=smt037');
+  assert.ok(html.includes('/css/dashboard-home.css?v=smt039'), 'Missing dashboard-home.css?v=smt039');
+  assert.ok(html.includes('/js/dashboard-home.js?v=smt039'), 'Missing dashboard-home.js?v=smt039');
   assert.ok(!html.includes('id="financeQuickAccessBanner"'), 'Duplicate financeQuickAccessBanner must be removed per SMT-DASHBOARD-002');
+  assert.ok(!html.includes('Radar Kehadiran') && !html.includes('Ringkasan PKG Guru'), 'Radar Kehadiran & Ringkasan PKG Guru must NOT be added per user request');
   assert.ok(html.includes('/css/dashboard.css?v=bug67pb'), 'Legacy dashboard.css?v=bug67pb tag must remain preserved');
   assert.ok(
     html.indexOf('/css/grades.css') > html.indexOf('/css/dashboard.css'),
@@ -78,6 +79,9 @@ function getJson(server, urlPath, headers = {}) {
     'id="dashV3TrendCard"',
     'id="dashV3QuickAccessCard"',
     'id="dashV3ShortcutSixth"',
+    'id="dashV3LiveKbmCard"',
+    'id="dashV3GradesProgressCard"',
+    'id="dashV3ActivityFeedCard"',
     'id="dashAchievementsCard"',
     'id="dashCalendarCard"'
   ]) {
@@ -124,7 +128,10 @@ function getJson(server, urlPath, headers = {}) {
       'dashV3DonutSvgHost', 'dashV3DonutPct', 'dashV3DonutLbl', 'dashV3TeacherStatText', 'dashV3TeacherProgressFill',
       'dashV3CalMonthEyebrow', 'dashV3CalHebBig', 'dashV3CalHolidayPill', 'dashV3CalAgendaCountPill',
       'dashV3CalActiveLabel', 'dashV3CalActiveTitle', 'dashV3CalActiveBadge',
-      'dashV3TrendChartHost', 'dashV3ClassBarsHost', 'dashV3ShortcutSixth'
+      'dashV3TrendChartHost', 'dashV3ClassBarsHost', 'dashV3ShortcutSixth',
+      'dashV3LiveKbmBadge', 'dashV3LiveKbmSub', 'dashV3LiveKbmList',
+      'dashV3GradesPeriodLabel', 'dashV3GradesOverallBadge', 'dashV3GradesProgressList',
+      'dashV3ActivityFeedList'
     ].forEach(makeEl);
 
     const sandbox = {
@@ -161,7 +168,23 @@ function getJson(server, urlPath, headers = {}) {
           month_holiday_days: 16,
           month_event_count: 3,
           active_event: { title: 'Ngaji Kitab Bersama', start_date: '2026-12-14', end_date: '2026-12-23', category_label: 'Pondok', is_today: true }
-        }
+        },
+        live_kbm: {
+          status_type: 'LIVE',
+          badge_text: 'Jam ke-3 • 08:20–09:00',
+          subtitle: 'Kamis',
+          rows: [{ class_name: 'Kelas 10', subject_name: 'Fiqih', teacher_name: 'Ust. Ahmad', status: 'RECORDED', status_label: 'Sedang Mengajar ✓' }]
+        },
+        grades_progress: {
+          assessment_label: 'ASAS Ganjil',
+          overall_pct: 79,
+          subjects_total: 14,
+          filled_total: 11,
+          classes: [{ class_name: 'Kelas 10', filled_subjects: 11, total_subjects: 14, pct: 79 }]
+        },
+        recent_activities: [
+          { time_label: '09:42', message: 'Ust. Ahmad mengisi presensi Kelas 10 (Jam ke-1)', category: 'Presensi Guru', tone: 'emerald' }
+        ]
       }
     });
 
@@ -169,6 +192,9 @@ function getJson(server, urlPath, headers = {}) {
     assert.strictEqual(els.dashV3DonutPct.textContent, '96%');
     assert.ok(els.dashV3TrendChartHost.innerHTML.includes('<svg'), 'Must render SVG trend chart');
     assert.ok(els.dashV3ClassBarsHost.innerHTML.includes('Kelas 10'), 'Must render class progress cards');
+    assert.ok(els.dashV3LiveKbmList.innerHTML.includes('Sedang Mengajar'), 'Must render live KBM row');
+    assert.strictEqual(els.dashV3GradesOverallBadge.textContent, '79% Selesai');
+    assert.ok(els.dashV3ActivityFeedList.innerHTML.includes('Ust. Ahmad'), 'Must render activity feed row');
     assert.strictEqual(els.dashV3ShortcutSixth.dataset.dashboardShortcut, 'menu-finance');
 
     // Guru role switches 6th shortcut to Prestasi Siswa
@@ -210,6 +236,9 @@ function getJson(server, urlPath, headers = {}) {
     assert.ok(Array.isArray(res.body.data.analytics.class_breakdown), 'Must include class_breakdown array');
     assert.ok(Array.isArray(res.body.data.analytics.trend_7d), 'Must include trend_7d array');
     assert.ok(res.body.data.analytics.calendar, 'Must include calendar summary object');
+    assert.ok(res.body.data.analytics.live_kbm, 'Must include live_kbm object');
+    assert.ok(res.body.data.analytics.grades_progress, 'Must include grades_progress object');
+    assert.ok(Array.isArray(res.body.data.analytics.recent_activities), 'Must include recent_activities array');
     console.log('3. PASS: Backend GET /api/v1/dashboard analytics contract verified cleanly.');
   } finally {
     await new Promise((r) => server.close(r));

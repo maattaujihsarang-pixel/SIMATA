@@ -1,6 +1,35 @@
 const db = require('../config/database');
 const { getTodayISODate } = require('../utils/date.util');
 const calendarService = require('./calendar.service');
+const schedulesService = require('./schedules.service');
+
+const ASSESSMENT_LABELS = {
+  ASTS_GANJIL: 'ASTS Ganjil',
+  ASAS_GANJIL: 'ASAS Ganjil',
+  ASTS_GENAP: 'ASTS Genap',
+  ASAS_GENAP: 'ASAS Genap'
+};
+
+function defaultAssessmentTypeForMonth(monthNum) {
+  const m = Number(monthNum) || 12;
+  if (m >= 7 && m <= 9) return 'ASTS_GANJIL';
+  if (m >= 10 && m <= 12) return 'ASAS_GANJIL';
+  if (m >= 1 && m <= 3) return 'ASTS_GENAP';
+  return 'ASAS_GENAP';
+}
+
+function formatWibTimeLabel(tsValue, todayIso) {
+  if (!tsValue) return '-';
+  const dt = new Date(tsValue);
+  if (Number.isNaN(dt.getTime())) return '-';
+  const wib = new Date(dt.getTime() + 7 * 3600 * 1000);
+  const iso = wib.toISOString();
+  const datePart = iso.slice(0, 10);
+  const hm = iso.slice(11, 16);
+  if (datePart === todayIso) return hm;
+  const p = datePart.split('-');
+  return `${parseInt(p[2], 10)} ${MONTH_SHORT_ID[parseInt(p[1], 10)] || p[1]} • ${hm}`;
+}
 
 const DAY_SHORT_ID = ['Ahd', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const MONTH_SHORT_ID = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -345,6 +374,334 @@ class DashboardService {
       }
     } catch (_) {}
 
+    // 9. Live KBM & Active Period Status (SMT-DASHBOARD-003)
+    const liveKbm = {
+      status_type: 'OUTSIDE_HOURS',
+      badge_text: 'Di Luar Jam KBM',
+      subtitle: dayMeta.day_short,
+      rows: []
+    };
+
+    try {
+      if (calendarSummary.is_holiday_or_non_kbm && calendarSummary.attendance_mode === 'HOLIDAY') {
+        liveKbm.status_type = 'HOLIDAY';
+        liveKbm.badge_text = calendarSummary.holiday_title && calendarSummary.holiday_title.includes('Jumat')
+          ? 'Libur Jumat'
+          : 'Libur / Non-KBM';
+        liveKbm.subtitle = calendarSummary.holiday_title || 'Hari Libur Madrasah';
+        liveKbm.rows = [];
+      } else if (calendarSummary.attendance_mode === 'DAILY_ONCE') {
+        liveKbm.status_type = 'DAILY_ONCE';
+        liveKbm.badge_text = 'Mode Kegiatan 1×';
+        liveKbm.subtitle = (calendarSummary.active_event && calendarSummary.active_event.title) || 'Kegiatan Madrasah';
+        const dailyClassesMap = new Map();
+        try {
+          const dailyRes = await db.query(
+            `SELECT class_id, COUNT(DISTINCT student_id)::int AS cnt
+             FROM student_attendance
+             WHERE attendance_date = $1 AND period = 0
+             GROUP BY class_id`,
+            [targetDate]
+          );
+          for (const r of (dailyRes.rows || [])) {
+            if (r && r.class_id) dailyClassesMap.set(String(r.class_id), Number(r.cnt || 0));
+          }
+        } catch (_) {}
+        liveKbm.rows = classBreakdown.map((c) => {
+          const recCnt = dailyClassesMap.get(String(c.class_id)) || 0;
+          return {
+            class_name: c.class_name,
+            subject_name: liveKbm.subtitle,
+            teacher_name: `Target: ${c.total_students} siswa`,
+            status: recCnt > 0 ? 'RECORDED' : 'PENDING',
+            status_label: recCnt > 0 ? `Tercatat (${recCnt}/${c.total_students}) ✓` : 'Belum Presensi'
+          };
+        });
+      } else {
+        const activeInfo = await schedulesService.getActiveNowForResponder({ date: targetDate });
+        const teRowsRes = await db.query(
+          `SELECT class_id, teacher_id, period, status
+           FROM teacher_attendance
+           WHERE attendance_date = $1`,
+          [targetDate]
+        );
+        const teSet = new Set();
+        const teCountByClass = new Map();
+        for (const tr of (teRowsRes.rows || [])) {
+          if (!tr) continue;
+          const pNum = Number(tr.period);
+          if (tr.class_id && pNum > 0) {
+            teSet.add(`${tr.class_id}|${pNum}`);
+            teCountByClass.set(String(tr.class_id), (teCountByClass.get(String(tr.class_id)) || 0) + 1);
+          }
+          if (tr.teacher_id && pNum > 0) {
+            teSet.add(`T:${tr.teacher_id}|${pNum}`);
+          }
+        }
+
+        const cp = activeInfo && activeInfo.current_period;
+        const allDaySlots = (activeInfo && Array.isArray(activeInfo.day_slots)) ? activeInfo.day_slots : [];
+        const dayLbl = (activeInfo && activeInfo.day_label) || dayMeta.day_short;
+
+        if (!activeInfo || !activeInfo.is_school_day) {
+          liveKbm.status_type = 'HOLIDAY';
+          liveKbm.badge_text = 'Libur Mingguan';
+          liveKbm.subtitle = `${dayLbl} — Tidak ada jadwal KBM`;
+          liveKbm.rows = [];
+        } else if (cp && cp.is_break) {
+          liveKbm.status_type = 'BREAK';
+          liveKbm.badge_text = `Istirahat • ${cp.start_time || ''}–${cp.end_time || ''}`;
+          liveKbm.subtitle = cp.label || 'Waktu Istirahat';
+          const nextPeriodNum = allDaySlots
+            .map((s) => Number(s.period_number))
+            .filter((n) => n > Number(cp.period_number || 0))
+            .sort((a, b) => a - b)[0];
+          const nextSlots = nextPeriodNum
+            ? allDaySlots.filter((s) => Number(s.period_number) === nextPeriodNum)
+            : [];
+          liveKbm.rows = nextSlots
+            .sort((a, b) => String(a.class_name || '').localeCompare(String(b.class_name || '')))
+            .map((s) => ({
+              class_name: s.class_name || s.class_id || '-',
+              subject_name: `${s.subject_name || '-'} (Jam ke-${nextPeriodNum})`,
+              teacher_name: s.teacher_name || 'Belum diatur',
+              status: 'PENDING',
+              status_label: `Berikutnya`
+            }));
+        } else if (cp && cp.period_number) {
+          liveKbm.status_type = 'LIVE';
+          liveKbm.badge_text = `Jam ke-${cp.period_number} • ${cp.start_time || ''}–${cp.end_time || ''}`;
+          liveKbm.subtitle = dayLbl;
+          const activeSlots = Array.isArray(activeInfo.active_class_slots) ? activeInfo.active_class_slots : [];
+          liveKbm.rows = activeSlots
+            .slice()
+            .sort((a, b) => String(a.class_name || '').localeCompare(String(b.class_name || '')))
+            .map((s) => {
+              const isNonKbm = s.subject_category && s.subject_category !== 'KBM';
+              const recorded = teSet.has(`${s.class_id}|${Number(cp.period_number)}`) ||
+                (s.teacher_id && teSet.has(`T:${s.teacher_id}|${Number(cp.period_number)}`));
+              return {
+                class_name: s.class_name || s.class_id || '-',
+                subject_name: s.subject_name || '-',
+                teacher_name: s.teacher_name || (isNonKbm ? 'Kegiatan Bersama' : '-'),
+                status: recorded ? 'RECORDED' : (isNonKbm ? 'NON_KBM' : 'PENDING'),
+                status_label: recorded ? 'Sedang Mengajar ✓' : (isNonKbm ? 'Non-KBM' : 'Belum Presensi')
+              };
+            });
+        } else {
+          liveKbm.status_type = 'OUTSIDE_HOURS';
+          liveKbm.badge_text = 'Di Luar Jam KBM';
+          liveKbm.subtitle = dayLbl;
+          const schedCountByClass = new Map();
+          const classNameMap = new Map();
+          for (const s of allDaySlots) {
+            if (s.subject_category && s.subject_category !== 'KBM') continue;
+            const cid = String(s.class_id || '');
+            if (!cid) continue;
+            schedCountByClass.set(cid, (schedCountByClass.get(cid) || 0) + 1);
+            if (!classNameMap.has(cid)) classNameMap.set(cid, s.class_name || cid);
+          }
+          const targetClasses = classBreakdown.length > 0
+            ? classBreakdown
+            : Array.from(classNameMap.entries()).map(([class_id, class_name]) => ({ class_id, class_name }));
+          liveKbm.rows = targetClasses.map((c) => {
+            const totalSlots = schedCountByClass.get(String(c.class_id)) || 0;
+            const recCnt = teCountByClass.get(String(c.class_id)) || 0;
+            return {
+              class_name: c.class_name,
+              subject_name: totalSlots > 0 ? `${totalSlots} jam KBM dijadwalkan` : 'Jadwal belum diatur',
+              teacher_name: recCnt > 0 ? `${recCnt} presensi guru masuk` : 'Belum ada presensi jam hari ini',
+              status: recCnt > 0 && recCnt >= totalSlots && totalSlots > 0 ? 'RECORDED' : (recCnt > 0 ? 'NON_KBM' : 'PENDING'),
+              status_label: totalSlots > 0 ? `${recCnt} / ${totalSlots} Jam` : `${recCnt} Jam`
+            };
+          });
+        }
+      }
+    } catch (_) {}
+
+    // 10. Progres Input Nilai & Rapor (SMT-DASHBOARD-003)
+    const defaultAssessment = defaultAssessmentTypeForMonth(tm);
+    const gradesProgress = {
+      assessment_type: defaultAssessment,
+      assessment_label: ASSESSMENT_LABELS[defaultAssessment] || defaultAssessment,
+      overall_pct: 0,
+      filled_total: 0,
+      subjects_total: 0,
+      classes: []
+    };
+
+    try {
+      let activeType = defaultAssessment;
+      const latestTypeRes = await db.query(
+        `SELECT assessment_type, COUNT(*)::int AS cnt
+         FROM grades
+         WHERE academic_year_id = $1 AND score IS NOT NULL
+         GROUP BY assessment_type
+         ORDER BY MAX(updated_at) DESC NULLS LAST, COUNT(*) DESC
+         LIMIT 1`,
+        [activeYear.academic_year_id]
+      );
+      if (latestTypeRes.rows && latestTypeRes.rows[0] && latestTypeRes.rows[0].assessment_type) {
+        activeType = String(latestTypeRes.rows[0].assessment_type);
+      }
+      gradesProgress.assessment_type = activeType;
+      gradesProgress.assessment_label = ASSESSMENT_LABELS[activeType] || activeType.replace(/_/g, ' ');
+
+      const cfgCountMap = new Map();
+      try {
+        const cfgRes = await db.query(
+          `SELECT class_id, COUNT(*)::int AS total_subjects
+           FROM grade_subject_configs
+           WHERE academic_year_id = $1 AND is_active = TRUE
+           GROUP BY class_id`,
+          [activeYear.academic_year_id]
+        );
+        for (const r of (cfgRes.rows || [])) {
+          if (r && r.class_id) cfgCountMap.set(String(r.class_id), Number(r.total_subjects || 0));
+        }
+      } catch (_) {}
+
+      const schedSubjMap = new Map();
+      if (cfgCountMap.size === 0) {
+        try {
+          const ssRes = await db.query(
+            `SELECT cs.class_id, COUNT(DISTINCT cs.subject_id)::int AS total_subjects
+             FROM class_schedules cs
+             INNER JOIN subjects s ON s.subject_id = cs.subject_id AND s.category = 'KBM'
+             WHERE cs.academic_year_id = $1
+             GROUP BY cs.class_id`,
+            [activeYear.academic_year_id]
+          );
+          for (const r of (ssRes.rows || [])) {
+            if (r && r.class_id) schedSubjMap.set(String(r.class_id), Number(r.total_subjects || 0));
+          }
+        } catch (_) {}
+      }
+
+      const filledMap = new Map();
+      const filledRes = await db.query(
+        `SELECT class_id, COUNT(DISTINCT subject_code)::int AS filled_subjects
+         FROM grades
+         WHERE academic_year_id = $1 AND assessment_type = $2 AND score IS NOT NULL
+         GROUP BY class_id`,
+        [activeYear.academic_year_id, activeType]
+      );
+      for (const r of (filledRes.rows || [])) {
+        if (r && r.class_id) filledMap.set(String(r.class_id), Number(r.filled_subjects || 0));
+      }
+
+      let totalSubjAll = 0;
+      let filledSubjAll = 0;
+      gradesProgress.classes = classBreakdown.map((c) => {
+        const cid = String(c.class_id);
+        const totalSubj = cfgCountMap.get(cid) || schedSubjMap.get(cid) || 0;
+        const filledSubj = filledMap.get(cid) || 0;
+        const denom = Math.max(totalSubj, filledSubj);
+        const pct = denom > 0 ? Math.min(100, Math.round((filledSubj / denom) * 100)) : 0;
+        totalSubjAll += denom;
+        filledSubjAll += filledSubj;
+        return {
+          class_id: c.class_id,
+          class_name: c.class_name,
+          filled_subjects: filledSubj,
+          total_subjects: denom,
+          pct
+        };
+      });
+      gradesProgress.subjects_total = totalSubjAll;
+      gradesProgress.filled_total = filledSubjAll;
+      gradesProgress.overall_pct = totalSubjAll > 0 ? Math.min(100, Math.round((filledSubjAll / totalSubjAll) * 100)) : 0;
+    } catch (_) {}
+
+    // 11. Aktivitas & Perubahan Terbaru (SMT-DASHBOARD-003)
+    const recentActivities = [];
+    try {
+      const teActRes = await db.query(
+        `SELECT ta.recorded_at, ta.period, t.name AS teacher_name, COALESCE(c.class_name, 'Kegiatan') AS class_name, ta.subject
+         FROM teacher_attendance ta
+         LEFT JOIN teachers t ON t.teacher_id = ta.teacher_id
+         LEFT JOIN classes c ON c.class_id = ta.class_id
+         WHERE ta.recorded_at IS NOT NULL
+         ORDER BY ta.recorded_at DESC
+         LIMIT 4`
+      );
+      for (const r of (teActRes.rows || [])) {
+        if (!r || !r.recorded_at) continue;
+        const pTxt = Number(r.period) === 0 ? 'Kegiatan 1×' : `Jam ke-${r.period}`;
+        recentActivities.push({
+          timestamp: new Date(r.recorded_at).toISOString(),
+          time_label: formatWibTimeLabel(r.recorded_at, targetDate),
+          message: `${r.teacher_name || 'Guru'} mengisi presensi ${r.class_name} (${pTxt})`,
+          category: 'Presensi Guru',
+          tone: 'emerald'
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const stActRes = await db.query(
+        `SELECT sa.attendance_date, COALESCE(c.class_name, '-') AS class_name,
+                MAX(sa.recorded_at) AS last_at, COUNT(DISTINCT sa.student_id)::int AS stu_cnt
+         FROM student_attendance sa
+         LEFT JOIN classes c ON c.class_id = sa.class_id
+         WHERE sa.recorded_at IS NOT NULL
+         GROUP BY sa.attendance_date, sa.class_id, c.class_name
+         ORDER BY MAX(sa.recorded_at) DESC
+         LIMIT 3`
+      );
+      for (const r of (stActRes.rows || [])) {
+        if (!r || !r.last_at) continue;
+        recentActivities.push({
+          timestamp: new Date(r.last_at).toISOString(),
+          time_label: formatWibTimeLabel(r.last_at, targetDate),
+          message: `Presensi siswa ${r.class_name} tercatat (${Number(r.stu_cnt || 0)} siswa)`,
+          category: 'Presensi Siswa',
+          tone: 'blue'
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const calActRes = await db.query(
+        `SELECT title, category, COALESCE(updated_at, created_at) AS last_at
+         FROM academic_calendar_events
+         ORDER BY COALESCE(updated_at, created_at) DESC
+         LIMIT 3`
+      );
+      for (const r of (calActRes.rows || [])) {
+        if (!r || !r.last_at || !r.title) continue;
+        recentActivities.push({
+          timestamp: new Date(r.last_at).toISOString(),
+          time_label: formatWibTimeLabel(r.last_at, targetDate),
+          message: `Agenda kalender "${r.title}" diperbarui`,
+          category: 'Kalender',
+          tone: 'amber'
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const grdActRes = await db.query(
+        `SELECT actor_name, class_name, subject_name, created_at
+         FROM grade_audit_logs
+         ORDER BY created_at DESC
+         LIMIT 3`
+      );
+      for (const r of (grdActRes.rows || [])) {
+        if (!r || !r.created_at) continue;
+        recentActivities.push({
+          timestamp: new Date(r.created_at).toISOString(),
+          time_label: formatWibTimeLabel(r.created_at, targetDate),
+          message: `${r.actor_name || 'Admin/Guru'} merevisi nilai ${r.subject_name || '-'} (${r.class_name || '-'})`,
+          category: 'Nilai',
+          tone: 'purple'
+        });
+      }
+    } catch (_) {}
+
+    recentActivities.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+    const topActivities = recentActivities.slice(0, 5);
+
     return {
       date: targetDate,
       academic_year: activeYear,
@@ -364,7 +721,10 @@ class DashboardService {
         today_summary: todaySummary,
         class_breakdown: classBreakdown,
         trend_7d: trend7d,
-        calendar: calendarSummary
+        calendar: calendarSummary,
+        live_kbm: liveKbm,
+        grades_progress: gradesProgress,
+        recent_activities: topActivities
       }
     };
   }

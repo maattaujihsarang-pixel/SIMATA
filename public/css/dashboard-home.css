@@ -209,6 +209,19 @@
     flex-direction: column;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
   }
+
+  /* SMT-DASHBOARD-003: Live KBM (7) + Grades Progress (5) + Activity Feed (12) */
+  #dashV3LiveKbmCard {
+    grid-column: span 7;
+  }
+
+  #dashV3GradesProgressCard {
+    grid-column: span 5;
+  }
+
+  #dashV3ActivityFeedCard {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Shared Bento Card Styles (Desktop & Mobile) */
@@ -590,6 +603,131 @@
   }
 }
 
+/* SMT-DASHBOARD-003: Live KBM, Grades Progress & Activity Feed */
+.dash-v3-kbm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+
+.dash-v3-kbm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #f8faf9;
+  border: 1px solid #e7eeea;
+}
+
+.dash-v3-kbm-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-v3-kbm-class {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.dash-v3-kbm-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.dash-v3-grd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.dash-v3-grd-row {
+  display: grid;
+  grid-template-columns: 82px 86px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.dash-v3-grd-cls {
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.dash-v3-grd-count {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dash-v3-grd-pct {
+  text-align: right;
+  font-weight: 800;
+  color: #116944;
+  white-space: nowrap;
+}
+
+.dash-v3-card-foot {
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid #eef2f0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dash-v3-act-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-v3-act-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 12.5px;
+}
+
+.dash-v3-act-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.dash-v3-act-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-v3-act-time {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dash-v3-act-msg {
+  color: #1e293b;
+  font-weight: 600;
+  line-height: 1.35;
+  min-width: 0;
+}
+
 /* ============================================================================
  * MOBILE VIEW (<= 768px) — Preserves Existing Top Hero, 2x2 Bento, & Order:6/7
  * ============================================================================ */
@@ -608,6 +746,32 @@
     width: 100%;
     margin: 0 0 14px;
     padding: 14px 15px;
+  }
+
+  #dashV3LiveKbmCard,
+  #dashV3GradesProgressCard,
+  #dashV3ActivityFeedCard {
+    order: 8;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 14px 15px;
+  }
+
+  #dashV3LiveKbmCard .dash-v3-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .dash-v3-kbm-row,
+  .dash-v3-act-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .dash-v3-grd-row {
+    grid-template-columns: 74px 74px 1fr 40px;
+    gap: 7px;
   }
 
   .dash-v3-today-body {
