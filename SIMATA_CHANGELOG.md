@@ -68,6 +68,16 @@ Alur kerja baku dari awal sampai live produksi untuk setiap perubahan/fitur baru
 
 ## Riwayat Perubahan Terverifikasi (Terbaru di Atas)
 
+### `SMT-DASHBOARD-005` — Tukar Posisi Card Kalender Efektif dengan Grafik Tren Kehadiran (Grid 5:7 Lurus)
+- **Tanggal**: 2026-12-19
+- **Tag Cache Aset**: `?v=smt041` (`dashboard-home.css`)
+- **Ringkasan**:
+  - Menukar posisi `#dashV3CalendarSummaryCard` (*Desember 2026 / Hari Efektif*) dengan `#dashV3TrendCard` (*Grafik Tren Kehadiran & Capaian per Kelas*) sehingga **Baris 2** menampilkan **Kehadiran Hari Ini (`5`) + Grafik Tren (`7`)**, dan **Baris 3** menampilkan **Kalender Efektif (`5`) + Akses Cepat SIMATA (`7`)** dengan garis kolom vertikal lurus.
+  - Menyesuaikan `gap: 16px` pada `.dash-v3-today-body` dan `padding: 13px 10px` pada `.dash-v3-qa-tile` agar seimbang dan tidak sempit di viewport desktop.
+- **File Terkait**: `public/dashboard.html`, `public/css/dashboard-home.css`, `backend/tests/test_smt_dashboard_001.js`, `SIMATA_CHANGELOG.md`.
+
+---
+
 ### `SMT-DASHBOARD-004` — Perapian Card Kalender, Agenda Terdekat, & Keseimbangan Grid Dashboard
 - **Tanggal**: 2026-12-19
 - **Tag Cache Aset**: `?v=smt040` (`dashboard-home.css`, `dashboard-home.js`, `calendar-module.js`)

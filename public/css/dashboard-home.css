@@ -171,21 +171,21 @@
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
   }
 
-  /* GRID COLUMN PLACEMENTS FOR ROWS 2, 3, 4 */
+  /* GRID COLUMN PLACEMENTS FOR ROWS 2 & 3 (Aligned 5 : 7 Vertical Gutter) */
   #dashV3TodayCard {
-    grid-column: span 6;
-  }
-
-  #dashV3CalendarSummaryCard {
-    grid-column: span 6;
+    grid-column: span 5;
   }
 
   #dashV3TrendCard {
     grid-column: span 7;
   }
 
-  #dashV3QuickAccessCard {
+  #dashV3CalendarSummaryCard {
     grid-column: span 5;
+  }
+
+  #dashV3QuickAccessCard {
+    grid-column: span 7;
   }
 
   /* Align existing Achievements & Calendar widgets cleanly into Row 4 (50% / 50%) */
@@ -292,7 +292,7 @@
 .dash-v3-today-body {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 16px;
   flex: 1;
 }
 
@@ -532,7 +532,7 @@
 .dash-v3-qa-tile {
   border: 1px solid rgba(15, 23, 42, 0.05);
   border-radius: 13px;
-  padding: 15px 10px;
+  padding: 13px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;

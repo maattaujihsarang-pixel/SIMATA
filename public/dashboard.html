@@ -820,7 +820,7 @@ html, body {
   <link rel="stylesheet" href="/css/achievements.css?v=smt022">
   <link rel="stylesheet" href="/css/calendar.css?v=smt036">
   <link rel="stylesheet" href="/css/pkg.css?v=smt034">
-  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt040">
+  <link rel="stylesheet" href="/css/dashboard-home.css?v=smt041">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
@@ -1652,6 +1652,20 @@ html, body {
         </div>
       </section>
 
+      <section id="dashV3TrendCard" class="dash-v3-card" aria-label="Grafik Tren Kehadiran">
+        <div class="dash-v3-head">
+          <h2 class="dash-v3-title">Grafik Tren Kehadiran &amp; Capaian per Kelas</h2>
+          <div class="dash-v3-seg-toggle" role="tablist" aria-label="Filter Grafik Tren">
+            <button type="button" class="dash-v3-seg-btn active" data-dash-trend-tab="student">Siswa</button>
+            <button type="button" class="dash-v3-seg-btn" data-dash-trend-tab="teacher">Guru</button>
+          </div>
+        </div>
+        <div id="dashV3TrendChartHost" class="dash-v3-trend-host">
+          <div style="font-size:12.5px;color:#64748b;">Memuat grafik tren kehadiran...</div>
+        </div>
+        <div id="dashV3ClassBarsHost" class="dash-v3-class-bars"></div>
+      </section>
+
       <section id="dashV3CalendarSummaryCard" class="dash-v3-card dash-v3-card--mint" aria-label="Ringkasan Kalender Akademik">
         <div class="dash-v3-head" style="margin-bottom:10px;align-items:flex-start;">
           <div>
@@ -1672,20 +1686,6 @@ html, body {
           </div>
           <span id="dashV3CalActiveBadge" class="dash-v3-pill dash-v3-pill--amber">Aktif</span>
         </div>
-      </section>
-
-      <section id="dashV3TrendCard" class="dash-v3-card" aria-label="Grafik Tren Kehadiran">
-        <div class="dash-v3-head">
-          <h2 class="dash-v3-title">Grafik Tren Kehadiran &amp; Capaian per Kelas</h2>
-          <div class="dash-v3-seg-toggle" role="tablist" aria-label="Filter Grafik Tren">
-            <button type="button" class="dash-v3-seg-btn active" data-dash-trend-tab="student">Siswa</button>
-            <button type="button" class="dash-v3-seg-btn" data-dash-trend-tab="teacher">Guru</button>
-          </div>
-        </div>
-        <div id="dashV3TrendChartHost" class="dash-v3-trend-host">
-          <div style="font-size:12.5px;color:#64748b;">Memuat grafik tren kehadiran...</div>
-        </div>
-        <div id="dashV3ClassBarsHost" class="dash-v3-class-bars"></div>
       </section>
 
       <section id="dashV3QuickAccessCard" class="dash-v3-card" aria-label="Akses Cepat SIMATA">

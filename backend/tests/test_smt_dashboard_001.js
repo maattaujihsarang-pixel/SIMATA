@@ -57,9 +57,13 @@ function getJson(server, urlPath, headers = {}) {
   const js = fs.readFileSync(path.join(rootDir, 'public/js/dashboard-home.js'), 'utf8');
 
   assertCssBalanced(css, 'public/css/dashboard-home.css');
-  assert.ok(html.includes('/css/dashboard-home.css?v=smt040'), 'Missing dashboard-home.css?v=smt040');
+  assert.ok(html.includes('/css/dashboard-home.css?v=smt041'), 'Missing dashboard-home.css?v=smt041');
   assert.ok(html.includes('/js/dashboard-home.js?v=smt040'), 'Missing dashboard-home.js?v=smt040');
   assert.ok(html.includes('id="dashV3GradesSummaryStrip"') && html.includes('id="dashV3CalActiveDate"'), 'Missing SMT-DASHBOARD-004 summary strip or compact date slot');
+  assert.ok(
+    html.indexOf('id="dashV3TrendCard"') < html.indexOf('id="dashV3CalendarSummaryCard"'),
+    'Trend card must precede Calendar Summary card per SMT-DASHBOARD-005'
+  );
   assert.ok(!html.includes('id="financeQuickAccessBanner"'), 'Duplicate financeQuickAccessBanner must be removed per SMT-DASHBOARD-002');
   assert.ok(!html.includes('Radar Kehadiran') && !html.includes('Ringkasan PKG Guru'), 'Radar Kehadiran & Ringkasan PKG Guru must NOT be added per user request');
   assert.ok(html.includes('/css/dashboard.css?v=bug67pb'), 'Legacy dashboard.css?v=bug67pb tag must remain preserved');
